@@ -82,7 +82,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 R.string.button_vibration_milliseconds,
                 R.string.button_press,
                 "button_vibration_press_milliseconds",
-                2,
+                30,
                 R.string.button_long_press,
                 "button_vibration_long_press_milliseconds",
                 24,

@@ -13,6 +13,7 @@ import android.view.View
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceEnum
+import org.fcitx.fcitx5.android.utils.MiuiHapticFeedback
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.audioManager
 import org.fcitx.fcitx5.android.utils.getSystemSettings
@@ -75,6 +76,17 @@ object InputFeedbacks {
             } else {
                 HapticFeedbackConstants.KEYBOARD_TAP
             }
+        }
+
+        // 小米设备优先使用 MIUI 线性马达效果；其他系统或调用失败时回退下方标准振动 API。
+        if (duration != 0L && amplitude != 0 &&
+            MiuiHapticFeedback.install(view.context) &&
+            MiuiHapticFeedback.perform(
+                MiuiHapticFeedback.effectId(longPress, keyUp),
+                amplitude / 255.0
+            )
+        ) {
+            return
         }
 
         // there is `VibrationEffect.DEFAULT_AMPLITUDE` but no default duration;
