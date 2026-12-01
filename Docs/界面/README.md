@@ -11,6 +11,6 @@ IME 与设置界面的实现形态与设计约定。
 
 ## 边界
 
-配色分流：Compose 迁移件读 `MiuixTheme.colorScheme`，主键盘键面经 `keyboard/KeyboardVisuals.kt` 读 fcitx `Theme`。约束与例外见 [已知坑/Compose与miuix.md](../已知坑/Compose与miuix.md))。
+配色分流：Compose 迁移件读 `MiuixTheme.colorScheme`，主键盘键面经 `keyboard/KeyboardVisuals.kt` 读 fcitx `Theme`。约束与例外见 [两套色源的决策记录](../../.agents/notes/implemented/architecture/2026-09-11-dual-color-systems.md)。
 
 View 到 Compose 的迁移决策与逐批次接线见 [.agents/notes/implemented/architecture/](../../.agents/notes/implemented/architecture/)。

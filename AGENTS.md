@@ -38,7 +38,7 @@ pnpm run verify-all                     # 全部门禁
 | 构建与验证 | [工程/构建与验证.md](Docs/工程/构建与验证.md) |
 | 测试分层与证据选择 | [工程/测试策略.md](Docs/工程/测试策略.md) |
 | 性能诊断与探针 | [工程/性能诊断.md](Docs/工程/性能诊断.md) |
-| 已知坑与约束 | [已知坑/README.md](Docs/已知坑/README.md) |
+| 已知坑与约束的决策记录 | [.agents/notes/implemented/](.agents/notes/implemented/) |
 | 模块结构与文件用途 | [工程/模块结构.md](Docs/工程/模块结构.md) |
 | View 到 Compose 的迁移现状 | [界面/界面架构.md](Docs/界面/界面架构.md) |
 | 决策记录 | [.agents/notes/README.md](.agents/notes/README.md) |

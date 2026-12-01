@@ -44,7 +44,7 @@
 | 测试分层与证据选择 | [工程/测试策略.md](Docs/工程/测试策略.md) |
 | 性能诊断与探针 | [工程/性能诊断.md](Docs/工程/性能诊断.md) |
 | 模块与包职责 | [工程/模块结构.md](Docs/工程/模块结构.md) |
-| 已知问题与约束 | [已知坑/](Docs/已知坑/) |
+| 已知问题与约束的决策记录 | [.agents/notes/implemented/](.agents/notes/implemented/) |
 | 语音插件接入协议 | [集成/语音插件接入.md](Docs/集成/语音插件接入.md) |
 
 全部文档索引见 [Docs/README.md](Docs/README.md)。
