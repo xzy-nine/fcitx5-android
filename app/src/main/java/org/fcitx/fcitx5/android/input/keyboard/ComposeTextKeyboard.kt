@@ -31,13 +31,13 @@ import kotlin.math.absoluteValue
 /**
  * 文本键盘的状态层（`Docs/KeyboardComposePlan.md` 批次 C2）。
  *
- * View 侧 `TextKeyboard` 是「布局是死的、键面靠 setText/imageResource 改」；Compose 侧改成
+ * 键面按**状态 → `KeyDef` 变换**生成，而非定型布局后逐个改文本/图标：
  * **状态 → 键面（`KeyDef` 变换）** 的纯映射：`layout()` 按当前状态生成一份新的
  * `KeyDef` 列表（键数远小于每帧预算）。列表由 [ComposeTextKeyboard] 用 `derivedStateOf`
  * 缓存，只有状态真的变了才重算 —— `KeyDef` 是普通类（identity 判等），不缓存会让下游
  * `ComposeKeyRow` 的 `remember(row, …)` 每次重组都失效。按键原语 [ComposeKey] 不需要知道任何状态。
  *
- * 逐项对应 View 侧：
+ * 状态项：
  *
  * | 本类 | View 出处 |
  * |---|---|
@@ -100,7 +100,7 @@ class TextKeyboardState(initialReturnDrawable: Int) {
     }
 
     // -----------------------------------------------------------------------
-    // 状态变更（对应 View 侧各回调）
+    // 状态变更
     // -----------------------------------------------------------------------
 
     fun onAttach() {
@@ -406,7 +406,7 @@ fun ComposeTextKeyboard(
     cancelEpoch: Int = 0,
 ) {
     val prefs = remember { AppPrefs.getInstance().keyboard }
-    // 这两项 View 侧是靠监听即时生效的（不重建），故做成响应式
+    // 这两项靠监听即时生效（不重建），故做成响应式
     val hapticOnRepeat = prefs.hapticOnRepeat.preferenceState()
     val spaceSwipeMoveCursor = prefs.spaceSwipeMoveCursor.preferenceState()
     val view = LocalView.current

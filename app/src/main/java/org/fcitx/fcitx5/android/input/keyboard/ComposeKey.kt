@@ -76,16 +76,16 @@ import kotlin.math.min
  * Compose 版按键原语（`Docs/KeyboardComposePlan.md` 批次 B）。
  *
  * **手势模型**：每键一个 `pointerInput`（§4.1）。多指并发不需要任何额外代码 ——
- * 不同手指的 DOWN 命中不同的键节点，各自独立跑手势协程；与 View 侧
- * 「DOWN 固定目标 + 移出本键即取消、不换键」是 1:1 的（§4.4）。
+ * 不同手指的 DOWN 命中不同的键节点，各自独立跑手势协程；语义为「DOWN 固定目标 +
+ * 移出本键即取消、不换键」（§4.4）。
  *
  * 语义来源：`CustomGestureView.onTouchEvent` + `BaseKeyboard.createKeyView` 的
  * `setOnClickListener / setOnLongClickListener / onRepeatListener / onGestureListener /
  * onDoubleTapListener` 拟合（D5/D6/D8）。
  *
- * **字号**：按 View 侧口径复刻 —— `KeyView` 用的是 `COMPLEX_UNIT_DIP`，即**不随系统字号缩放**，
- * 且键盘按键的 `AutoScaleTextView.scaleMode` 是默认的 `Mode.None`（**不自动缩放、溢出裁切**，
- * 只有 Picker / 气泡小键盘 / 候选才用 `Proportional`）。故此处用 `dp.toSp()` 抵消 fontScale，
+ * **字号**：按 dp 计（`COMPLEX_UNIT_DIP` 口径），即**不随系统字号缩放**，
+ * 且按键文本**不自动缩放、溢出裁切**（只有 Picker / 气泡小键盘 / 候选才按比例缩放）。
+ * 故此处用 `dp.toSp()` 抵消 fontScale，
  * 也不做 shrink-to-fit。
  */
 @Composable
@@ -107,10 +107,10 @@ fun ComposeKey(
     /** 键型专属滑行（空格移动光标 / 退格删除选区），由键盘容器传入，见 [ComposeKeySwipeSpec]。 */
     swipeSpec: ComposeKeySwipeSpec? = null,
     /**
-     * 主文本缩放以适配键宽（对应 `AutoScaleTextView.Mode.Proportional`）。
+     * 主文本缩放以适配键宽。
      *
-     * 键盘按键是 `Mode.None`（不缩放），**只有 Picker 低密度页（表情/颜文字）打开它** ——
-     * 那里的键面文字较长（颜文字可达十几个字符），View 侧靠 TextView 缩放塞进格子。
+     * 键盘按键不缩放，**只有 Picker 低密度页（表情/颜文字）打开它** ——
+     * 那里的键面文字较长（颜文字可达十几个字符），靠缩放塞进格子。
      */
     autoScale: Boolean = false,
     onSwipeGesture: ComposeKeyGestureListener? = null,
@@ -118,8 +118,7 @@ fun ComposeKey(
      * 取消世代（§4.3 的 epoch 自增广播）：容器层区域手势（数字行收起、`spaceSwipeMoveCursor`）
      * 生效时递增。键的手势节点随之重启 → 当前手势被取消，**不会**在松手时补发 Press。
      *
-     * 这条对应 View 侧 `onInterceptTouchEvent` 抢占后子 View 收到 `ACTION_CANCEL`
-     * （`CustomGestureView.cancelGestures()`）。没有它，容器滑动手势会同时上屏一个字符。
+     * 语义等价于容器抢占后子节点收到取消事件。没有它，容器滑动手势会同时上屏一个字符。
      */
     cancelEpoch: Int = 0,
 ) {
@@ -128,7 +127,7 @@ fun ComposeKey(
     val interactionSource = remember { MutableInteractionSource() }
     // 按下态只为「视觉高亮」服务：读点在 draw 阶段（drawBehind），写点在手势协程，
     // 因此不会引起重组。§4.2 的 miuix `pressable + SinkFeedback` 路线需要再挂一个手势节点
-    // 与键自身的 pointerInput 争同一指针，这里按 View 侧语义（高亮而非缩放）自绘。
+    // 与键自身的 pointerInput 争同一指针，这里自绘高亮（不做缩放）。
     val pressed = remember { mutableStateOf(false) }
     val windowBounds = remember { BoundsHolder() }
     val doubleTapState = remember { DoubleTapState() }
@@ -138,9 +137,9 @@ fun ComposeKey(
     val swipeGestureState = rememberUpdatedState(onSwipeGesture)
     val enabledState = rememberUpdatedState(enabled)
 
-    // 偏好读取：View 侧是在**手势时刻**读（`if (popupOnKeyPress)` / `delay(longPressDelay)` /
+    // 偏好读取在**手势时刻**发生（`if (popupOnKeyPress)` / `delay(longPressDelay)` /
     // `swipeSymbolDirection.checkY(...)` / repeat 里读 hapticOnRepeat），改偏好下一次手势即生效。
-    // 这里保持同一口径 —— 传 lambda 而不是取值快照，手势协程里才读。
+    // 因此传 lambda 而不是取值快照，手势协程里才读。
     val prefs = remember { AppPrefs.getInstance().keyboard }
 
     // 键面变换（caps/标点/图标）会产出**新的 KeyDef 实例**，但 behaviors/popup 是复用同一份。
@@ -157,8 +156,8 @@ fun ComposeKey(
     Box(
         modifier = modifier
             // `enabled` **不做** pointerInput 的 key：它已由下面的 enabledState 在手势入口判空，
-            // 再当 key 只会让 enabled 翻转时取消进行中的手势（等于 View 侧 setEnabled 时
-            // 给已按下的键补一次 ACTION_CANCEL，属多余行为）。
+            // 再当 key 只会让 enabled 翻转时取消进行中的手势（等于给已按下的键补一次取消事件，
+            // 属多余行为）。
             .pointerInput(spec, cancelEpoch) {
                 if (!enabledState.value) return@pointerInput
                 val env = KeyGestureEnv(
@@ -241,8 +240,8 @@ fun ComposeKey(
                         )
                     },
             )
-            // 键面内容的坐标原点是 appearanceView（View 侧它的 padding 来自背景 drawable，
-            // 不含 layoutMargin），故传 `contentInsets`：否则 L 这类 `layoutEnd != 0` 的键会把
+            // 键面内容的坐标原点是 appearanceView（它的 padding 来自背景 drawable，不含 layoutMargin），
+            // 故传 `contentInsets`：否则 L 这类 `layoutEnd != 0` 的键会把
             // layout 边距再吃一次，副文本 `)` 被多缩半格跑到键面左上。
             KeyContent(def, visuals, contentInsets, autoScale)
         }
@@ -275,7 +274,7 @@ private fun KeyContent(
         is KeyDef.Appearance.ImageText -> Column(
             modifier = Modifier
                 .fillMaxSize()
-                // View 侧 ImageTextKeyView 除键边距外还有一档额外内缩，避免贴边：
+                // 图文键除键边距外还有一档额外内缩，避免贴边：
                 // 竖屏 img topMargin = vMargin + 8dp / mainText bottomMargin = vMargin + 4dp；
                 // 横屏为 +4dp / +2dp（此处 vMargin 已由键内 padding 提供，只补差额）
                 .padding(
@@ -285,7 +284,7 @@ private fun KeyContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // View 侧 ImageTextKeyView 的图标固定 dp(13)（ImageKeyView 则用固有尺寸）
+            // 图文键的图标固定 dp(13)（纯图标键则用固有尺寸）
             Icon(
                 painter = painterResource(appearance.src),
                 contentDescription = null,
@@ -304,7 +303,7 @@ private fun KeyContent(
 }
 
 /**
- * `AltTextKeyView.applyLayout` 的 Compose 复刻：副文本按 `punctuationPosition` 偏好 +
+ * 副文本排布：按 `punctuationPosition` 偏好 +
  * 屏幕方向决定放右上还是底部；`punctuationPosition == None` 时副文本不显示。
  */
 @Composable
@@ -321,7 +320,7 @@ private fun AltTextKeyContent(
     val topRight = when (punctuationPosition) {
         PunctuationPosition.TopRight -> true
         PunctuationPosition.None -> false
-        // Bottom：竖屏放底部，横屏放右上（View 侧同一分支）
+        // Bottom：竖屏放底部，横屏放右上
         PunctuationPosition.Bottom -> landscape
     }
     val showAlt = punctuationPosition != PunctuationPosition.None
@@ -364,7 +363,7 @@ private fun AltTextKeyContent(
     }
 }
 
-/** 副文本样式（View 侧 `AltTextKeyView`：固定 dp(10.666667) + BOLD）。 */
+/** 副文本样式：固定 dp(10.666667) + BOLD。 */
 @Composable
 private fun AltText(text: String, color: Color, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
@@ -385,8 +384,8 @@ private fun AltText(text: String, color: Color, modifier: Modifier = Modifier) {
 /**
  * 键面主文本。
  *
- * 字号用 `dp.toSp()`：View 侧是 `COMPLEX_UNIT_DIP`，不随系统字号缩放；`scaleMode = None`
- * 表示不缩放、放不下就裁切，所以这里也不加 shrink-to-fit。
+ * 字号用 `dp.toSp()`：按 dp 计、不随系统字号缩放；不缩放、放不下就裁切，所以这里也不加
+ * shrink-to-fit。
  * `textStyle` 的 BOLD/ITALIC 位直接映射到 [FontWeight]/[FontStyle]。
  */
 @Composable
@@ -541,7 +540,7 @@ private fun DrawScope.drawKeySkin(
                 style = Stroke(width = 2.dp.toPx()),
             )
         } else {
-            // 其余分支都是「按下高亮填充」（View 侧 ripple 的静态等价；圆角只在 bordered 时收）
+            // 其余分支都是「按下高亮填充」（静态等价于 ripple；圆角只在 bordered 时收）
             drawRoundRect(
                 color = visuals.keyPressHighlightColor,
                 cornerRadius = if (visuals.bordered) radius else CornerRadius.Zero,
@@ -596,8 +595,8 @@ private fun buildKeyGestureSpec(def: KeyDef, externalSwipe: ComposeKeySwipeSpec?
             is KeyDef.Popup.Preview -> if (preview == null) preview = it
         }
     }
-    // 滑行阈值优先级与 View 侧一致：键型（空格/退格）> Behavior.Swipe > 弹层键
-    // （View 里 behaviors 先于 popup 设置阈值，popup 只把 swipeEnabled 置真）
+    // 滑行阈值优先级：键型（空格/退格）> Behavior.Swipe > 弹层键
+    // （behaviors 先于 popup 设置阈值，popup 只把 swipeEnabled 置真）
     val swipe = externalSwipe
         ?: if (swipeAction != null) {
             ComposeKeySwipeSpec(
@@ -718,8 +717,7 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
     val down = awaitFirstDown(requireUnconsumed = false)
     // 只消费 DOWN/UP，**不消费 MOVE**：容器层的区域手势（数字行收起、spaceSwipeMoveCursor、
     // 浮动键盘拖动）走父级 `detectDragGestures`，一旦 MOVE 被键消费，父级的位移判定会被取消
-    // （`awaitPointerSlopOrCancellation` 遇 isConsumed 即放弃）。这与 View 侧靠
-    // `onInterceptTouchEvent` 抢夺的语义等价，见 KeyboardComposePlan §4.5-②。
+    // （`awaitPointerSlopOrCancellation` 遇 isConsumed 即放弃），与父级抢占的语义等价。
     down.consume()
     val pointerId = down.id
     val keyWidth = size.width.toFloat()
@@ -756,8 +754,8 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
         longPressJob = env.scope.launch {
             delay(env.longPressDelay().toLong())
             InputFeedbacks.hapticFeedback(env.view, longPress = true)
-            // 不置 longPressTriggered：View 侧弹层的 long click listener 返回 false
-            // （performLongClick() == false），不抑制松手时的 Press。
+            // 不置 longPressTriggered：弹层不消费长按（长按监听返回 false），
+            // 因此不抑制松手时的 Press。
             env.showLongPressPopup()
         }
     } else if (env.spec.longPressAction != null) {
@@ -796,8 +794,8 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
                 // 松手反馈走 KEYBOARD_RELEASE 分支（keyUp = true 时 hapticFeedback 的非长按分支），
                 // 用按压振动时长/幅度 + KEYBOARD_RELEASE 常量；长按分支会让 keyUp 参数形同虚设
                 InputFeedbacks.hapticFeedback(env.view, longPress = false, keyUp = true)
-                // 注意顺序：View 侧弹层的监听器是「后注册者在外层 → 先执行」，弹层（Menu/Keyboard）
-                // 的 onPopupTrigger 先于 Preview 的 DismissAction。若先 Dismiss 会 removeContainer，
+                // 注意顺序：弹层的 onPopupTrigger 必须先于 Preview 的 DismissAction。若先 Dismiss
+                // 会 removeContainer，
                 // 随后的 TriggerAction 拿不到待触发动作 → 只会上屏默认值或什么都不上屏。
                 if (dispatchKeyGesture(
                         env, ComposeKeyGestureEvent.Type.Up,
@@ -932,8 +930,8 @@ private fun performClickOrDoubleTap(env: KeyGestureEnv) {
     }
     val state = env.doubleTapState
     // 时钟口径与长按/重复统一为单调时钟 `uptimeMillis()`。
-    // View 侧 `CustomGestureView` 这里用的是 `currentTimeMillis()`（NTP 校时跳变会让双击窗口
-    // 判定失真），重复触发用的却是 `uptimeMillis()`；Compose 侧统一到后者，行为等价且不受校时影响。
+    // `currentTimeMillis()` 会被 NTP 校时跳变影响，双击窗口
+    // 判定失真，故此处的时钟口径与长按/重复统一为单调时钟 `uptimeMillis()`。
     val now = SystemClock.uptimeMillis()
     if (state.maybeDoubleTap && now - state.lastClickTime <= env.longPressDelay()) {
         state.maybeDoubleTap = false

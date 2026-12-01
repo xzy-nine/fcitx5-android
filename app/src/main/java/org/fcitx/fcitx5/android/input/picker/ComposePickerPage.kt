@@ -31,7 +31,7 @@ import kotlin.math.min
 /**
  * Picker 的单页符号网格（`PickerPageUi` 的 Compose 版，批次 D-1）。
  *
- * 与 View 版逐项对应：
+ * 外观与行为项：
  *
  * | View | 这里 |
  * |---|---|
@@ -41,7 +41,7 @@ import kotlin.math.min
  * | 单元格 = `TextKeyView`，`border = if (bordered) On else Off` | 复用 [ComposeKey]，外观/反馈一致 |
  * | 长按 → `policy.popup(item)` 弹层；按下 → `PreviewAction(raw)`；滑行 → `ChangeFocus`/`Trigger` | `def.popup = [Preview(raw), keyboard]`，**由 [ComposeKey] 原生活势逻辑覆盖** |
  * | 点按 → `CommitAction(policy.transform(item))` | `Behavior.Press(CommitAction(transform(item)))`，键面也显示 transform 后的值 |
- * | `density.autoScale` → `AutoScaleTextView.Mode.Proportional` | `ComposeKey(autoScale = true)` |
+ * | `density.autoScale`（按比例缩放） | `ComposeKey(autoScale = true)` |
  * | 退格：`repeatEnabled` + 点击发 BackSpace | `Behavior.Press + Behavior.Repeat` |
  *
  * `policy == null`（第 0 页「最近使用」）时不挂任何弹层，对应 adapter 里把 `popupActionListener`

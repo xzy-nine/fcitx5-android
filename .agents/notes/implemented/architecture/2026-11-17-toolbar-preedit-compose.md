@@ -18,7 +18,7 @@ Status: implemented
 - 工具栏高度变化经 `notifyToolbarHeightChanged()` 递增 `_toolbarHeightVersion`，组合侧用 `key(toolbarHeightVersion)` 触发重建，再 `updateKeyboardSize()`。
 - 窗口挂载由 `onWindowAttached` 与 `InputWindowManager` 协同；`UniqueViewComponent` 保证同一组件实例只挂一次。
 
-断线保留：`bar/KawaiiBarComponent.kt`、`bar/ui/IdleUi.kt`、`CandidateUi.kt`、`TitleUi.kt`、`idle/ButtonsBarUi.kt`、`idle/ClipboardSuggestionUi.kt`、`bar/ui/idle/NumberRow.kt`（`Layout` 已抽离到 `NumberRowLayout.kt`，本类只保留别名）、`preedit/PreeditComponent.kt`。
+`KawaiiBarComponent`、`bar/ui/` 下的子页与 `preedit/PreeditComponent.kt` 已删除，`bar/ui/idle/NumberRow.kt` 删除后布局数据仍留在 `NumberRowLayout.kt`，见 [移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。
 
 `preedit/PreeditUi.kt` 仍活跃，被范围外的 `CandidatesView` 使用。
 

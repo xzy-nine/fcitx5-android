@@ -31,24 +31,13 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Variant
 
 /**
- * 横屏分体数字键盘左侧的历史符号面板（`RecentSymbolsView` 的 Compose 版，批次 C5）。
+ * 横屏分体数字键盘左侧的历史符号面板。
  *
- * 与 View 版逐项对应：
+ * 版面：面板背景用 `visuals.backgroundColor` 且不挂手势；左侧「!?#」按钮宽 = 面板宽 / (列数+1)、
+ * 高占满；右侧 4 列网格，格子高 = 列宽 × 0.6；无历史符号时在同一位置显示空态提示
+ * （居中、14dp、altKeyTextColor @50%）；子按钮复用 [ComposeKey]（字号 26、Variant.Alternative）。
  *
- * | View | 这里 |
- * |---|---|
- * | 面板背景 = `theme.backgroundColor`，且无按压高亮 | `Box.background(visuals.backgroundColor)`，本身不挂手势 |
- * | 左侧「!?#」按钮固定宽 = 面板宽 / (列数+1)、高占满 | `Row` 里 `width(cellWidth)` + `fillMaxHeight()` |
- * | 右侧 4 列网格（RecyclerView GridLayoutManager） | `LazyVerticalGrid(GridCells.Fixed(4))` |
- * | 格子高度 = 列宽 × 0.6（扁矩形） | `height(cellWidth * 0.6f)` |
- * | 无历史符号时显示空态提示（居中、14dp、altKeyTextColor @50%） | 同一位置的 `BasicText` |
- * | 子按钮复用 `TextKeyView`（字号 26、Variant.Alternative） | 复用 [ComposeKey]，外观完全一致 |
- *
- * **纯 Compose 的意义**：View 版通过 `AndroidView` 嵌进 Compose 键盘时，`factory` 只跑一次，
- * 换主题不会重染；这里所有颜色都取自 [rememberKeyboardVisuals]，换主题即时生效。
- * 本文件是键盘域内最后一个 View 依赖（`RecentSymbolsView`）的替代品：View 版现已只被
- * **已断线**的 `NumberKeyboard.buildSplitLayout` 引用，生产路径（`ComposeNumberKeyboard`）
- * 全部走这里，不再有 `AndroidView` 桥（见 `Docs/View2Compose.md` §14）。
+ * 所有颜色取自 [rememberKeyboardVisuals]，换主题即时生效。
  */
 @Composable
 fun ComposeRecentSymbolsPanel(
@@ -77,7 +66,7 @@ fun ComposeRecentSymbolsPanel(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                // View 侧空态 TextView 是 gravity = CENTER（横竖都居中）
+                // 空态提示横竖都居中
                 contentAlignment = Alignment.Center,
             ) {
                 if (symbols.isEmpty()) {
@@ -124,7 +113,7 @@ private fun EmptyHint() {
 }
 
 // ---------------------------------------------------------------------------
-// 子按钮外观（对应 RecentSymbolsView 里的 TextKeyView 构造）
+// 子按钮外观
 // ---------------------------------------------------------------------------
 
 /** 「!?#」布局切换按钮（View: `SWITCH_TEXT_SIZE` + BOLD + AltForeground）。 */

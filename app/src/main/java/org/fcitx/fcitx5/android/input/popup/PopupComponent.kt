@@ -39,13 +39,10 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * 按键弹窗层协调器。
  *
- * 对外契约（[PopupAction] / [PopupActionListener] / [listener] / [dismissAll]）与旧 View 实现完全一致，
- * 但内部不再持有 View，而是维护一份 [PopupLayerState]，由根组合经 [PopupOverlayContent] 订阅渲染。
+ * 对外契约（[PopupAction] / [PopupActionListener] / [listener] / [dismissAll]）保持不变；
+ * 内部维护一份 [PopupLayerState]，由根组合经 [PopupOverlayContent] 订阅渲染。
  *
- * 所有生产方（`BaseKeyboard` / `TextKeyboard` / `PickerWindow` / `PickerPageUi` / `ComposeNumberRow`）
- * 仍以「窗口绝对坐标 [Rect]」作为锚点，无需改动。
- *
- * 旧实现 [PopupEntryUi] / [PopupKeyboardUi] / [PopupMenuUi] / [PopupContainerUi] 已断开接线，保留供对比。
+ * 所有生产方（`PickerWindow` / `ComposeKey` / `ComposeNumberRow`）以「窗口绝对坐标 [Rect]」作为锚点。
  */
 class PopupComponent :
     UniqueComponent<PopupComponent>(), Dependent, ManagedHandler by managedHandler() {
@@ -242,7 +239,7 @@ class PopupComponent :
 
         val keyCount = labels.size
         val (rowCount, columnCount) = PopupLayoutMath.keyboardGrid(keyCount)
-        // 注意：原实现把 popupWidth 当作小键盘的 keyWidth（见 PopupKeyboardUi 的构造参数顺序）
+        // popupWidth 即小键盘的 keyWidth
         val keyWidth = popupWidth
         val keyHeight = popupKeyHeight
         val focusColumn = PopupLayoutMath.calcInitialFocusedColumn(

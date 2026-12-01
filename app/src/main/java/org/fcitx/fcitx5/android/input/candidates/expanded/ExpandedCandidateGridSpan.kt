@@ -10,18 +10,17 @@ import kotlin.math.ceil
 /**
  * 「展开候选」表格形态的列数计算（纯函数，可单测）。
  *
- * **为什么要对齐 View 侧 [SpanHelper]**：Compose 的 `LazyVerticalGrid` 只有**整表统一的列数**
- * （`GridCells.Fixed`），没有逐项 `spanSize`，无法像 `GridLayoutManager.SpanSizeLookup` 那样
- * 「按文字宽度逐项跨列 + 末项拉伸填满整行」。若简单按「可用宽度里能摆下几条」取整表列数，
- * 短词（1–2 个汉字）会把列数顶满到偏好上限（默认 6）：一行词数是 View 实现的两倍，
- * 每帧要合成/测量的格子随之翻倍，滚动就会掉帧。
+ * **为什么不直接按可用宽度取列数**：Compose 的 `LazyVerticalGrid` 只有**整表统一的列数**
+ * （`GridCells.Fixed`），没有逐项 `spanSize`，无法「按文字宽度逐项跨列 + 末项拉伸填满整行」。
+ * 若简单按「可用宽度里能摆下几条」取整表列数，短词（1–2 个汉字）会把列数顶满到偏好上限
+ * （默认 6），每帧要合成/测量的格子随之翻倍，滚动就会掉帧。
  *
- * **本函数的取法**：照搬 [SpanHelper] 的「单条候选占几个列单位」口径，再反推整表列数：
- * - 单条候选占用 `s = ceil(宽度em / 1.5)` 个列单位（与 [SpanHelper] 同口径：1 个汉字 ≈ 1em 占 1 列，
+ * **本函数的取法**：先按「单条候选占几个列单位」算需求，再反推整表列数：
+ * - 单条候选占用 `s = ceil(宽度em / 1.5)` 个列单位（1 个汉字 ≈ 1em 占 1 列，
  *   3 个西文字符 ≈ 1.5em 占 1 列）；
  * - 整表列数 = `列数上限 / 最宽候选的 s`。
  *
- * 于是最宽候选与 View 实现占同样宽的比例（例：上限 6、2 字词 `s = 2` → 3 列，View 侧同样一行 3 个），
+ * 于是最宽候选占同样宽的比例（例：上限 6、2 字词 `s = 2` → 3 列，同样一行 3 个），
  * 后续短词自然排满整行。过长时由 UI 层的自动缩放字号兜底，不做跨列、不做逐行填充。
  *
  * 复杂度 O(K) 且无副作用，可安全地在每帧重组里调用。
@@ -35,7 +34,7 @@ import kotlin.math.ceil
 const val ExpandedCandidateLeadingSampleCount = 10
 
 /**
- * 一个「列单位」对应的候选文本宽度（单位 em），与 [SpanHelper] 的 1.5 对齐。
+ * 一个「列单位」对应的候选文本宽度（单位 em）。
  */
 private const val ExpandedCandidateSpanUnitEm = 1.5f
 
@@ -43,7 +42,7 @@ private const val ExpandedCandidateSpanUnitEm = 1.5f
  * 计算表格列数。
  *
  * @param leadingTextWidthsEm 列表前段若干条候选的**实测文本宽度**（单位 em，
- *        即像素宽度除以候选字号；含注释与其间隔，与 View 侧 `textWithComment()` 同口径）。
+ *        即像素宽度除以候选字号；含注释与其间隔）。
  *        数据未就绪时可为空，此时返回 [maxSpan]（首屏还没 item，不会看到跳变）。
  * @param maxSpan 列数上限，来自 `expandedCandidateGridSpanCount[Landscape]` 偏好。
  * @param minSpan 列数下限，默认 2：最宽候选的列数需求超过上限时，整表若退化成单列会把长词压得太小。

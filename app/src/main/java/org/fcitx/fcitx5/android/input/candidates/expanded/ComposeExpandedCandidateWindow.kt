@@ -52,15 +52,13 @@ import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.mechdancer.dependency.manager.must
 
 /**
- * 「展开候选」窗口（Compose 版，取代 `BaseExpandedCandidateWindow` /
- * `FlexboxExpandedCandidateWindow` / `GridExpandedCandidateWindow` 与 `ExpandedCandidateLayout`）。
+ * 「展开候选」窗口。
  *
- * **形态只有一种**：表格（网格）。原「流式（Flexbox）」形态与 `expandedCandidateStyle` 偏好已移除；
- * 列数由 [computeGridSpanCount] 按列表**前段候选的实测宽度**（em）与列数上限反推
- * （与 View 侧 `SpanHelper` 同口径，避免一行词数过多导致滚动掉帧），
- * `expandedCandidateGridSpanCount` 偏好降级为列数上限。
+ * **形态只有一种**：表格（网格）。列数由 [computeGridSpanCount] 按列表**前段候选的实测宽度**
+ * （em）与列数上限反推，避免一行词数过多导致滚动掉帧；`expandedCandidateGridSpanCount`
+ * 偏好是列数上限。
  *
- * 职责分配（对标 View 侧 `BaseExpandedCandidateWindow`）：
+ * 职责分配：
  * - 窗口壳与生命周期：本类。类头与 `onCreateView()` 写法参照 [KeyboardWindow]（非 essential
  *   Compose 窗口每次 attach 都新建实例、detach 时 `disposeComposition()`）；
  * - 渲染：`ComposeExpandedCandidatesUi`（标签栏 + 表格 + 内嵌键盘）；
@@ -148,10 +146,7 @@ class ComposeExpandedCandidateWindow :
         )
     }
 
-    /**
-     * 内嵌键盘的按键出口：↑/↓ 走翻页，其余（⌫ / ⏎）原样转发给公共按键监听。
-     * 对应 `BaseExpandedCandidateWindow` 里的同名包装。
-     */
+    /** 内嵌键盘的按键出口：↑/↓ 走翻页，其余（⌫ / ⏎）原样转发给公共按键监听。 */
     private val keyActionListener = KeyActionListener { action, source ->
         val handled = action is KeyAction.LayoutSwitchAction && when (action.act) {
             SplitCandidatesKeyboard.PageUp -> {
@@ -196,7 +191,7 @@ class ComposeExpandedCandidateWindow :
         }
 
         // 对齐横向候选栏当前可见位置：等首屏数据到达（itemCount 覆盖目标）后再滚，
-        // 等价于 View 侧的 `refreshWithOffset` + `addLoadStateListener` 首次补偿滚动。
+        // 首屏数据的补偿滚动。
         LaunchedEffect(pendingScrollOffset, itemCount) {
             val target = pendingScrollOffset ?: return@LaunchedEffect
             if (itemCount > target) {
@@ -334,7 +329,7 @@ class ComposeExpandedCandidateWindow :
 
     /**
      * 切分候选分组标签：`isSeparator` 之前的是可滚动区，分隔项之后的是固定区，
-     * 两者拼成一条横向标签栏（分隔项本身丢弃，与 View 侧 `updateTabs` 同口径）。
+     * 两者拼成一条横向标签栏（分隔项本身丢弃）。
      */
     private fun updateTabs(newTabs: Array<CandidateAction>) {
         val scrollable = newTabs.takeWhile { !it.isSeparator }
@@ -343,7 +338,7 @@ class ComposeExpandedCandidateWindow :
     }
 
     private companion object {
-        /** 与 View 侧 `PagingConfig` 一致 */
+        /** 每页条数 */
         const val PageSize = 48
     }
 }

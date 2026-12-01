@@ -28,12 +28,10 @@ import org.fcitx.fcitx5.android.input.keyboard.rememberKeyboardVisuals
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 
 /**
- * Compose 版数字行，替代 [NumberRow]（View / BaseKeyboard）。
- * 作为工具栏 Idle 态的 NumberRow 子态内容，由 ComposeToolbar 渲染。
+ * 工具栏 Idle 态的数字行子态内容，由 ComposeToolbar 渲染。
  *
- * 布局数据取自 [NumberRowLayout]（纯 [org.fcitx.fcitx5.android.input.keyboard.KeyDef] 数据，
- * 已从 View 类 NumberRow 抽离），按键本体走批次 B 的
- * [ComposeKey] 原语（每键 `pointerInput`），因此长按/滑行/移出取消等语义与主键盘同源。
+ * 布局数据取自 [NumberRowLayout]（纯 [org.fcitx.fcitx5.android.input.keyboard.KeyDef] 数据），
+ * 按键本体走 [ComposeKey] 原语（每键 `pointerInput`），长按/滑行/移出取消等语义与主键盘同源。
  */
 @Composable
 fun NumberRowContent(
@@ -45,15 +43,15 @@ fun NumberRowContent(
     val density = LocalDensity.current
     // 收起手势要按**系统**布局方向判定，因此必须在下面强制 LTR 之前读取
     val systemLayoutDirection = LocalLayoutDirection.current
-    // 与原 NumberRow 一致：左滑（LTR 下为向右位移）超过工具栏高度即收起
+    // 左滑（LTR 下为向右位移）超过工具栏高度即收起
     val thresholdPx = with(density) { LocalToolbarHeight.current.toPx() }
     val visuals = rememberKeyboardVisuals()
     val row = NumberRowLayout.first()
     // 收起手势生效时递增：通知键取消当前手势，避免「滑收起的同时又上屏一个数字」
-    // （对应 View 侧 onInterceptTouchEvent 抢占后子 View 收到 ACTION_CANCEL）
+    // （对应容器抢占后子节点收到取消事件）
     var cancelEpoch by remember { mutableStateOf(0) }
 
-    // 数字行**恒为 LTR**：View 侧 BaseKeyboard.createKeyRow 用的是绝对 left/right 约束，
+    // 数字行**恒为 LTR**：键行用绝对 left/right 约束，
     // 在 RTL 语言下不会镜像；Compose 的 Row 默认跟随 LocalLayoutDirection，必须显式固定，
     // 否则阿拉伯语/希伯来语下数字顺序会倒过来（0 在最左）。
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -62,7 +60,7 @@ fun NumberRowContent(
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .pointerInput(thresholdPx, systemLayoutDirection) {
-                    // 左滑（LTR 下为向右位移）超过工具栏高度即收起，等价于原 NumberRow 的收起手势
+                    // 左滑（LTR 下为向右位移）超过工具栏高度即收起
                     var startX = 0f
                     var triggered = false
                     detectDragGestures(
@@ -94,7 +92,7 @@ fun NumberRowContent(
                     keyActionListener = keyActionListener,
                     popupActionListener = popupActionListener,
                     cancelEpoch = cancelEpoch,
-                    // 原 NumberRow 的 10 个键等宽（percentWidth 均为 0.1f），weight 与之等价
+                    // 10 个键等宽
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),

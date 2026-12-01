@@ -89,8 +89,7 @@ import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Compose 工具栏组件
- * 替代 KawaiiBarComponent，使用 Compose 实现
+ * Compose 工具栏组件。
  */
 class ComposeKawaiiBarComponent :
     UniqueComponent<ComposeKawaiiBarComponent>(),

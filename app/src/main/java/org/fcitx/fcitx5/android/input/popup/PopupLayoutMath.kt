@@ -12,13 +12,7 @@ import kotlin.math.roundToInt
 /**
  * 按键弹窗的纯计算：定位与焦点换算。
  *
- * 逐行对齐原 View 实现（[PopupContainerUi] 的 `calcInitialFocusedColumn` / `createColumnOrder` /
- * `limitIndex`，[PopupKeyboardUi] 的 `offsetX` / `offsetY` / `keyOrders` / `onChangeFocus`，
- * [PopupMenuUi] 的 `offsetX` / `offsetY` / `onChangeFocus`，[PopupComponent] 的气泡与容器定位）。
- *
- * 之所以复制而不是直接复用：`PopupContainerUi` 等文件是上游文件，按项目约定保持零改动以避免合并冲突，
- * 旧实现已断开接线、仅保留供对比。
- *
+ * 覆盖气泡与小键盘的偏移、初始焦点列、列顺序、行列数与焦点推进规则。
  * 本文件不依赖任何 View，可被 Compose 渲染层直接调用。
  */
 object PopupLayoutMath {
@@ -31,10 +25,7 @@ object PopupLayoutMath {
 
     fun limitIndex(i: Int, limit: Int) = if (i < 0) 0 else if (i >= limit) limit - 1 else i
 
-    /**
-     * 初始焦点列：优先居中，左右空间不足时依次让位。
-     * 对应 [PopupContainerUi.calcInitialFocusedColumn]。
-     */
+    /** 初始焦点列：优先居中，左右空间不足时依次让位。 */
     fun calcInitialFocusedColumn(
         columnCount: Int,
         columnWidth: Int,
@@ -52,7 +43,6 @@ object PopupLayoutMath {
 
     /**
      * 列显示顺序：中心优先，然后右、左交替展开。
-     * 对应 [PopupContainerUi.createColumnOrder]。
      *
      * ```
      * | 6 | 4 | 2 | 0 | 1 | 3 | 5 |
@@ -71,7 +61,7 @@ object PopupLayoutMath {
     }
 
     /**
-     * 长按小键盘的行列数：每行最多 5 个键（对应 [PopupKeyboardUi] 的 `rowCount` / `columnCount`）。
+     * 长按小键盘的行列数：每行最多 5 个键。
      *
      * 列数用**向上取整**而非四舍五入：原实现的 `roundToInt` 会让行×列容量小于键数，
      * 从而静默丢掉末尾的键（例如 `PopupPreset["e"]` 有 13 个键：rowCount=3、round(13/3)=4，
@@ -108,7 +98,7 @@ object PopupLayoutMath {
         ((bounds.left + bounds.right - popupWidth) / 2) to (bounds.bottom - popupHeight - keyBottomMargin)
 
     /**
-     * 小键盘相对触发键的偏移（px）。坐标变换见 [PopupKeyboardUi] 中 `offsetX` / `offsetY` 的注释图。
+     * 小键盘相对触发键的偏移（px）。
      */
     fun computeKeyboardOffset(
         triggerBounds: Rect,
@@ -133,7 +123,7 @@ object PopupLayoutMath {
     /**
      * 小键盘手势坐标（已减去容器偏移，相对容器左上角）→ 新焦点键索引。
      *
-     * @return 有效键索引，或 [FOCUS_DISMISS] / [FOCUS_KEEP]。语义对齐 [PopupKeyboardUi.onChangeFocus]：
+     * @return 有效键索引，或 [FOCUS_DISMISS] / [FOCUS_KEEP]。语义：
      * 行列超出 ±2 范围时关闭弹窗并消费手势；落在越界格子上时保持焦点且不消费手势。
      */
     fun keyboardFocusIndex(
@@ -164,7 +154,7 @@ object PopupLayoutMath {
     /**
      * 长按菜单手势坐标（已减去容器偏移）→ 新焦点项索引。
      *
-     * @return 有效项索引，或 [FOCUS_DISMISS] / [FOCUS_KEEP]。语义对齐 [PopupMenuUi.onChangeFocus]。
+     * @return 有效项索引，或 [FOCUS_DISMISS] / [FOCUS_KEEP]。
      */
     fun menuFocusIndex(
         x: Float,
@@ -184,9 +174,8 @@ object PopupLayoutMath {
     /**
      * 一行中实际绘制的键索引与整行对齐方式。
      *
-     * 原实现（[PopupKeyboardUi.root]）用 `horizontalLayout` 跳过越界的空位，并在遇到空位时把整行
-     * gravity 设为 `Start` / `End`（空位落在首列时为 `End`），因此这里一并把结果算好，
-     * 使渲染层在焦点变化的每帧上零分配。
+     * 越界的空位跳过；遇到空位时把整行 gravity 设为 `Start` / `End`（空位落在首列时为 `End`）。
+     * 结果一并算好，使渲染层在焦点变化的每帧上零分配。
      */
     class DisplayRow(val indices: IntArray, val alignEnd: Boolean)
 

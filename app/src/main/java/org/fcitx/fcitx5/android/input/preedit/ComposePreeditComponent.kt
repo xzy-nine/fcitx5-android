@@ -22,8 +22,7 @@ import org.mechdancer.dependency.manager.managedHandler
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Compose 预编辑栏组件
- * 替代 PreeditComponent，使用 Compose 实现
+ * Compose 预编辑栏组件。
  */
 class ComposePreeditComponent :
     UniqueComponent<ComposePreeditComponent>(),

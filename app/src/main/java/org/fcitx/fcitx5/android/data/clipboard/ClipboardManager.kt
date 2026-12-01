@@ -263,7 +263,7 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         }
     }
 
-    /** 剪贴板列表分页大小，沿用旧 View 实现的取值 */
+    /** 剪贴板列表分页大小。 */
     private const val CLIPBOARD_PAGE_SIZE = 16
 
 }

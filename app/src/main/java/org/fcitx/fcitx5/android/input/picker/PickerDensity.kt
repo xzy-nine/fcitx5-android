@@ -5,9 +5,8 @@
 package org.fcitx.fcitx5.android.input.picker
 
 /**
- * Picker 页面密度规格（原寄生在 [PickerPageUi] 的嵌套 `enum Density`，供
- * [ComposePickerPage] / [org.fcitx.fcitx5.android.input.keyboard.ComposeNumberKeyboard]
- * 等Compose 侧复用，使后者不再依赖 View 类 [PickerPageUi]）。
+ * Picker 页面密度规格，供 [ComposePickerPage] /
+ * [org.fcitx.fcitx5.android.input.keyboard.ComposeNumberKeyboard] 复用。
  *
  * @param pageSize 每页键数
  * @param columnCount 列数

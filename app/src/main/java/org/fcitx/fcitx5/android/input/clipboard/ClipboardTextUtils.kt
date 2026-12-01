@@ -8,8 +8,7 @@ import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import kotlin.math.min
 
 /**
- * 剪贴板条目文本摘要工具（原寄生在死 RecyclerView 适配器 [ClipboardAdapter] 的
- * `companion.excerptText`，供 [ComposeClipboard] 复用，使后者不再依赖 View 适配器）。
+ * 剪贴板条目文本摘要工具，供 [ComposeClipboard] 使用。
  *
  * 截断超长文本以降低渲染开销：每行最多 [chars] 个字符，最多 [lines] 行。
  *

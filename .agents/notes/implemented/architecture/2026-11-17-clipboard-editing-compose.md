@@ -17,7 +17,7 @@ Status: implemented
 - 剪贴板搜索走 `ClipboardSearchDeviceTest` 覆盖的设备路径。
 - 长按条目依赖 `NavigationEventDispatcherOwner`，缺失会崩进程。
 
-断线保留：`clipboard/ClipboardUi.kt`、`ClipboardEntryUi.kt`、`ClipboardInstructionUi.kt`、`SpacesItemDecoration.kt`、`clipboard/ClipboardAdapter.kt`、`editing/TextEditingUi.kt`、`TextEditingButton.kt`。
+`ClipboardUi`、`ClipboardAdapter`、`SpacesItemDecoration`、`TextEditingUi`、`TextEditingButton` 已删除，见 [移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。`clipboard/ClipboardInstructionUi.kt` 仍在使用。
 
 ## Alternatives considered
 

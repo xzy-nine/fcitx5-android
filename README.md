@@ -59,7 +59,7 @@
 
 `fxliang/fcitx5-android` 的提交也出现在本仓库历史中，属于 `SandyYuR` 分支合并时带入的上游内容，不是独立的派生层级。
 
-本仓库当前分支为 `custom`。`lib/fcitx5*`、`lib/libime` 等目录是上游遗留的库，当前输入链路走 `direct-rime` 模块与 [native/rime-sdk.lock.json](native/rime-sdk.lock.json) 锁定的 Rime SDK。
+本仓库当前分支为 `custom`。`lib/fcitx5*`、`lib/libime` 等目录是上游遗留的库，当前输入链路走 `direct-rime` 模块与构建期锁定的 Rime SDK。
 
 ## 范围与限制
 

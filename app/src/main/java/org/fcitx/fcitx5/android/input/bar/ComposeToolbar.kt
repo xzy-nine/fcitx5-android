@@ -135,7 +135,7 @@ fun ComposeToolbar(
     candidateVisible: Boolean = barState == KawaiiBarStateMachine.State.Candidate,
     // 候选栏内容由外部传入
     candidateContent: @Composable () -> Unit = {},
-    // NumberRow 需要 AndroidView 包装
+    // 数字行内容
     numberRowContent: @Composable () -> Unit = {},
     // InlineSuggestions 需要 AndroidView 包装
     inlineSuggestionContent: @Composable () -> Unit = {},

@@ -32,7 +32,7 @@ class PopupEntryState(
     val y: Int,
     val width: Int,
     val height: Int,
-    /** 文字容器高度（原 `PopupEntryUi` 的 `keyHeight`），文字顶部对齐并被裁切在该区域内 */
+    /** 文字容器高度，文字顶部对齐并被裁切在该区域内 */
     val contentHeight: Int,
     val lastShowTime: Long
 ) {

@@ -132,7 +132,7 @@ fun TextEditingContent(
                 callbacks.onRight,
             )
             // 列4：全选↔剪切 / 复制 / 粘贴
-            // 旧 `TextEditingUi.updateSelection`：有选区时「全选」隐藏、「剪切」显示（剪切只在有选区时可用）
+            // 有选区时「全选」隐藏、「剪切」显示（剪切只在有选区时可用）
             Column(
                 modifier = Modifier
                     .weight(1.2f)

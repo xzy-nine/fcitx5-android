@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Compose 键盘手势的**纯**部分：阈值、事件契约、滑行取模累加。
  *
- * 与 View 侧 [`CustomGestureView`] 逐项对应（`Docs/KeyboardComposePlan.md` D8），
+ * 手势判定与累加语义集中在此（`Docs/KeyboardComposePlan.md` D8），
  * 不放任何 Compose 状态或 Android 事件代码，因此可直接单测。
  */
 
@@ -46,15 +46,14 @@ data class ComposeKeySwipeSpec(
 /**
  * 键内手势事件，字段与 `CustomGestureView.Event` 一一对应。
  *
- * [Type] 是自有的枚举（不复用 View 侧的 `CustomGestureView.GestureType`），
- * 这样 Compose 实现不依赖即将断线的 View 文件；两者语义完全相同。
+ * [Type] 是本模块自有的枚举，不复用 `CustomGestureView.GestureType`，语义完全相同。
  */
 @Immutable
 data class ComposeKeyGestureEvent(
     val type: Type,
     /** 事件是否已被更早的处理器消费（对应 `CustomGestureView.gestureConsumed`）。 */
     val consumed: Boolean,
-    /** 键内局部坐标（对应 View 侧转发后的 `event.x/y`）。 */
+    /** 键内局部坐标。 */
     val x: Float,
     val y: Float,
     /** 本次事件按阈值取模后的滑行计数（对应 `countX/countY`）。 */

@@ -9,8 +9,7 @@ import org.fcitx.fcitx5.android.data.RecentlyUsed
 /**
  * Picker 的「分类 → 页 → 符号」数据模型，从 [PickerPagesAdapter] 抽出（批次 D-2）。
  *
- * 抽出的目的与 [org.fcitx.fcitx5.android.input.keyboard.NumberKeyboardRows] 相同：
- * 让 View 版 adapter 与 Compose 版 Picker 读**同一份**分页逻辑，避免两套实现漂移。
+ * 分页逻辑与数据模型集中在此，供 Picker 与数字键盘共用，避免两处实现漂移。
  *
  * 约定（与原实现一致）：
  * - 第 0 页恒为「最近使用」，内容取 [recentlyUsed]；
@@ -90,8 +89,8 @@ class PickerPageModel(
      * 平铺分类列表（新 Picker 布局的数据源）：`[⟳最近使用] + 各分类(policy.filter 后)`，
      * 空分类剔除、每节带首项在平铺列表中的下标（左栏点击的滚动锚点）。
      *
-     * 与 [pages] 的差别只在「是否按 `density.pageSize` 分块」：分块版继续供休眠的 View 版
-     * [PickerPagesAdapter] 使用，本方法与它共用同一份 [filteredCategories]，不会漂移。
+     * 与 [pages] 的差别只在「是否按 `density.pageSize` 分块」；两者共用同一份
+     * [filteredCategories]。
      *
      * 每次调用都会重新读 [recentlyUsed]（提交符号后需即时反映），故调用方按需缓存，
      * 不要放进每次重组都执行的位置。
@@ -108,7 +107,7 @@ class PickerPageModel(
     /**
      * `policy.invalidateKey()` 变化时按原始数据重建全部分类与页。
      *
-     * @return 是否发生了重建（调用方据此刷新 UI，View 侧是 `notifyDataSetChanged`）
+     * @return 是否发生了重建（调用方据此刷新 UI）
      */
     fun refreshIfNeeded(): Boolean {
         val newKey = policy.invalidateKey()
@@ -129,7 +128,7 @@ class PickerPageModel(
      * 不含「在网格中的下标」——网格还要在分类之间插空行（换页），槽位下标由
      * [buildPickerGridLayout] 统一算，避免两处各算一份锚点。
      *
-     * @param hasPopups 是否挂长按弹层（「⟳最近使用」节为 false，与 View 侧 `policy == null` 同语义）
+     * @param hasPopups 是否挂长按弹层（「⟳最近使用」节为 false）
      */
     data class FlatCategory(
         val category: PickerData.Category,

@@ -57,7 +57,7 @@ fun LongPressDelayProvider(content: @Composable () -> Unit) {
  * Compose 触觉/音效反馈扩展
  *
  * 在手指按下时触发 haptic + sound，松开时触发 keyUp 反馈，
- * 与旧 View 系统的 CustomGestureView 行为一致。
+ * 按下与松开的反馈顺序固定为「按下：haptic + sound；松开：keyUp」。
  */
 @Composable
 fun Modifier.inputFeedback(
@@ -88,7 +88,7 @@ fun Modifier.inputFeedback(
  * - 持续按住超过 [AppPrefs.keyboard.longPressDelay] → 开始自动重复，间隔 [RepeatInterval]，
  *   重复期间不再触发单击；期间可配合 [hapticOnRepeat] 提供震动。
  *
- * 用于文本编辑页的方向键与退格，替代 View 实现里 `repeatEnabled + onRepeatListener` 的行为。
+ * 用于文本编辑页的方向键与退格：按住后按固定间隔重复触发。
  */
 fun Modifier.repeatableClick(
     enabled: Boolean = true,

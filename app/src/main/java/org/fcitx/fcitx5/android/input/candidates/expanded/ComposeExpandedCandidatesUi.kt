@@ -61,8 +61,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 三栏骨架（左标签栏 / 中候选表格 / 右内嵌键盘）与 Picker 共用 [ComposeSplitCandidatesUi]，
  * 本文件只负责候选特有的部分：
  *
- * - 列数不取用户偏好，而由 [computeGridSpanCount] 按**前段候选实测宽度（em）**与列数上限反推：
- *   与 View 侧 `SpanHelper` 同口径，避免短词把列数顶满、一行词数比 View 实现多一倍（滚动掉帧）；
+ * - 列数不取用户偏好，而由 [computeGridSpanCount] 按**前段候选实测宽度（em）**与列数上限反推，
+ *   避免短词把列数顶满导致一行词数翻倍（滚动掉帧）；
  * - 翻页按钮（内嵌键盘的上/下）的可用态由网格滚动位置推导（到顶/到底置灰）——在共用组件里；
  * - 长按候选弹菜单的锚点用「窗口坐标 + 按下偏移」换算成 `Rect`，与横向候选栏同口径。
  */
@@ -83,7 +83,7 @@ fun ComposeExpandedCandidatesUi(
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val candidateStyle = TextStyle(fontSize = CandidateFontSize, fontWeight = FontWeight.Normal)
-    // 1em 的像素宽度：把实测宽度换算成 em，与 View 侧 SpanHelper 的 1.5em 口径对齐。
+    // 1em 的像素宽度：把实测宽度换算成 em。
     val emWidthPx = with(density) { CandidateFontSize.toPx() }
 
     // 前段候选实测文本宽度（单位 em）：只取首屏前 K 条，避免滚动时抖动（与 computeGridSpanCount 采样约定一致）。
@@ -102,8 +102,8 @@ fun ComposeExpandedCandidatesUi(
             .map { c -> measurer.measure(c.textWithComment(), candidateStyle).size.width / emWidthPx }
     }
 
-    // 列数只由「前段候选宽度（em）+ 列数上限」决定（与 View 侧 spanCount 口径一致），
-    // 不再按可用宽度反推——按宽度反推会把短词的列数顶满上限，一行词数翻倍（滚动掉帧）。
+    // 列数只由「前段候选宽度（em）+ 列数上限」决定：按可用宽度反推会把短词的列数顶满上限，
+    // 一行词数翻倍（滚动掉帧）。
     val span = computeGridSpanCount(
         leadingTextWidthsEm = leadingWidthsEm,
         minSpan = 2,
@@ -158,8 +158,8 @@ private class PressAnchorHolder {
  * 单个候选项：单行、超长自动缩字号（[ExpandedCandidateAutoSize]）、带注释、按下浅色高亮 + 触感反馈，
  * 单击上屏、长按弹操作菜单（锚点用按下点 + 窗口坐标换算成零尺寸 `Rect`）。
  *
- * 文本与注释合成**一条** `BasicText`（注释用主题色区分，与 View 侧 `CandidateItemUi` 的
- * `buildSpannedString` 同口径）：既省一半文本节点/测量，又保证超长时两者一起缩小，
+ * 文本与注释合成**一条** `BasicText`（注释用主题色区分）：既省一半文本节点/测量，
+ * 又保证超长时两者一起缩小，
  * 不会出现「文本缩了、注释被截断」。
  */
 @Composable
@@ -236,8 +236,7 @@ private fun ExpandedCandidateCell(
 }
 
 /**
- * 展开候选文本的自动缩字号：与 View 侧 `AutoScaleTextView(Mode.Proportional)` 同思路，
- * 用「可用宽度 / 自然宽度」的**比例一步**算出目标字号。
+ * 展开候选文本的自动缩字号：用「可用宽度 / 自然宽度」的**比例一步**算出目标字号。
  *
  * 不用 [TextAutoSize.StepBased]：它对每次测量做二分搜索（`⌈log2(字号区间 / 步长)⌉` 次完整排版，
  * 20sp→8sp/1sp 约 4~5 次），格子多时滚动明显掉帧；本实现只需 1 次探测 + 1 次最终排版。

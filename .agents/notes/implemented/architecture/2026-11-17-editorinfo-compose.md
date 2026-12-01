@@ -10,7 +10,7 @@ Status: implemented
 
 内容迁到 `ComposeEditorInfoContent`，以 `ComposeView` 挂在 `editorinfo` 窗口；窗口的挂载与尺寸上报沿用其余 Compose 窗口的方式。
 
-断线保留：`editorinfo/EditorInfoUi.kt`。
+`editorinfo/EditorInfoUi.kt` 已删除，见 [移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。
 
 ## Alternatives considered
 

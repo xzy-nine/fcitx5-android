@@ -54,7 +54,6 @@ class CommonKeyActionListener :
     private val service by manager.inputMethodService()
     private val preeditState: PreeditEmptyStateComponent by manager.must()
     // Compose 实现的候选栏组件
-    // 旧 View 实现：private val horizontalCandidate: HorizontalCandidateComponent by manager.must()（已断开接线）
     private val composeCandidate: ComposeCandidateComponent by manager.must()
     private val windowManager: InputWindowManager by manager.must()
     // custom: 内置语音输入入口

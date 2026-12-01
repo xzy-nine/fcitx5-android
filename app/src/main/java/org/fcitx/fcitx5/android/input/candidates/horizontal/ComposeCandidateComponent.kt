@@ -46,8 +46,7 @@ import org.mechdancer.dependency.manager.must
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Compose 候选栏组件
- * 替代 HorizontalCandidateComponent，使用 Compose LazyRow 实现
+ * Compose 候选栏组件（LazyRow 实现）。
  */
 class ComposeCandidateComponent :
     UniqueComponent<ComposeCandidateComponent>(),
@@ -110,10 +109,7 @@ class ComposeCandidateComponent :
     val isExpandedWindowShown = _isExpandedWindowShown.asStateFlow()
     val currentState: CandidateBarState get() = _state.value
 
-    /**
-     * 获取当前候选词总数
-     * 兼容 HorizontalCandidateComponent 的 adapter.total 接口
-     */
+    /** 当前候选词总数。 */
     val total: Int
         get() = when (val state = _state.value) {
             is CandidateBarState.Active -> state.total

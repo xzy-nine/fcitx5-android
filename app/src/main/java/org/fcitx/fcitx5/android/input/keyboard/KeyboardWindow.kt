@@ -57,9 +57,6 @@ import android.content.res.Configuration
  * - 布局切换通知工具栏时机不变（D4）；
  * - 按键/弹层出口原样透传（D5/D6），按键 id 由 [ComposeKey] 依布局位置自造；
  * - 窗口生命周期回调改为写状态层（D12），不再 mutate View。
- *
- * 旧 View 实现（`BaseKeyboard` / `TextKeyboard` / `NumberKeyboard` / `KeyView` /
- * `CustomGestureView`）按 `AGENTS.md` 惯例保留但已断开接线，供对比与回退。
  */
 class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), EssentialWindow,
     ComposeWindow, InputBroadcastReceiver {
@@ -144,7 +141,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
             org.fcitx.fcitx5.android.input.ColdStartTrace.pass("keyboard")
         }
         val layout by currentLayout
-        // 分体键盘相关偏好做成响应式（View 侧注册了 OnChangeListener 即时重建）
+        // 分体键盘相关偏好做成响应式（注册监听即时重建）
         val splitRequested = prefs.splitKeyboard.preferenceState()
         val splitThreshold = prefs.splitKeyboardThreshold.preferenceState()
         val blankRatio = prefs.splitKeyboardBlankRatio.preferenceState()
@@ -165,7 +162,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
                     org.fcitx.fcitx5.android.input.ColdStartTrace.markOnce("keyboardLaidOut")
                 },
         ) {
-            // 分体是否允许由「真实宽高比 > 阈值」决定，与 View 侧 isSplitAllowed 同口径
+            // 分体是否允许由「真实宽高比 > 阈值」决定
             val widthPx = with(density) { maxWidth.toPx() }.toInt()
             val heightPx = with(density) { maxHeight.toPx() }.toInt()
             val split = splitRequested &&
@@ -277,7 +274,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
     }
 
     override fun onAttached() {
-        // View 侧 attachLayout 里补推的三项状态
+        // 挂载时补推的三项状态
         textKeyboardState.onAttach()
         textKeyboardState.onReturnDrawableUpdate(returnKeyDrawable.resourceId)
         textKeyboardState.refreshLangSwitchKeyVisibility()
@@ -285,7 +282,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         fcitx.peek { inputMethodEntryCached }?.let {
             textKeyboardState.onInputMethodUpdate(it)
         }
-        // 符号滑块编辑结果回调（View: NumberKeyboard.onAttach）
+        // 符号滑块编辑结果回调
         SymbolSliderEditStore.setOnResultListener { newSymbols ->
             numberKeyboardState.applySymbols(newSymbols)
         }

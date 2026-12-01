@@ -9,7 +9,7 @@ package org.fcitx.fcitx5.android.input.candidates.expanded
  * 「展开候选」表格翻页的目标下标计算（纯函数，可单测）。
  *
  * 两个方向都是**一整屏行数**的位移：目标行的首项滚到视口顶部
- * （等价于 View 侧 `GridExpandedCandidateWindow` 的 `LinearSmoothScroller(SNAP_TO_START)`）。
+ * 目标项对齐到网格起始边。
  *
  * - 下翻：目标行 = 最后一个完全可见行的下一行；
  * - 上翻：目标行 = 第一个完全可见行往前 `rowsPerPage` 行（`rowsPerPage` = 视口内完全可见的行数）。

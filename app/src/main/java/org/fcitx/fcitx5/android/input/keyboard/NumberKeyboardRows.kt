@@ -12,16 +12,13 @@ import org.fcitx.fcitx5.android.input.picker.PickerWindow
 /**
  * 数字键盘的四行行数据（**纯 [KeyDef]，无 View 依赖**）。
  *
- * 从 [NumberKeyboard] 抽出来，好让 Compose 版（`Docs/KeyboardComposePlan.md` 批次 C2）
- * 与 View 版读**同一份**布局数据，避免两套实现随时间漂移（与 A 批 [KeyboardLayoutMath]
- * 同一个思路）。
+ * 由 [ComposeNumberKeyboard] 直接读取。
  *
  * 注意 [row4Split]：分体模式下「!?#」键被移到了左侧历史符号面板，释放的空间给了逗号键。
  *
  * 行数据是**单一实例**（`val` 而非 `fun`）：`KeyDef` 是普通类、按 identity 判等，
  * 每次返回新列表都会让 Compose 侧 `ComposeKeyRow` 的 `remember(row, …)` 缓存失效
- * （每次重组全量重算槽位）。行内 `KeyDef` 均不可变，View 侧 `createKeyRow` 只读，
- * 两套实现共用同一份实例是安全的。
+ * （每次重组全量重算槽位）。行内 `KeyDef` 均不可变。
  */
 internal object NumberKeyboardRows {
 

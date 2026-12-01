@@ -25,7 +25,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 /**
  * 键盘行列 → Compose 布局（`Docs/KeyboardComposePlan.md` 批次 C / D10）。
  *
- * 宽度语义与 View 侧 `BaseKeyboard` 的 `ConstraintLayout` 逐条对应：
+ * 宽度语义逐条：
  *
  * | View | 这里 |
  * |---|---|
@@ -36,8 +36,8 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
  * | `layoutMarginLeft/Right`（expandKeypressArea） | [KeyInsets] 的单侧内缩 |
  * | 分体键盘 `leftInGroup/gapInGroup/rightInGroup` | 组内 `weight` 分配 |
  *
- * **恒为 LTR**：View 侧用的是绝对 `left/right` 约束（`leftOfParent` / `leftToRightOf`），
- * 在 RTL 语言下不镜像；Compose 的 `Row` 默认跟随 `LocalLayoutDirection`，故每行显式固定 LTR。
+ * **恒为 LTR**：键行按绝对左右排布，在 RTL 语言下不镜像；Compose 的 `Row` 默认跟随
+ * `LocalLayoutDirection`，故每行显式固定 LTR。
  * 固定 LTR 后 `start/end` 等价于 `left/right`，`KeyInsets` 的单侧内缩不会翻边。
  *
  * **`row` 的实例稳定性（缓存契约）**：行缓存（键槽位 / 分体组宽）都以 `row` 作为 `remember`
@@ -234,7 +234,7 @@ fun ComposeSplitKeyRow(
 /**
  * 整块键盘：行等高，`split` 为真时整块走分体布局。
  *
- * 数字键盘那种「滑块 + 自定义行列」的排布（`NumberKeyboard`）不套这里，
+ * 数字键盘那种「滑块 + 自定义行列」的排布不套这里，
  * 直接用它自己的 Row/Column 组合 [ComposeKeyRow] / [ComposeSplitKeyRow]。
  */
 @Composable
@@ -277,8 +277,8 @@ fun ComposeKeyboardRows(
 /**
  * 键的视觉内缩：默认内缩（或特殊形状键的零内缩）+ `expandKeypressArea` 的单侧内缩。
  *
- * View 侧 `KeyView.onSizeChanged` 只给特殊形状键算内缩，而 `layoutMarginLeft/Right`
- * 是加在 `appearanceView` 上的，所以特殊形状键**同样**吃 `expandKeypressArea`。
+ * 特殊形状键的内缩与 `layoutMarginLeft/Right` 都加在 `appearanceView` 上，因此特殊形状键
+ * **同样**吃 `expandKeypressArea`。
  *
  * 注意 [KeyInsets.layoutStart] / [KeyInsets.layoutEnd] 只记录 `expandKeypressArea` 那一份，
  * 供 [ComposeKey] 把键面内容也放进 `appearanceView`（见 `KeyView.onLayout`）。

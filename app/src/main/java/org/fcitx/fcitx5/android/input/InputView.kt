@@ -138,7 +138,6 @@ class InputView(
     // custom: 工具栏布局编辑会话（跨工具栏/更多页的布局草稿与落盘语义）
     internal val toolbarEdit = org.fcitx.fcitx5.android.input.bar.ToolbarEditComponent()
     // Compose 实现的候选栏组件
-    // 旧 View 实现：HorizontalCandidateComponent（已断开接线，保留供对比）
     private val composeCandidate = ComposeCandidateComponent()
     // 候选操作菜单覆盖层（Compose 调用方长按候选词时在 IME 内弹出的悬浮菜单）：
     // 根组合（createComposeInputView）经 OverlayContent 渲染，故需对外可见
@@ -278,11 +277,9 @@ class InputView(
         scope += composePreedit
         scope += commonKeyActionListener
         scope += windowManager
-        // 旧 View 实现：scope += kawaiiBar（已断开接线，保留供对比）
         scope += composeKawaiiBar
         // custom: 工具栏布局编辑会话（ComposeKawaiiBarComponent 与更多页共用）
         scope += toolbarEdit
-        // 旧 View 实现：scope += horizontalCandidate（已断开接线）
         scope += composeCandidate
         scope += candidateActionMenu
         scope += keyboardTune

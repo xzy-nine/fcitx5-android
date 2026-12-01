@@ -50,17 +50,14 @@ import org.mechdancer.dependency.manager.must
  * - 排版 = [ComposePickerSplitUi]（左栏分类标签 + 中栏上下滚动网格 + 右栏竖排键盘），
  *   三模块（符号 / 表情 / 颜文字）共用同一份实现，风格与展开候选页统一；
  * - 数据 = [PickerPageModel.flatCategories]（`[⟳最近使用] + 各分类`，全部平铺进单个网格），
- *   分页 API 原样保留，供休眠的 View 版 [PickerPagesAdapter] 继续编译；
+ *   分页 API 原样保留；
  * - 滚动 = 窗口持有 [gridState]（`EssentialWindow` 常驻，跨 attach 保留位置），
  *   右栏上/下翻键经 [keyActionListener] 的 `"U"/"D"` 路由走 [scrollPage]（复用
  *   [computePageTargetIndex]），左栏点标签由 UI 侧按锚点动画滚动；
  * - 弹层 = 网格滚动时关掉长按弹层/预览气泡；弹层小键盘显示期间禁用网格滚动
  *   （[gridScrollEnabled]，对应 View 的 `isUserInputEnabled`）。
  *
- * 已移除：`HorizontalPager` 分页、顶部 View 版标签栏 `PickerTabsUi`（含 `onCreateBarExtension()`
- * 覆盖）、分页指示条 `PickerPaginationUi`、底部内嵌键盘行与构造器 `switchKey` 参数。
- * 相关 View/Compose 文件（`PickerTabsUi` / `PickerPaginationUi` / `PickerLayout` /
- * `PickerKeyboardRows` / `ComposePickerPage`）按项目回退惯例**断线保留**，不删除。
+ * 无 `HorizontalPager` 分页、无顶部标签栏、无分页指示条、无底部内嵌键盘行。
  */
 class PickerWindow(
     override val key: Key,
@@ -141,7 +138,7 @@ class PickerWindow(
         }
         when (action) {
             is KeyAction.LayoutSwitchAction -> {
-                // Switch to NumberKeyboard before attaching KeyboardWindow
+                // 先切到数字布局，再挂 KeyboardWindow
                 (windowManager.getEssentialWindow(KeyboardWindow) as KeyboardWindow)
                     .switchLayout(action.act)
                 // The real switchLayout in KeyboardWindow is postponed,

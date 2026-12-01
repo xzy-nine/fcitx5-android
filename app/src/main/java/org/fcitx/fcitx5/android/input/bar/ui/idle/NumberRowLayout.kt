@@ -9,8 +9,7 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
 
 /**
- * 数字行布局数据（原寄生在 [NumberRow] 的 `companion Layout`，供 Compose 版
- * [ComposeNumberRow] 复用，使后者不再依赖 View 类 [NumberRow] / `BaseKeyboard`）。
+ * 数字行布局数据，供 [ComposeNumberRow] 读取。
  *
  * 10 个数字键等宽，每键 `percentWidth = 0.1f`；Compose 侧以 `Modifier.weight(1f)` 等价。
  */

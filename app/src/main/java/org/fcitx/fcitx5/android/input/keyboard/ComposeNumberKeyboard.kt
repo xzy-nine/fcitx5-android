@@ -35,14 +35,10 @@ import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 /**
  * 数字键盘的状态层（`Docs/KeyboardComposePlan.md` 批次 C2）。
  *
- * 由窗口持有（跨重组、跨布局切换存活），对应 View 侧 `NumberKeyboard` 的
- * `sliderSymbols` 字段与 [RecentlyUsed] 数据源。
- *
- * 与 View 侧的差异：View 的 `recentlyUsed` 是个每次访问都新建的 getter，这里持有一个实例；
- * `RecentlyUsed` 只是持久化存储的薄封装，语义相同。
+ * 由窗口持有（跨重组、跨布局切换存活）；符号集来自 [RecentlyUsed] 数据源。
  *
  * **偏好读取口径（约定，勿当 bug 修）**：[symbolSliderVisibleCount] 是普通 getter 直读偏好，
- * 读点在**重组/重建时刻**（View 侧等价物是 `NumberKeyboard` 构造期读一次）。它与
+ * 读点在**重组/重建时刻**。它与
  * `KeyboardVisuals.rememberKeyboardVisuals()`、`LongPressDelayProvider` 同一约定：
  * 「改偏好 → 键盘窗口重建」才生效。**不要**给它套 `preferenceState()` —— 那只会让符号数
  * 变更引发整块键盘重组，而这个场景本来就需要重建窗口（数字键盘通常随 IME 重开重建）。
@@ -70,7 +66,7 @@ class NumberKeyboardState {
         recentSymbols = recentlyUsed.items
     }
 
-    /** 历史符号被点按：记入最近使用并刷新面板（View: `RecentSymbolsView.onSymbolInput`）。 */
+    /** 历史符号被点按：记入最近使用并刷新面板。 */
     fun recordRecentSymbol(symbol: String) {
         recentlyUsed.insert(symbol)
         refreshRecent()
@@ -79,8 +75,7 @@ class NumberKeyboardState {
     /**
      * 应用符号编辑弹窗返回的字符串。
      *
-     * 按 Unicode 码点拆分，确保补充字符（emoji 等）不被拆碎 —— 与 View 侧
-     * `NumberKeyboard.applySymbols` 一致。
+     * 按 Unicode 码点拆分，确保补充字符（emoji 等）不被拆碎。
      */
     fun applySymbols(newSymbols: String) {
         sliderSymbols = newSymbols.codePoints()
@@ -93,7 +88,7 @@ class NumberKeyboardState {
 /**
  * Compose 版数字键盘（批次 C2；横屏分体的历史符号面板为 C5）。
  *
- * 布局与 `NumberKeyboard.buildNormalLayout` / `buildSplitLayout` 一一对应：
+ * 两种布局：
  *
  * - 普通：左 15% 宽 × 75% 高的符号滑块，右侧 85% × 75% 放 1~3 行，底部 25% 通栏放第 4 行；
  * - 分体：左 45% 历史符号面板 + 10% 空白 + （15%×45% 滑块 + 85%×45% 的 1~3 行），
@@ -102,9 +97,7 @@ class NumberKeyboardState {
  * 用 `weight` 表达这些比例：外层两段 3:1 即 75% / 25%；同层 `weight` 之和为 1 时
  * 等价于 `matchConstraintPercentWidth`。
  *
- * 历史符号面板是纯 Compose 的 [ComposeRecentSymbolsPanel]（C5 已落地）：键盘域内**没有**
- * `AndroidView` 桥，View 版 `RecentSymbolsView` 只被已断线的 `NumberKeyboard.buildSplitLayout`
- * 引用（见 `Docs/View2Compose.md` §14）。
+ * 历史符号面板是纯 Compose 的 [ComposeRecentSymbolsPanel]：键盘域内没有 `AndroidView` 桥。
  */
 @Composable
 fun ComposeNumberKeyboard(

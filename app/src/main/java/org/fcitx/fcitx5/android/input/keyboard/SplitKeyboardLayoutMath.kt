@@ -17,7 +17,7 @@ import org.fcitx.fcitx5.android.R
  *
  * **按 `viewId` 判而不是按键类型**：Compose 侧的键面变换（caps / 标点 / 输入法名）会重建
  * `KeyDef`，子类类型（`SpaceKey` / `MiniSpaceKey`）会丢失；而 `viewId` 在变换中被原样保留。
- * 对 View 侧两者等价（`SpaceKey` / `MiniSpaceKey` 各自唯一占用这两个 id）。
+ * 两者在此等价（`SpaceKey` / `MiniSpaceKey` 各自唯一占用这两个 id）。
  */
 internal fun isSpaceKeyDef(def: KeyDef): Boolean =
     def.appearance.viewId == R.id.button_space ||

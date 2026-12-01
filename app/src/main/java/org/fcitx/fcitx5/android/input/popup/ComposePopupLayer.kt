@@ -45,7 +45,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 
-/** 弹窗文字字号，等价原 `AutoScaleTextView.textSize = 23f` */
+/** 弹窗文字字号。 */
 private val PopupTextSize = 23.sp
 
 /** 菜单格子边长，等价原 `keySize = context.dp(48)` */
@@ -61,7 +61,7 @@ private val MenuActiveCircleSize = 34.dp
  * 按键弹窗层渲染。
  *
  * 由根组合（`FcitxInputMethodService.createComposeInputView`）经 `PopupComponent.OverlayContent()`
- * 渲染在 `AndroidView(InputView)` 之上（原先独立的 `root` ComposeView 宿主已移除）。
+ * 渲染在 `AndroidView(InputView)` 之上。
  * 本层**不接收触摸**：所有手势都由 Compose 键盘侧捕获 —— `ComposeKey`（含数字键盘的符号滑块）、
  * `ComposePickerPage`、`ComposeRecentSymbolsPanel` —— 再通过 [PopupActionListener] 的
  * `ChangeFocusAction` / `TriggerAction` 转发进来，因此这里只做绘制。
@@ -95,10 +95,9 @@ fun PopupContent(
 }
 
 /**
- * 按键预览气泡（原 [PopupEntryUi]）。
+ * 按键预览气泡。
  *
- * 文字顶部对齐、高度为 `keyHeight`、水平居中，且**不做缩放**：原 `AutoScaleTextView` 未设置
- * `scaleMode`，默认 `Mode.None` 即溢出直接裁切。
+ * 文字顶部对齐、高度为 `keyHeight`、水平居中，且**不做缩放**：溢出直接裁切。
  */
 @Composable
 private fun PopupEntryItem(entry: PopupEntryState, visuals: PopupVisuals) {
@@ -134,7 +133,7 @@ private fun PopupEntryItem(entry: PopupEntryState, visuals: PopupVisuals) {
 }
 
 /**
- * 长按弹出的小键盘（原 [PopupKeyboardUi]）。
+ * 长按弹出的小键盘。
  */
 @Composable
 private fun PopupKeyboardItem(state: Keyboard, visuals: PopupVisuals) {
@@ -182,7 +181,7 @@ private fun PopupKeyboardItem(state: Keyboard, visuals: PopupVisuals) {
 }
 
 /**
- * 小键盘的单个按键（原 [PopupKeyboardUi.PopupKeyUi]）。
+ * 小键盘的单个按键。
  */
 @Composable
 private fun PopupKeyCell(
@@ -210,8 +209,7 @@ private fun PopupKeyCell(
     ) {
         ScaledLabel(
             text = label,
-            // 未聚焦时用 popupTextColor：与原 markInactive() 一致（初始的 keyTextColor 是上游不一致，
-            // 焦点移动一次后就会被改成 popupTextColor）
+            // 未聚焦时用 popupTextColor；聚焦用 activeForegroundColor
             color = if (focused) visuals.activeForegroundColor else visuals.textColor,
             maxWidthPx = keyWidthPx,
         )
@@ -219,10 +217,9 @@ private fun PopupKeyCell(
 }
 
 /**
- * 等比缩放文本，等价 `AutoScaleTextView.Mode.Proportional`。
+ * 等比缩放文本。
  *
- * 原实现是 `canvas.scale(sx, sy)`（围绕文字原点缩放后再按中心 gravity 平移），
- * 这里用 `graphicsLayer` 在已居中排版的文字上做等比缩放，效果一致。
+ * 用 `graphicsLayer` 在已居中排版的文字上做等比缩放。
  *
  * 注意必须自行量文字宽度来判断溢出：`layoutResult.size.width` 会被 `maxWidth` 钳制，检测不到超宽，
  * 这里取文本末尾的横向坐标作为实际宽度。
@@ -258,7 +255,7 @@ private fun ScaledLabel(
 }
 
 /**
- * 长按弹出菜单（原 [PopupMenuUi]）：一排圆形底图标。
+ * 长按弹出菜单：一排圆形底图标。
  */
 @Composable
 private fun PopupMenuItem(state: Menu, visuals: PopupVisuals) {
@@ -293,8 +290,7 @@ private fun PopupMenuCell(
             painter = painterResource(item.icon),
             contentDescription = item.label,
             tint = visuals.menuIconTintColor,
-            // 原实现是 ImageView + ScaleType.CENTER_INSIDE：图标按自身尺寸绘制，只缩小不放大。
-            // 这里限制上界以复刻该行为（避免超大 drawable 溢出格子）。
+            // 图标按自身尺寸绘制、只缩小不放大；限制上界避免超大 drawable 溢出格子。
             modifier = Modifier.sizeIn(maxWidth = cellSize, maxHeight = cellSize),
         )
     }

@@ -24,8 +24,8 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Border
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Variant
 
 /**
- * 键盘外观的「主题桥」：把 fcitx View 侧的主题数据源（[Theme] + 主题外观偏好）翻译成
- * 与 View 无关的 Compose 值，供 Compose 按键消费（`Docs/KeyboardComposePlan.md` 批次 A）。
+ * 键盘外观的「主题桥」：把 fcitx 主题数据源（[Theme] + 主题外观偏好）翻译成 Compose 值，
+ * 供 Compose 按键消费（`Docs/KeyboardComposePlan.md` 批次 A）。
  *
  * **数据源不变**：只用 [Theme] 的颜色字段 + `ThemePrefs` 的边框/圆角/边距偏好，
  * 不切换 miuix `colorScheme` —— 否则会丢掉用户自定义主题（含背景图），
@@ -35,7 +35,7 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Variant
  * 不随时间漂移；本文件是纯数据 + 纯函数（除 [rememberKeyboardVisuals] 外无 Compose 副作用），
  * 可直接单测。
  *
- * 与 View 侧 `KeyView` 的逐项对应：
+ * 外观项：
  *
  * | 本文件 | View 出处 |
  * |---|---|
@@ -67,7 +67,7 @@ data class KeyboardVisuals(
     val altKeyTextColor: Color,
     val accentKeyBackgroundColor: Color,
     val accentKeyTextColor: Color,
-    /** 按下高亮色（View 侧是 ripple/StateListDrawable 的色源）。 */
+    /** 按下高亮色（ripple 的色源）。 */
     val keyPressHighlightColor: Color,
     /** 边框色 / 假阴影色。 */
     val keyShadowColor: Color,
@@ -140,7 +140,7 @@ data class KeyboardVisuals(
  * 键的视觉内缩（对应 `KeyView` 里以 drawable inset 实现的边距）。
  *
  * [start] / [end] 是**非对称**的：`expandKeypressArea` 让首尾键的触摸区变宽、内容只往一
- * 侧内缩（View 侧 `layoutMarginLeft/Right`）。
+ * 侧内缩。
  *
  * [layoutStart] / [layoutEnd] 是 [start] / [end] 里属于 `expandKeypressArea` 的那一份
  * （即 `KeyView.layoutMarginLeft/Right`），其余部分才是主题边距（`KeyView` 传给背景 drawable
@@ -193,7 +193,7 @@ data class KeyInsets(
 /**
  * 把 [ManagedPreference] 包成 Compose 状态：注册 `OnChangeListener`，偏好变化即重组。
  *
- * 只给「View 侧原本就注册监听、不重建即时生效」的那几项用；其余偏好仍是「构造期读一次、
+ * 只给「注册监听、不重建即时生效」的那几项用；其余偏好仍是「构造期读一次、
  * 改偏好靠窗口重建」的口径（与 `LongPressDelayProvider` 一致）。
  */
 @Composable
@@ -267,7 +267,7 @@ fun buildKeyboardVisuals(
  * - **主题是响应式的**：监听 [ThemeManager.addOnChangedListener]，换主题后自动重组；
  * - **偏好不是响应式的**：与 `LongPressDelayProvider` / `repeatableClick` 同一口径
  *   （`ManagedPreference.getValue()` 是普通读取），改边框/圆角/边距偏好需窗口重建才生效
- *   —— 与 View 侧 `KeyView` 在构造期读一次的行为一致。
+ *   —— 即构造期读一次的行为。
  */
 @Composable
 fun rememberKeyboardVisuals(): KeyboardVisuals {

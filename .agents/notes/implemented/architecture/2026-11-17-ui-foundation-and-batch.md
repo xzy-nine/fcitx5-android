@@ -16,7 +16,7 @@ Status: implemented
 
 **颜色桥**：Compose 迁移件读 `MiuixTheme.colorScheme`；View 侧与主键盘键面经 `keyboard/KeyboardVisuals.kt` 读 fcitx `Theme`。
 
-**布局命名**：键位名收敛到 `KeyboardLayoutNames`，`TextKeyboard.Name` 与 `NumberKeyboard.Name` 委托给它。
+**布局命名**：键位名收敛到 `KeyboardLayoutNames`，`TextKeyboard.Name` 委托给它。
 
 **冷启动**：`input/ColdStartTrace.kt` 分阶段计时，`input/ReflectionPrewarm.kt` 做 kotlin-reflect 描述符预热。
 
@@ -34,4 +34,4 @@ Status: implemented
 
 - 新增 IME 窗口默认复用现有宿主与 owner 链，不再新建 Compose 根。
 - 颜色取值按 Compose 与 View 分流，跨侧引用需经 `KeyboardVisuals`。
-- 抽离出的数据文件是单一真源，View 与 Compose 两侧都从它们读。
+- 抽离出的数据文件是单一真源，渲染侧直接读取。

@@ -17,7 +17,7 @@ Status: implemented
 - 更多页把池子放在上、固定项放在下，两段各自独立滚动。
 - `StatusAreaWindow` 已移除主题、输入法选项、虚拟键盘三个跳转项，改为网格格子，不再有 `onCreateBarExtension`。
 
-断线保留：`popup/PopupEntryUi.kt`、`PopupKeyboardUi.kt`、`PopupMenuUi.kt`、`PopupContainerUi.kt`、`status/StatusAreaAdapter.kt`、`StatusAreaEntryUi.kt`。
+四个弹窗 View 与 `status/StatusAreaAdapter.kt`、`StatusAreaEntryUi.kt` 已删除，见 [移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。
 
 ## Alternatives considered
 

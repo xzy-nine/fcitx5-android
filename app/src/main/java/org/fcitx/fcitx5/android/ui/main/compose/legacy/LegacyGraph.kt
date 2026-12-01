@@ -43,7 +43,6 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.SymbolSettingsFragment
 import org.fcitx.fcitx5.android.ui.main.settings.global.GlobalConfigFragment
 import org.fcitx.fcitx5.android.ui.main.settings.im.InputMethodConfigFragment
 import org.fcitx.fcitx5.android.ui.main.settings.im.InputMethodListFragment
-import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeFragment
 import org.fcitx.fcitx5.android.utils.parcelable
 import kotlin.reflect.typeOf
 
@@ -91,7 +90,6 @@ object LegacyGraph {
 
         /* ========== Android ========== */
 
-        fragment<ThemeFragment, SettingsRoute.Theme>()
         fragment<KeyboardSettingsFragment, SettingsRoute.VirtualKeyboard>()
         fragment<CandidatesSettingsFragment, SettingsRoute.CandidatesWindow>()
         fragment<ClipboardSettingsFragment, SettingsRoute.Clipboard>()
