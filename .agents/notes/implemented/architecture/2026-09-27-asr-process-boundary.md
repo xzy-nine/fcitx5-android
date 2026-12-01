@@ -22,4 +22,4 @@ Status: implemented
 
 ## Consequences
 
-`:asr` 保持单职责，不引入主进程子系统。家族判定集中在 app 侧，AIDL 契约传递判定结果，要求 `VoiceModelStore.resolve()` 在 IO 线程调用。未知家族被拒绝，不会误构造原生引擎。
+`:asr` 保持单职责，不引入主进程子系统。家族判定集中在 app 侧，AIDL 契约传递判定结果，要求 `VoiceModelStore.resolve()` 在 IO 线程调用：`metadata_props` 在 protobuf 里排在 `graph` 之后，读取它要顺序跳过整个 onnx，因此判定是 IO 密集的。市场页的 `isReady` 只做文件形状判定。未知家族被拒绝，不会误构造原生引擎。

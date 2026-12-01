@@ -16,6 +16,8 @@ Compose 宿主用工厂函数包装，不继承 `ComposeView`。`input/Lifecycle
 
 ## Alternatives considered
 
+**用 `AndroidView` 承载整棵键盘树。** 互操作会给整棵键盘树每帧多测一遍布局，因此 IME 宿主由 `FrameLayout` 直接承载 `InputView`，覆盖层用 `ComposeView`，不套 `AndroidView`。
+
 **继承 `ComposeView` 做宿主。** `ComposeView` 是 final 类，无法继承。
 
 **在每个挂载点重复设置 owner 链。** `LifecycleInputMethodService` 已统一挂在 `decorView`，重复挂载多余且易遗漏。
