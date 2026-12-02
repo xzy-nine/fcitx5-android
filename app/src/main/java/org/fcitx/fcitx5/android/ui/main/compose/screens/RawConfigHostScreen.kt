@@ -24,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsEmptyPlaceholder
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.RawConfig
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
@@ -114,14 +116,10 @@ fun RawConfigHostScreen(
             )
         }
         errorText != null -> {
-            Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-                Text(text = errorText ?: "")
-            }
+            SettingsEmptyPlaceholder(title = errorText ?: "")
         }
         else -> {
-            Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            SettingsLoadingPlaceholder()
         }
     }
 }

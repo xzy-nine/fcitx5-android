@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.ui.main.compose.AppRoute
-import org.fcitx.fcitx5.android.ui.main.compose.appRouteOf
+import org.fcitx.fcitx5.android.ui.main.compose.toAppRoute
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsSearchManager
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.InputField
@@ -116,7 +116,7 @@ fun SettingsSearchDialog(
                             title = result.title,
                             summary = result.path.joinToString(" > "),
                             onClick = {
-                                val route = appRouteOf(result.route)
+                                val route = result.route.toAppRoute()
                                 onNavigate(
                                     if (result.highlightKey != null && route is AppRoute.Prefs) {
                                         route.copy(highlightKey = result.highlightKey)

@@ -54,13 +54,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    // The following public APIs are used by the legacy fragments; forwarded to the compose shell.
-    fun navigateToSetting(result: SearchResult) = shell.navigateToSetting(result)
-
-    fun onIndexShown() = shell.onIndexShown()
-
-    fun getPendingHighlightKey(): String? = shell.getPendingHighlightKey()
-
     companion object {
         const val EXTRA_SETTINGS_ROUTE = "${BuildConfig.APPLICATION_ID}.EXTRA_SETTINGS_ROUTE"
     }

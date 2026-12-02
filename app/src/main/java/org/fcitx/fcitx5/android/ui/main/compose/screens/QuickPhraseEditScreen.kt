@@ -40,6 +40,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsEmptyPlaceholder
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.data.quickphrase.QuickPhrase
 import org.fcitx.fcitx5.android.data.quickphrase.QuickPhraseData
 import org.fcitx.fcitx5.android.data.quickphrase.QuickPhraseEntry
@@ -110,12 +112,7 @@ fun QuickPhraseEditScreen(
     }
 
     if (loading || quickPhrase == null) {
-        Box(
-            Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
+        SettingsLoadingPlaceholder()
         return
     }
 

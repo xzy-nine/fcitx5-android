@@ -7,8 +7,7 @@ package org.fcitx.fcitx5.android.data.prefs
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import androidx.preference.PreferenceCategory
-import androidx.preference.PreferenceScreen
-import org.fcitx.fcitx5.android.ui.main.settings.EditTextFloatUi
+import org.fcitx.fcitx5.android.data.prefs.EditTextFloatUi
 
 abstract class ManagedPreferenceCategory(
     @StringRes val title: Int,
@@ -172,16 +171,4 @@ abstract class ManagedPreferenceCategory(
         return primary to secondary
     }
 
-    override fun createUi(screen: PreferenceScreen) {
-        val ctx = screen.context
-        if (groups.isEmpty()) {
-            managedPreferencesUi.forEach {
-                screen.addPreference(it.createUi(ctx).apply {
-                    isEnabled = it.isEnabled()
-                })
-            }
-        } else {
-            renderGroupedPreferenceUi(screen, groups, managedPreferencesUi)
-        }
-    }
 }

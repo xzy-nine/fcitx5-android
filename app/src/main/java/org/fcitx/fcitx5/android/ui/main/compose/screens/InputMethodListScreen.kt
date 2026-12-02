@@ -52,6 +52,7 @@ import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.core.SubtypeManager
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.data.InputFeedbacks
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -117,12 +118,7 @@ fun InputMethodListScreen(
     }
 
     if (loading) {
-        Box(
-            Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
+        SettingsLoadingPlaceholder()
         return
     }
 

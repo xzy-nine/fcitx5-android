@@ -43,10 +43,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsEmptyPlaceholder
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.core.data.DataManager
 import org.fcitx.fcitx5.android.core.data.FileSource
 import org.fcitx.fcitx5.android.core.data.PluginLoadFailed
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsSection
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -110,12 +113,7 @@ fun PluginListScreen(onBack: () -> Unit) {
     }
 
     if (loading || synced == null) {
-        Box(
-            Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
+        SettingsLoadingPlaceholder()
         return
     }
 
@@ -171,86 +169,66 @@ fun PluginListScreen(onBack: () -> Unit) {
         contentBottomPadding = 24.dp,
     ) {
         if (curSynced != curDetected) {
-                item {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    ) {
-                        ArrowPreference(
-                            title = stringResource(R.string.plugin_needs_reload),
-                            startAction = {
-                                Icon(MiuixIcons.Info, null, Modifier.size(20.dp))
-                            },
-                            onClick = {
-                                DataManager.addOnNextSyncedCallback {
-                                    scope.launch {
-                                        synced = DataManager.getSyncedPluginSet()
-                                        detected = DataManager.detectPlugins()
-                                    }
+            item {
+                SettingsSection {
+                    ArrowPreference(
+                        title = stringResource(R.string.plugin_needs_reload),
+                        startAction = {
+                            Icon(MiuixIcons.Info, null, Modifier.size(20.dp))
+                        },
+                        onClick = {
+                            DataManager.addOnNextSyncedCallback {
+                                scope.launch {
+                                    synced = DataManager.getSyncedPluginSet()
+                                    detected = DataManager.detectPlugins()
                                 }
-                                FcitxDaemon.restartFcitx()
-                            },
-                        )
-                    }
+                            }
+                            FcitxDaemon.restartFcitx()
+                        },
+                    )
                 }
             }
-            if (loaded.isEmpty() && failed.isEmpty()) {
+        }
+        if (loaded.isEmpty() && failed.isEmpty()) {
+            item {
+                SettingsSection {
+                    Text(
+                        text = stringResource(R.string.no_plugins),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+        } else {
+            if (loaded.isNotEmpty()) {
+                item { SmallTitle(text = stringResource(R.string.plugins_loaded)) }
                 item {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.no_plugins),
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-            } else {
-                if (loaded.isNotEmpty()) {
-                    item { SmallTitle(text = stringResource(R.string.plugins_loaded)) }
-                    item {
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            colors = CardDefaults.defaultColors(
-                                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                        ) {
-                            loaded.forEach { p ->
-                                ArrowPreference(
-                                    title = p.name,
-                                    summary = "${p.versionName}\n${p.description}",
-                                    onClick = { pluginAbout(p.packageName) },
-                                )
-                            }
-                        }
-                    }
-                }
-                if (failed.isNotEmpty()) {
-                    item { SmallTitle(text = stringResource(R.string.plugins_failed)) }
-                    item {
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            colors = CardDefaults.defaultColors(
-                                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                        ) {
-                            failed.entries.forEach { entry ->
-                                val pkg = entry.key
-                                val reason = entry.value
-                                ArrowPreference(
-                                    title = pkg,
-                                    summary = failedSummary(reason),
-                                    onClick = { pluginAbout(pkg) },
-                                )
-                            }
+                    SettingsSection {
+                        loaded.forEach { p ->
+                            ArrowPreference(
+                                title = p.name,
+                                summary = "${p.versionName}\n${p.description}",
+                                onClick = { pluginAbout(p.packageName) },
+                            )
                         }
                     }
                 }
             }
+            if (failed.isNotEmpty()) {
+                item { SmallTitle(text = stringResource(R.string.plugins_failed)) }
+                item {
+                    SettingsSection {
+                        failed.entries.forEach { entry ->
+                            val pkg = entry.key
+                            val reason = entry.value
+                            ArrowPreference(
+                                title = pkg,
+                                summary = failedSummary(reason),
+                                onClick = { pluginAbout(pkg) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

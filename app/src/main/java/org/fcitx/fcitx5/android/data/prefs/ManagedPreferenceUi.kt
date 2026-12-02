@@ -1,28 +1,23 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2023 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.data.prefs
 
-import android.content.Context
 import androidx.annotation.StringRes
-import androidx.preference.EditTextPreference
-import androidx.preference.ListPreference
-import androidx.preference.Preference
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.ui.main.modified.MySwitchPreference
-import org.fcitx.fcitx5.android.ui.main.settings.DialogSeekBarPreference
-import org.fcitx.fcitx5.android.ui.main.settings.EditTextIntPreference
-import org.fcitx.fcitx5.android.ui.main.settings.TwinSeekBarPreference
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
-import org.fcitx.fcitx5.android.utils.includes
 
-abstract class ManagedPreferenceUi<T : Preference>(
+/**
+ * 偏好项的渲染描述：标题、默认值、取值范围与启用条件。
+ *
+ * 描述符不持有 android Preference 实例，渲染由 [org.fcitx.fcitx5.android.ui.main.compose.settings.ManagedPrefsScreen]
+ * 按类型分发完成；取值与写值经 [ManagedPreferenceProvider.managedPreferences]。
+ */
+abstract class ManagedPreferenceUi<T : Any>(
     val key: String,
     private val enableUiOn: (() -> Boolean)? = null
 ) {
-
-    abstract fun createUi(context: Context): T
 
     fun isEnabled() = enableUiOn?.invoke() ?: true
 
@@ -34,17 +29,7 @@ abstract class ManagedPreferenceUi<T : Preference>(
         @StringRes
         val summary: Int? = null,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<MySwitchPreference>(key, enableUiOn) {
-        override fun createUi(context: Context) = MySwitchPreference(context).apply {
-            key = this@Switch.key
-            isIconSpaceReserved = false
-            isSingleLineTitle = false
-            setDefaultValue(defaultValue)
-            if (this@Switch.summary != null)
-                setSummary(this@Switch.summary)
-            setTitle(this@Switch.title)
-        }
-    }
+    ) : ManagedPreferenceUi<Boolean>(key, enableUiOn)
 
     class StringList<T : Any>(
         @StringRes
@@ -56,50 +41,26 @@ abstract class ManagedPreferenceUi<T : Preference>(
         @StringRes
         val entryLabels: List<Int>,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<ListPreference>(key, enableUiOn) {
-        override fun createUi(context: Context) = ListPreference(context).apply {
-            key = this@StringList.key
-            isIconSpaceReserved = false
-            isSingleLineTitle = false
-            entryValues = this@StringList.entryValues.map { codec.encode(it) }.toTypedArray()
-            summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
-            setDefaultValue(codec.encode(defaultValue))
-            setTitle(this@StringList.title)
-            entries = this@StringList.entryLabels.map { context.getString(it) }.toTypedArray()
-            setDialogTitle(this@StringList.title)
-        }
-    }
+    ) : ManagedPreferenceUi<T>(key, enableUiOn)
 
+    /**
+     * 语音输入法选择：取值是输入法的 id，空串表示跟随系统默认。
+     *
+     * @param options 可选项，按 id 与显示名的顺序列出；渲染时在末尾追加「跟随系统默认」
+     */
     class VoiceInputList(
         @StringRes
         val title: Int,
         key: String,
         val defaultValue: String,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<ListPreference>(key, enableUiOn) {
-        override fun createUi(context: Context) = ListPreference(context).apply {
-            key = this@VoiceInputList.key
-            isIconSpaceReserved = false
-            isSingleLineTitle = false
-            summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
-            setDefaultValue(defaultValue)
-            setTitle(this@VoiceInputList.title)
-            setDialogTitle(this@VoiceInputList.title)
-            val voiceInputMethods = InputMethodUtil.listVoiceInputMethods()
-            entryValues = arrayOf("", *voiceInputMethods.map { it.first.id }.toTypedArray())
-            entries = arrayOf(
-                context.getString(R.string.system_default),
-                *voiceInputMethods.map { it.first.loadLabel(context.packageManager) }.toTypedArray()
-            )
-            // shows "(Not Available)" if selected id is not present
-            summaryProvider = Preference.SummaryProvider<ListPreference> { preference ->
-                if (preference.entryValues.includes(preference.value)) {
-                    preference.entry
-                } else {
-                    context.getString(R.string._not_available_)
-                }
+    ) : ManagedPreferenceUi<String>(key, enableUiOn) {
+
+        /** 当前可用的语音输入法，按 id 与显示名列出。 */
+        fun options(context: android.content.Context): List<Pair<String, String>> =
+            InputMethodUtil.listVoiceInputMethods().map {
+                it.first.id to it.first.loadLabel(context.packageManager).toString()
             }
-        }
     }
 
     class EditTextInt(
@@ -111,20 +72,7 @@ abstract class ManagedPreferenceUi<T : Preference>(
         val max: Int,
         val unit: String = "",
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<EditTextPreference>(key, enableUiOn) {
-        override fun createUi(context: Context) = EditTextIntPreference(context).apply {
-            key = this@EditTextInt.key
-            isIconSpaceReserved = false
-            isSingleLineTitle = false
-            summaryProvider = EditTextIntPreference.SimpleSummaryProvider
-            setDefaultValue(this@EditTextInt.defaultValue)
-            setTitle(this@EditTextInt.title)
-            setDialogTitle(this@EditTextInt.title)
-            min = this@EditTextInt.min
-            max = this@EditTextInt.max
-            unit = this@EditTextInt.unit
-        }
-    }
+    ) : ManagedPreferenceUi<Int>(key, enableUiOn)
 
     class SeekBarInt(
         @StringRes
@@ -138,22 +86,7 @@ abstract class ManagedPreferenceUi<T : Preference>(
         @StringRes
         val defaultLabel: Int? = null,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<DialogSeekBarPreference>(key, enableUiOn) {
-        override fun createUi(context: Context) = DialogSeekBarPreference(context).apply {
-            key = this@SeekBarInt.key
-            isIconSpaceReserved = false
-            isSingleLineTitle = false
-            summaryProvider = DialogSeekBarPreference.SimpleSummaryProvider
-            this@SeekBarInt.defaultLabel?.let { defaultLabel = context.getString(it) }
-            setDefaultValue(this@SeekBarInt.defaultValue)
-            setTitle(this@SeekBarInt.title)
-            setDialogTitle(this@SeekBarInt.title)
-            min = this@SeekBarInt.min
-            max = this@SeekBarInt.max
-            unit = this@SeekBarInt.unit
-            step = this@SeekBarInt.step
-        }
-    }
+    ) : ManagedPreferenceUi<Int>(key, enableUiOn)
 
     class TwinSeekBarInt(
         @StringRes
@@ -173,23 +106,5 @@ abstract class ManagedPreferenceUi<T : Preference>(
         @StringRes
         val defaultLabel: Int? = null,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<TwinSeekBarPreference>(key, enableUiOn) {
-        override fun createUi(context: Context) = TwinSeekBarPreference(context).apply {
-            setTitle(this@TwinSeekBarInt.title)
-            setDialogTitle(this@TwinSeekBarInt.title)
-            label = context.getString(this@TwinSeekBarInt.label)
-            key = this@TwinSeekBarInt.key
-            secondaryLabel = context.getString(this@TwinSeekBarInt.secondaryLabel)
-            secondaryKey = this@TwinSeekBarInt.secondaryKey
-            this@TwinSeekBarInt.defaultLabel?.let { defaultLabel = context.getString(it) }
-            setDefaultValue(this@TwinSeekBarInt.defaultValue to this@TwinSeekBarInt.secondaryDefaultValue)
-            min = this@TwinSeekBarInt.min
-            max = this@TwinSeekBarInt.max
-            unit = this@TwinSeekBarInt.unit
-            step = this@TwinSeekBarInt.step
-            isIconSpaceReserved = false
-            isSingleLineTitle = false
-            summaryProvider = TwinSeekBarPreference.SimpleSummaryProvider
-        }
-    }
+    ) : ManagedPreferenceUi<Int>(key, enableUiOn)
 }

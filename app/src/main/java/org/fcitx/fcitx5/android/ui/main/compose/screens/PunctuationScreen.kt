@@ -33,6 +33,8 @@ import org.fcitx.fcitx5.android.data.punctuation.PunctuationManager
 import org.fcitx.fcitx5.android.data.punctuation.PunctuationMapEntry
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsEmptyPlaceholder
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleThreeFieldDialog
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -104,25 +106,12 @@ fun PunctuationScreen(
     }
 
     if (loading) {
-        Box(
-            Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
+        SettingsLoadingPlaceholder()
         return
     }
 
     if (loadFailed) {
-        Box(
-            Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.failed_to_load_config),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
+        SettingsEmptyPlaceholder(title = stringResource(R.string.failed_to_load_config))
         return
     }
 
