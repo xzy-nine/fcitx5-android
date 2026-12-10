@@ -5,6 +5,7 @@
 package org.fcitx.fcitx5.android.data.prefs
 
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
@@ -14,6 +15,7 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.InputFeedbacks.InputFeedbackMode
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingEngineKind
 import org.fcitx.fcitx5.android.data.voice.VoiceModelCatalog
+import org.fcitx.fcitx5.android.input.bar.ToolbarHeight
 import org.fcitx.fcitx5.android.input.bar.ToolbarLayout
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
@@ -249,17 +251,64 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             val (primary, secondary) = twinInt(
                 R.string.toolbar_height,
                 R.string.portrait,
-                "toolbar_height",
-                40,
+                "toolbar_height_percent",
+                ToolbarHeight.DEFAULT_PORTRAIT_PERCENT,
                 R.string.landscape,
-                "toolbar_height_landscape",
-                60,
-                20,
-                80,
-                "dp"
+                "toolbar_height_percent_landscape",
+                ToolbarHeight.DEFAULT_LANDSCAPE_PERCENT,
+                ToolbarHeight.MIN_PERCENT,
+                ToolbarHeight.MAX_PERCENT,
+                "%"
             )
             toolbarHeight = primary
             toolbarHeightLandscape = secondary
+            migrateToolbarHeightToPercent()
+        }
+
+        /**
+         * 旧版以 dp 保存的工具栏高度（`toolbar_height` / `toolbar_height_landscape`）迁移为百分比。
+         *
+         * 按迁移时的屏幕密度与键盘高度反推，尽量保持原观感；旧键随后删除，只迁移一次。
+         * 新键已存在时不做任何事。
+         */
+        private fun migrateToolbarHeightToPercent() {
+            val legacyPortrait = "toolbar_height"
+            val legacyLandscape = "toolbar_height_landscape"
+            val hasLegacy =
+                sharedPreferences.contains(legacyPortrait) || sharedPreferences.contains(legacyLandscape)
+            if (!hasLegacy) return
+            val metrics = appContext.resources.displayMetrics
+            val keyboardPercent =
+                if (appContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+                    keyboardHeightPercentLandscape.getValue()
+                else keyboardHeightPercent.getValue()
+            val keyboardHeightPx = metrics.heightPixels * keyboardPercent / 100
+            if (!sharedPreferences.contains(toolbarHeight.key)) {
+                val legacy = runCatching { sharedPreferences.getInt(legacyPortrait, 0) }.getOrDefault(0)
+                if (legacy > 0) {
+                    sharedPreferences.edit {
+                        putInt(
+                            toolbarHeight.key,
+                            ToolbarHeight.percentFromLegacyDp(legacy, metrics.density, keyboardHeightPx)
+                        )
+                    }
+                }
+            }
+            if (!sharedPreferences.contains(toolbarHeightLandscape.key)) {
+                val legacy = runCatching { sharedPreferences.getInt(legacyLandscape, 0) }.getOrDefault(0)
+                if (legacy > 0) {
+                    sharedPreferences.edit {
+                        putInt(
+                            toolbarHeightLandscape.key,
+                            ToolbarHeight.percentFromLegacyDp(legacy, metrics.density, keyboardHeightPx)
+                        )
+                    }
+                }
+            }
+            sharedPreferences.edit {
+                remove(legacyPortrait)
+                remove(legacyLandscape)
+            }
         }
 
         val keyboardSidePadding: ManagedPreference.PInt

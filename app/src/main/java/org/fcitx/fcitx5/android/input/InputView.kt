@@ -42,6 +42,7 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.bar.ComposeKawaiiBarComponent
+import org.fcitx.fcitx5.android.input.bar.ToolbarHeight
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcaster
 import org.fcitx.fcitx5.android.input.broadcast.PreeditEmptyStateComponent
 import org.fcitx.fcitx5.android.input.broadcast.PunctuationComponent
@@ -340,6 +341,21 @@ class InputView(
         keyboardBottomPaddingLandscape,
         keyboardHeightPercentBase,
     )
+
+    /**
+     * 工具栏高度（像素）：键盘高度 × 占键盘高度的百分比偏好。
+     *
+     * 键盘高度本身按屏幕尺寸缩放，故矮屏上工具栏同步变矮；工具栏宽度与高度都用像素
+     * 计算，Compose 侧再换回 dp，两者口径一致。
+     */
+    internal val toolbarHeightPx: Int
+        get() {
+            val percent = when (resources.configuration.orientation) {
+                Configuration.ORIENTATION_LANDSCAPE -> toolbarHeightLandscape.getValue()
+                else -> toolbarHeight.getValue()
+            }
+            return ToolbarHeight.heightPx(keyboardHeightPx, percent)
+        }
 
     // keyboardHeightPx 的 base 缓存：getRealSize() 走 Binder + Point 分配，
     // displayMetrics 在配置不变时恒定。以 (baseType, configuration.hashCode()) 为键——

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.CandidateWord
+import org.fcitx.fcitx5.android.input.bar.LocalToolbarHeight
 import org.fcitx.fcitx5.android.input.bar.inputFeedback
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -176,7 +177,7 @@ fun ComposeCandidateBar(
     maxSpanCount: Int = 5,
     userScrollEnabled: Boolean = true,
     isExpandMode: Boolean = false,
-    barHeight: Dp = 44.dp,
+    barHeight: Dp = LocalToolbarHeight.current,
     showDivider: Boolean = false,
 ) {
     val listState = rememberLazyListState()
@@ -250,7 +251,8 @@ fun ComposeCandidateBar(
             showDivider = showDivider,
             onCandidateSelect = callbacks.onCandidateSelect,
             onCandidateLongClick = callbacks.onCandidateLongClick,
-            endPadding = if (callbacks.onExpandClick != null) 40.dp else 0.dp,
+            // 末尾留白给展开按钮：按钮宽度与行首间距都跟随顶栏高度
+            endPadding = if (callbacks.onExpandClick != null) barHeight else 0.dp,
             modifier = Modifier.weight(1f),
         )
 
@@ -263,6 +265,7 @@ fun ComposeCandidateBar(
                     onClick = expandClick,
                     isExpanded = isExpandMode,
                     tint = visuals.textColor,
+                    size = barHeight,
                 )
             }
         }
@@ -449,16 +452,18 @@ private fun ExpandButton(
     onClick: () -> Unit,
     isExpanded: Boolean,
     tint: Color,
+    /** 按钮尺寸：与顶栏同高，矮屏上顶栏变矮时同步缩小。 */
+    size: Dp = LocalToolbarHeight.current,
     modifier: Modifier = Modifier,
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier
-            .size(32.dp)
+            .size(size)
             .inputFeedback(),
-        cornerRadius = 16.dp,
-        minWidth = 32.dp,
-        minHeight = 32.dp,
+        cornerRadius = size / 2,
+        minWidth = size,
+        minHeight = size,
     ) {
         Icon(
             if (isExpanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,

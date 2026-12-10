@@ -21,6 +21,7 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs.NavbarBackground
+import org.fcitx.fcitx5.android.input.bar.ToolbarHeight
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.utils.navbarFrameHeight
 import splitties.dimensions.dp
@@ -106,13 +107,14 @@ class KeyboardPreviewUi(override val ctx: Context, val theme: Theme) : Ui {
         scaleType = ImageView.ScaleType.CENTER_CROP
     }
 
+    /** 顶栏高度（像素）：与 IME 一致，按「占键盘高度的百分比」由键盘高度换算。 */
     private val barHeightPx: Int
         get() {
-            val value = when (ctx.resources.configuration.orientation) {
+            val percent = when (ctx.resources.configuration.orientation) {
                 Configuration.ORIENTATION_LANDSCAPE -> toolbarHeightLandscape
                 else -> toolbarHeight
             }
-            return ctx.dp(value)
+            return ToolbarHeight.heightPx(keyboardHeight, percent)
         }
 
     private val fakeKawaiiBar = view(::View)
@@ -190,6 +192,10 @@ class KeyboardPreviewUi(override val ctx: Context, val theme: Theme) : Ui {
         val (w, h) = keyboardWindowAspectRatio()
         keyboardWidth = w
         keyboardHeight = h
+        // 顶栏高度由键盘高度换算，属性初始化阶段键盘高度尚未算出，这里补一次
+        fakeKawaiiBar.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            height = barHeightPx
+        }
         setTheme(theme)
     }
 

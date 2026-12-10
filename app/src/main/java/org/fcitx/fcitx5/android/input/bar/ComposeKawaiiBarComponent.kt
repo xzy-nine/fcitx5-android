@@ -79,7 +79,6 @@ import org.mechdancer.dependency.UniqueComponent
 import org.mechdancer.dependency.manager.ManagedHandler
 import org.mechdancer.dependency.manager.managedHandler
 import org.mechdancer.dependency.manager.must
-import splitties.dimensions.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -164,7 +163,8 @@ class ComposeKawaiiBarComponent :
 
     /**
      * 工具栏高度偏好变更计数。
-     * 工具栏高度由 Composable 内部的 [HEIGHT] 决定，偏好变化后必须自增它并让父级重组才能生效。
+     * 工具栏高度由宿主 [InputView.toolbarHeightPx] 决定，偏好变化后必须自增 [toolbarHeightVersion]
+     * 并让父级重组才能生效。
      */
     val toolbarHeightVersion: kotlinx.coroutines.flow.StateFlow<Int>
         get() = _toolbarHeightVersion
@@ -223,12 +223,15 @@ class ComposeKawaiiBarComponent :
     private var cachedHeightValue = 0
 
     /**
-     * 工具栏高度（dp 数值）。
+     * 工具栏高度（像素）。
      *
      * 组合期工具栏子树会读它十余次，若每次都走 `AppPrefs` + `SharedPreferences` 会重复付出
      * 同步读取与配置查询的开销；这里按「偏好版本 + 屏幕方向」缓存，任一变化即重算。
      * 版本变化本身已驱动父级重组（[toolbarHeightVersion] 被 InputView 收集），
      * 方向变化则会重建 IME 视图树，故不会读到过期值。
+     *
+     * 值取自 [InputView.toolbarHeightPx]：偏好是「占键盘高度的百分比」，
+     * 实际高度随键盘高度缩放。
      */
     val toolbarHeight: Int
         get() {
@@ -236,10 +239,7 @@ class ComposeKawaiiBarComponent :
             val key = _toolbarHeightVersion.value to orientation
             if (key != cachedHeightKey) {
                 cachedHeightKey = key
-                cachedHeightValue = if (orientation == Configuration.ORIENTATION_LANDSCAPE)
-                    keyboardPrefs.toolbarHeightLandscape.getValue()
-                else
-                    keyboardPrefs.toolbarHeight.getValue()
+                cachedHeightValue = inputView.toolbarHeightPx
             }
             return cachedHeightValue
         }
@@ -250,7 +250,7 @@ class ComposeKawaiiBarComponent :
     private var inlineRenderGeneration = 0
 
     private val suggestionSize by lazy {
-        Size(ViewGroup.LayoutParams.WRAP_CONTENT, context.dp(HEIGHT))
+        Size(ViewGroup.LayoutParams.WRAP_CONTENT, toolbarHeight)
     }
 
     private val directExecutor by lazy {
@@ -807,7 +807,10 @@ class ComposeKawaiiBarComponent :
             splitKeyboardEnabled = splitKeyboardEnabled,
             menuRotation = menuRotation,
             modifier = modifier,
-            toolbarHeight = toolbarHeight.dp,
+            // 像素 → dp：工具栏容器与按钮尺寸都在 Compose 侧按 dp 布局
+            toolbarHeight = with(context.resources.displayMetrics) {
+                (toolbarHeight / density).dp
+            },
             dockedButtons = layout.docked,
             poolButtons = layout.pool,
             // 非编辑态不注入拖动状态：避免普通点击/长按误触改动布局
@@ -823,13 +826,27 @@ class ComposeKawaiiBarComponent :
     }
 
     companion object {
+        /**
+         * 工具栏高度的 dp 兜底值。
+         *
+         * 正常运行时的真实高度由 [InputView.toolbarHeightPx] 提供。这里只服务于脱离
+         * [InputView] 的旁路渲染：按与 InputView 相同的口径，用屏幕高度与键盘高度百分比
+         * 估出键盘高度再换算。
+         */
         val HEIGHT: Int
             get() {
                 val prefs = AppPrefs.getInstance().keyboard
                 val context = appContext
-                return when (context.resources.configuration.orientation) {
-                    Configuration.ORIENTATION_LANDSCAPE -> prefs.toolbarHeightLandscape.getValue()
-                    else -> prefs.toolbarHeight.getValue()
+                val landscape =
+                    context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val percent = if (landscape) prefs.toolbarHeightLandscape.getValue()
+                else prefs.toolbarHeight.getValue()
+                val keyboardPercent = if (landscape) prefs.keyboardHeightPercentLandscape.getValue()
+                else prefs.keyboardHeightPercent.getValue()
+                val metrics = context.resources.displayMetrics
+                val keyboardHeightPx = metrics.heightPixels * keyboardPercent / 100
+                return with(metrics) {
+                    (ToolbarHeight.heightPx(keyboardHeightPx, percent) / density).toInt()
                 }
             }
     }
