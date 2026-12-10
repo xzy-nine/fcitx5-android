@@ -154,6 +154,11 @@ fun ComposeToolbar(
         // 右侧固定槽位数：更多页为「更多 + 编辑/完成」，其余为「更多? + 收起键盘」
         val trailingSlots = if (callbacks.morePageVisible) 2 else if (showMore) 2 else 1
         val isIdle = barState == KawaiiBarStateMachine.State.Idle
+        // 右侧固定元素当前是否占位：键盘页（Idle）、更多页与语音页（Title + 覆盖层页面）。
+        // 纯候选态下 Idle 段已滑出，固定元素不绘制也不接收触摸，候选栏无需为它留白。
+        val trailingRowVisible = isIdle ||
+            (barState == KawaiiBarStateMachine.State.Title &&
+                (callbacks.morePageVisible || callbacks.voicePageVisible))
         val hostView = androidx.compose.ui.platform.LocalView.current
         Box(
             modifier = modifier
@@ -170,6 +175,7 @@ fun ComposeToolbar(
             CandidateContent(
                 candidateContent = candidateContent,
                 visible = candidateVisible,
+                endInset = trailingInset(trailingSlots).takeIf { trailingRowVisible } ?: 0.dp,
             )
             // Idle 态用滑入/滑出 + 淡入/淡出（与 IdleContent 内部子态展开收起动画一致），
             // 候选栏消失时工具栏从左滑入，候选栏出现时工具栏向左滑出。
@@ -247,9 +253,7 @@ fun ComposeToolbar(
             // zIndex 抬到内容段之上：它与可停靠行在右侧是重叠的（行靠 padding 避让），
             // 必须由固定元素赢得命中，否则「更多 / 收起键盘」会点不动。
             AnimatedVisibility(
-                visible = barState == KawaiiBarStateMachine.State.Idle ||
-                    (barState == KawaiiBarStateMachine.State.Title &&
-                        (callbacks.morePageVisible || callbacks.voicePageVisible)),
+                visible = trailingRowVisible,
                 enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(200)),
                 exit = fadeOut(animationSpec = androidx.compose.animation.core.tween(150)),
                 modifier = Modifier.zIndex(2f),
@@ -586,6 +590,8 @@ private fun DockedButtonsRow(
 private fun CandidateContent(
     candidateContent: @Composable () -> Unit,
     visible: Boolean,
+    // 右侧固定元素占用的宽度：固定元素可见时按实际槽位数避让，否则候选区的右缘就是顶栏右缘
+    endInset: Dp = 0.dp,
 ) {
     // 淡入/淡出过渡，消除候选栏出现/消失时的硬切
     val alpha by animateFloatAsState(
@@ -597,7 +603,7 @@ private fun CandidateContent(
         modifier = Modifier
             .fillMaxWidth()
             .height(LocalToolbarHeight.current)
-            .padding(end = 40.dp)
+            .padding(end = endInset)
             .graphicsLayer { this.alpha = alpha },
         contentAlignment = Alignment.CenterStart,
     ) {
