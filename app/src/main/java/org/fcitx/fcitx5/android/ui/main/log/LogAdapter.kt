@@ -17,7 +17,7 @@ import splitties.views.dsl.core.wrapContent
 
 class LogAdapter(private val entries: ArrayList<CharSequence> = ArrayList()) :
     RecyclerView.Adapter<LogAdapter.Holder>() {
-    inner class Holder(val textView: TextView) : RecyclerView.ViewHolder(textView)
+    class Holder(val textView: TextView) : RecyclerView.ViewHolder(textView)
 
     fun append(line: CharSequence) {
         val size = entries.size

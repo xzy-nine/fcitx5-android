@@ -6,7 +6,6 @@ package org.fcitx.fcitx5.android.input.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.view.View
 import androidx.annotation.Keep
 import androidx.core.view.allViews
 import org.fcitx.fcitx5.android.R
@@ -92,7 +91,8 @@ class TextKeyboard(
 
     private val keepLettersUppercase by AppPrefs.getInstance().keyboard.keepLettersUppercase
 
-    private val spaceKeyLongPressBehavior = AppPrefs.getInstance().keyboard.spaceKeyLongPressBehavior
+    private val spaceKeyLongPressBehavior =
+        AppPrefs.getInstance().keyboard.spaceKeyLongPressBehavior
 
     @Keep
     private val spaceKeyLongPressBehaviorListener =
@@ -242,7 +242,7 @@ class TextKeyboard(
     }
 
     private fun updateLangSwitchKey(visible: Boolean) {
-        lang.visibility = if (visible) View.VISIBLE else View.GONE
+        lang.visibility = if (visible) VISIBLE else GONE
     }
 
     private fun updateSpaceVoiceIcon() {

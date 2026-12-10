@@ -62,11 +62,11 @@ import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.FormattedText
-import org.fcitx.fcitx5.android.core.TextFormatFlag
 import org.fcitx.fcitx5.android.core.KeyStates
 import org.fcitx.fcitx5.android.core.KeySym
 import org.fcitx.fcitx5.android.core.ScancodeMapping
 import org.fcitx.fcitx5.android.core.SubtypeManager
+import org.fcitx.fcitx5.android.core.TextFormatFlag
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.daemon.launchOnReady
@@ -77,9 +77,9 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.quickphrase.EmailDomainDict
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
+import org.fcitx.fcitx5.android.input.clipboard.ClipboardDictFeeder
 import org.fcitx.fcitx5.android.input.cursor.CursorRange
 import org.fcitx.fcitx5.android.input.cursor.CursorTracker
-import org.fcitx.fcitx5.android.input.clipboard.ClipboardDictFeeder
 import org.fcitx.fcitx5.android.input.handwriting.StylusHandwritingController
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
@@ -93,7 +93,6 @@ import org.fcitx.fcitx5.android.utils.styledFloat
 import org.fcitx.fcitx5.android.utils.withBatchEdit
 import splitties.bitflags.hasFlag
 import splitties.dimensions.dp
-import splitties.resources.styledColor
 import timber.log.Timber
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -817,7 +816,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         InputFeedbacks.syncSystemPrefs()
     }
 
-    override fun onCreateInputView(): View? {
+    override fun onCreateInputView(): View {
         ColdStartTrace.begin()
         navbarMgr.evaluate(window.window!!, inputDeviceMgr.isVirtualKeyboard)
         // `themeState` is lazily initialized, so it may still hold a theme from before the very
@@ -899,8 +898,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 //    app 可视区之上遮住空隙。（不补偿的话 app 会跟着往上缩一截，
                 //    就变成「算入」而非「遮盖」。）
                 val topPx = inputViewLocation[1] +
-                    (inputView.value?.composePreedit?.heightPx?.value ?: 0) +
-                    (inputView.value?.topExtensionPx ?: 0)
+                        (inputView.value?.composePreedit?.heightPx?.value ?: 0) +
+                        (inputView.value?.topExtensionPx ?: 0)
                 contentTopInsets = topPx
                 visibleTopInsets = topPx
                 touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
@@ -1068,8 +1067,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         // 出问题时靠这三项定位是哪个应用/哪个输入框在重启输入连接。
         Timber.d(
             "onStartInput: initialSel=${selection.current}, restarting=$restarting, " +
-                "pkg=${attribute.packageName}, fieldId=${attribute.fieldId}, " +
-                "inputType=0x${attribute.inputType.toString(16)}"
+                    "pkg=${attribute.packageName}, fieldId=${attribute.fieldId}, " +
+                    "inputType=0x${attribute.inputType.toString(16)}"
         )
         // custom: 触控笔手写与键盘侧同口径处理「应用 resync 重启输入连接」——
         // 同框重启保留书写状态（只补交待提交内容），换框/新会话才复位。
@@ -1454,8 +1453,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     @RequiresApi(Build.VERSION_CODES.R)
     override fun onInlineSuggestionsResponse(response: InlineSuggestionsResponse): Boolean {
-        if (!inlineSuggestions || !inputDeviceMgr.isVirtualKeyboard) return false
-        return inputView.value?.handleInlineSuggestions(response) == true
+        return !(!inlineSuggestions || !inputDeviceMgr.isVirtualKeyboard) && inputView.value?.handleInlineSuggestions(
+            response
+        ) == true
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {

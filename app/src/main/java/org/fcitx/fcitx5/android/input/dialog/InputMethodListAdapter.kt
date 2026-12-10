@@ -13,7 +13,7 @@ class InputMethodListAdapter(
     private val onEntryClick: (InputMethodData) -> Unit
 ) : RecyclerView.Adapter<InputMethodListAdapter.Holder>() {
 
-    inner class Holder(val ui: InputMethodEntryUi) : RecyclerView.ViewHolder(ui.root)
+    class Holder(val ui: InputMethodEntryUi) : RecyclerView.ViewHolder(ui.root)
 
     override fun getItemCount() = entries.size
 

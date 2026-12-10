@@ -67,6 +67,7 @@ data class WebDavSyncConfig(
     companion object {
         const val DEFAULT_SERVER_URL = "https://dav.jianguoyun.com/dav/"
         const val CLOUD_DIR_NAME = "fcitx5xzy"
+
         /** 词库逐文件同步的云端子目录：fcitx5xzy/dict/<相对 data/ 的路径> */
         const val DICT_DIR_NAME = "dict"
         const val PREFS_FILE_PREFIX = "fcitx5-settings_"
@@ -119,7 +120,11 @@ data class WebDavSyncConfig(
             val model = Build.MODEL?.trim().orEmpty()
             if (model.isNotBlank()) {
                 val manufacturer = Build.MANUFACTURER?.trim().orEmpty()
-                if (manufacturer.isNotBlank() && !model.startsWith(manufacturer, ignoreCase = true)) {
+                if (manufacturer.isNotBlank() && !model.startsWith(
+                        manufacturer,
+                        ignoreCase = true
+                    )
+                ) {
                     return "$manufacturer $model"
                 }
                 return model
@@ -141,7 +146,7 @@ data class WebDavSyncConfig(
             }
             val tmp = File(dir, "${configFile.name}.tmp")
             try {
-                tmp.writeText(json.encodeToString(WebDavSyncConfig.serializer(), this))
+                tmp.writeText(json.encodeToString(serializer(), this))
                 replaceAtomically(tmp, configFile)
             } finally {
                 // 替换失败时清理临时文件；成功时它已被移走

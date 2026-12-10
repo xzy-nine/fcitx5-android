@@ -4,8 +4,8 @@
  */
 package org.fcitx.fcitx5.android.input.keyboard
 
-import kotlin.math.absoluteValue
 import org.fcitx.fcitx5.android.R
+import kotlin.math.absoluteValue
 
 /**
  * Stateless math helpers for split keyboard layout, kept out of [BaseKeyboard] to minimize
@@ -71,8 +71,7 @@ internal fun isStandardWidthRow(row: List<KeyDef>): Boolean {
     val standard = 0.1f
     val eps = 1e-4f
     return row.all { def ->
-        if (isSpaceKeyDef(def)) true
-        else (def.appearance.percentWidth - standard).absoluteValue <= eps
+        isSpaceKeyDef(def) || (def.appearance.percentWidth - standard).absoluteValue <= eps
     }
 }
 

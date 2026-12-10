@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +44,6 @@ import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.ui.res.stringResource
 
 /**
  * Compose renderer for the clipboard broadcast / pairing settings (replaces the View-based
@@ -106,71 +106,77 @@ fun BroadcastScreen(onBack: () -> Unit) {
         title = stringResource(R.string.broadcast_settings),
         onBack = onBack,
     ) {
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                ),
+            ) {
+                SwitchPreference(
+                    title = stringResource(R.string.broadcast_enable),
+                    summary = stringResource(R.string.broadcast_enable_summary),
+                    checked = enabled,
+                    onCheckedChange = { setEnabled(it) },
+                )
+                if (enabled) {
+                    ArrowPreference(
+                        title = stringResource(R.string.pairing_code),
+                        summary = pairingCode,
+                        onClick = { copyPairingCode() },
+                        startAction = {
+                            Icon(
+                                MiuixIcons.Lock,
+                                null,
+                                Modifier.size(22.dp),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        if (enabled) {
+            item {
+                SmallTitle(text = stringResource(R.string.paired_apps))
+            }
+        }
+        if (enabled && pairedApps.isEmpty()) {
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
                     colors = CardDefaults.defaultColors(
                         color = MiuixTheme.colorScheme.surfaceContainerHighest,
                     ),
                 ) {
-                    SwitchPreference(
-                        title = stringResource(R.string.broadcast_enable),
-                        summary = stringResource(R.string.broadcast_enable_summary),
-                        checked = enabled,
-                        onCheckedChange = { setEnabled(it) },
+                    Text(
+                        text = stringResource(R.string.no_paired_apps),
+                        modifier = Modifier.padding(16.dp),
                     )
-                    if (enabled) {
-                        ArrowPreference(
-                            title = stringResource(R.string.pairing_code),
-                            summary = pairingCode,
-                            onClick = { copyPairingCode() },
-                            startAction = {
-                                Icon(
-                                    MiuixIcons.Lock,
-                                    null,
-                                    Modifier.size(22.dp),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            },
-                        )
-                    }
                 }
             }
-            if (enabled) {
-                item {
-                    SmallTitle(text = stringResource(R.string.paired_apps))
+        } else if (enabled) {
+            items(pairedApps, key = { it.packageName }) { app ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                    colors = CardDefaults.defaultColors(
+                        color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                    ),
+                ) {
+                    ArrowPreference(
+                        title = app.appName.ifEmpty { app.packageName },
+                        summary = app.packageName,
+                        onClick = { revokeTarget = app },
+                    )
                 }
             }
-            if (enabled && pairedApps.isEmpty()) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.no_paired_apps),
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-            } else if (enabled) {
-                items(pairedApps, key = { it.packageName }) { app ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    ) {
-                        ArrowPreference(
-                            title = app.appName.ifEmpty { app.packageName },
-                            summary = app.packageName,
-                            onClick = { revokeTarget = app },
-                        )
-                    }
-                }
-            }
+        }
     }
 
     revokeTarget?.let { app ->

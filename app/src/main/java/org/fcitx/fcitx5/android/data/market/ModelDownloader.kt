@@ -17,9 +17,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.yield
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.yield
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
@@ -28,6 +27,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
 
 object ModelDownloader {
 
@@ -169,7 +169,7 @@ object ModelDownloader {
                 target.delete()
                 call.execute().use { response ->
                     if (!response.isSuccessful) throw IllegalStateException("HTTP ${response.code}")
-                    val body = response.body ?: throw IllegalStateException("响应为空")
+                    val body = response.body
                     val total = body.contentLength()
                     body.byteStream().use { input ->
                         FileOutputStream(target).use { output ->

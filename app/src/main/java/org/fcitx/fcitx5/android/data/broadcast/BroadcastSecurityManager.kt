@@ -29,7 +29,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-object BroadcastSecurityManager : org.fcitx.fcitx5.android.data.clipboard.ClipboardManager.OnClipboardUpdateListener,
+object BroadcastSecurityManager :
+    org.fcitx.fcitx5.android.data.clipboard.ClipboardManager.OnClipboardUpdateListener,
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
     private const val TAG = "Fcitx5广播剪切板"
@@ -103,7 +104,10 @@ object BroadcastSecurityManager : org.fcitx.fcitx5.android.data.clipboard.Clipbo
         pairedApps.forEach { app ->
             try {
                 val targetedIntent = Intent(intent).setPackage(app.packageName)
-                appContext.sendBroadcast(targetedIntent, "org.fcitx.fcitx5.android.permission.CLIPBOARD_BROADCAST")
+                appContext.sendBroadcast(
+                    targetedIntent,
+                    "org.fcitx.fcitx5.android.permission.CLIPBOARD_BROADCAST"
+                )
                 Timber.tag(TAG).d("广播已发送至 ${app.packageName}")
             } catch (e: Exception) {
                 Timber.tag(TAG).w("广播发送失败 ${app.packageName}: ${e.message}")
@@ -180,7 +184,7 @@ object BroadcastSecurityManager : org.fcitx.fcitx5.android.data.clipboard.Clipbo
         return dao.findByPackageName(packageName) != null
     }
 
-    fun getSharedKeyForPackage(packageName: String): String? {
+    fun getSharedKeyForPackage(packageName: String): String {
         return getOrCreateBroadcastKeyBase64()
     }
 

@@ -21,7 +21,11 @@ class AndroidPluginAppConventionPlugin : Plugin<Project> {
             }
             buildTypes {
                 release {
-                    buildConfigField("String", "MAIN_APPLICATION_ID", "\"org.fcitx.fcitx5.android\"")
+                    buildConfigField(
+                        "String",
+                        "MAIN_APPLICATION_ID",
+                        "\"org.fcitx.fcitx5.android\""
+                    )
                     addManifestPlaceholders(
                         mapOf(
                             "mainApplicationId" to "org.fcitx.fcitx5.android",
@@ -30,7 +34,11 @@ class AndroidPluginAppConventionPlugin : Plugin<Project> {
                 }
                 debug {
                     // custom: 主应用不再有 .debug 后缀，插件的 IPC 权限/action 必须与其保持一致
-                    buildConfigField("String", "MAIN_APPLICATION_ID", "\"org.fcitx.fcitx5.android\"")
+                    buildConfigField(
+                        "String",
+                        "MAIN_APPLICATION_ID",
+                        "\"org.fcitx.fcitx5.android\""
+                    )
                     addManifestPlaceholders(
                         mapOf(
                             "mainApplicationId" to "org.fcitx.fcitx5.android",
@@ -46,7 +54,7 @@ class AndroidPluginAppConventionPlugin : Plugin<Project> {
                     val pluginsTaskName = "assemble${variantName}Plugins"
                     val pluginsTask = target.rootProject.tasks.findByName(pluginsTaskName)
                         ?: target.rootProject.tasks.register(pluginsTaskName).get()
-                    pluginsTask?.dependsOn(target.tasks.getByName("assemble${variantName}"))
+                    pluginsTask.dependsOn(target.tasks.getByName("assemble${variantName}"))
                 }
             }
         }

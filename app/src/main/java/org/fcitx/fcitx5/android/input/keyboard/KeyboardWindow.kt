@@ -5,6 +5,7 @@
 package org.fcitx.fcitx5.android.input.keyboard
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -15,8 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,7 +42,6 @@ import org.fcitx.fcitx5.android.input.wm.InputWindowManager
 import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.ui.main.SymbolSliderEditActivity
 import org.mechdancer.dependency.manager.must
-import android.content.res.Configuration
 
 /**
  * 键盘窗口（`Docs/KeyboardComposePlan.md` 批次 C3）。
@@ -68,6 +66,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
     private val popup: PopupComponent by manager.must()
     private val bar: ComposeKawaiiBarComponent by manager.must()
     private val returnKeyDrawable: ReturnKeyDrawableComponent by manager.must()
+
     // custom: 手写输入会话（第三种键盘布局）
     private val handwriting: org.fcitx.fcitx5.android.input.handwriting.HandwritingInputComponent
             by manager.must()
@@ -279,7 +278,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         textKeyboardState.onReturnDrawableUpdate(returnKeyDrawable.resourceId)
         textKeyboardState.refreshLangSwitchKeyVisibility()
         textKeyboardState.refreshSpaceVoiceIcon()
-        fcitx.peek { inputMethodEntryCached }?.let {
+        fcitx.peek { inputMethodEntryCached }.let {
             textKeyboardState.onInputMethodUpdate(it)
         }
         // 符号滑块编辑结果回调

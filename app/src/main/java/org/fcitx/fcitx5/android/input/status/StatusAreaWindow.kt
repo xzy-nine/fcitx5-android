@@ -30,7 +30,6 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.bar.ComposeKawaiiBarComponent
 import org.fcitx.fcitx5.android.input.bar.ToolbarEditComponent
-import org.fcitx.fcitx5.android.input.bar.ToolbarLayout
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcastReceiver
 import org.fcitx.fcitx5.android.input.dependency.fcitx
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
@@ -62,7 +61,7 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val fcitx: FcitxConnection by manager.fcitx()
     private val windowManager: InputWindowManager by manager.must()
-    private val bar: org.fcitx.fcitx5.android.input.bar.ComposeKawaiiBarComponent by manager.must()
+    private val bar: ComposeKawaiiBarComponent by manager.must()
     private val toolbarEdit: ToolbarEditComponent by manager.must()
 
     private val prefs = AppPrefs.getInstance()

@@ -9,26 +9,24 @@ import android.view.ViewOutlineProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,13 +37,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
@@ -66,18 +64,14 @@ import org.fcitx.fcitx5.android.utils.toast
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.UUID
-import androidx.compose.ui.res.stringResource
 
 /**
  * Compose renderer for the theme page (replaces ThemeFragment + ThemeListFragment + ThemeSettingsFragment).
@@ -218,110 +212,116 @@ fun ThemeScreen(onBack: () -> Unit) {
     ) {
         item {
             Column(Modifier.fillParentMaxSize()) {
-            // keyboard preview kept as a View. Rebuild on orientation change so the measured
-            // height follows the active keyboard-height percent, and use the full measured size
-            // (no extra 0.5 scaling, which shrank the preview to ~20% of the screen height).
-            val orientation = LocalConfiguration.current.orientation
-            val preview = remember(orientation) {
-                KeyboardPreviewUi(context, activeTheme).also { ui ->
-                    ui.onSizeMeasured = { _, h -> previewHeightPx = h }
+                // keyboard preview kept as a View. Rebuild on orientation change so the measured
+                // height follows the active keyboard-height percent, and use the full measured size
+                // (no extra 0.5 scaling, which shrank the preview to ~20% of the screen height).
+                val orientation = LocalConfiguration.current.orientation
+                val preview = remember(orientation) {
+                    KeyboardPreviewUi(context, activeTheme).also { ui ->
+                        ui.onSizeMeasured = { _, h -> previewHeightPx = h }
+                    }
                 }
-            }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    // keep the preview full-width so the keyboard's own side padding isn't
-                    // clipped on the right by a horizontal inset
-                    .height(with(density) { previewHeightPx.toDp() })
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                // key on the orientation so AndroidView re-runs its factory when the device
-                // rotates: the factory is only executed once per composition slot, otherwise the
-                // old preview (with the previous keyboard-height percent) stays mounted
-                key(orientation) {
-                    AndroidView(
-                        factory = {
-                            preview.root.apply {
-                                outlineProvider = ViewOutlineProvider.BOUNDS
-                                elevation = with(density) { 4.dp.toPx() }
-                            }
-                        },
-                        update = { preview.setTheme(activeTheme) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            TabRow(
-                tabs = listOf(
-                    stringResource(R.string.theme),
-                    stringResource(R.string.configure),
-                ),
-                selectedTabIndex = selectedTab,
-                onTabSelected = { scope.launch { pagerState.animateScrollToPage(it) } },
-                colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
-                    contentColor = MiuixTheme.colorScheme.onSurface,
-                    selectedBackgroundColor = MiuixTheme.colorScheme.primary,
-                    selectedContentColor = MiuixTheme.colorScheme.onPrimary,
-                ),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize().weight(1f),
-            ) { page ->
-                when (page) {
-                    0 -> {
-                        val lightName =
-                            if (followSystem) ThemeManager.prefs.lightModeTheme.getValue()?.name else null
-                        val darkName =
-                            if (followSystem) ThemeManager.prefs.darkModeTheme.getValue()?.name else null
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(144.dp),
-                            contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 88.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            item {
-                                NewThemeEntryView(onClick = { showNewDialog = true })
-                            }
-                            items(themes, key = { it.name }) { theme ->
-                                val state = when {
-                                    theme.name == activeTheme.name -> ThemeThumbnailUi.State.Selected
-                                    lightName == theme.name -> ThemeThumbnailUi.State.LightMode
-                                    darkName == theme.name -> ThemeThumbnailUi.State.DarkMode
-                                    else -> ThemeThumbnailUi.State.Normal
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        // keep the preview full-width so the keyboard's own side padding isn't
+                        // clipped on the right by a horizontal inset
+                        .height(with(density) { previewHeightPx.toDp() })
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    // key on the orientation so AndroidView re-runs its factory when the device
+                    // rotates: the factory is only executed once per composition slot, otherwise the
+                    // old preview (with the previous keyboard-height percent) stays mounted
+                    key(orientation) {
+                        AndroidView(
+                            factory = {
+                                preview.root.apply {
+                                    outlineProvider = ViewOutlineProvider.BOUNDS
+                                    elevation = with(density) { 4.dp.toPx() }
                                 }
-                                ThemeThumbnailView(
-                                    theme = theme,
-                                    state = state,
-                                    onClick = { selectTheme(theme) },
-                                    onLongClick = {
-                                        val exportable = when (theme) {
-                                            is Theme.Custom -> theme
-                                            is Theme.Monet -> theme.toCustom()
-                                            else -> null
-                                        }
-                                        if (exportable != null) {
-                                            exportTarget = exportable
-                                            exportLauncher.launch(exportable.name + ".zip")
-                                        }
-                                    },
-                                    onEdit = { if (theme is Theme.Custom) editLauncher.launch(theme) },
-                                )
+                            },
+                            update = { preview.setTheme(activeTheme) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+                TabRow(
+                    tabs = listOf(
+                        stringResource(R.string.theme),
+                        stringResource(R.string.configure),
+                    ),
+                    selectedTabIndex = selectedTab,
+                    onTabSelected = { scope.launch { pagerState.animateScrollToPage(it) } },
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                        contentColor = MiuixTheme.colorScheme.onSurface,
+                        selectedBackgroundColor = MiuixTheme.colorScheme.primary,
+                        selectedContentColor = MiuixTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                ) { page ->
+                    when (page) {
+                        0 -> {
+                            val lightName =
+                                if (followSystem) ThemeManager.prefs.lightModeTheme.getValue().name else null
+                            val darkName =
+                                if (followSystem) ThemeManager.prefs.darkModeTheme.getValue().name else null
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(144.dp),
+                                contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 88.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                item {
+                                    NewThemeEntryView(onClick = { showNewDialog = true })
+                                }
+                                items(themes, key = { it.name }) { theme ->
+                                    val state = when {
+                                        theme.name == activeTheme.name -> ThemeThumbnailUi.State.Selected
+                                        lightName == theme.name -> ThemeThumbnailUi.State.LightMode
+                                        darkName == theme.name -> ThemeThumbnailUi.State.DarkMode
+                                        else -> ThemeThumbnailUi.State.Normal
+                                    }
+                                    ThemeThumbnailView(
+                                        theme = theme,
+                                        state = state,
+                                        onClick = { selectTheme(theme) },
+                                        onLongClick = {
+                                            val exportable = when (theme) {
+                                                is Theme.Custom -> theme
+                                                is Theme.Monet -> theme.toCustom()
+                                                else -> null
+                                            }
+                                            if (exportable != null) {
+                                                exportTarget = exportable
+                                                exportLauncher.launch(exportable.name + ".zip")
+                                            }
+                                        },
+                                        onEdit = {
+                                            if (theme is Theme.Custom) editLauncher.launch(
+                                                theme
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
+                        1 -> ManagedPrefsScreen(
+                            category = ThemeManager.prefs,
+                            onBack = onBack,
+                            showTopBar = false,
+                        )
                     }
-                    1 -> ManagedPrefsScreen(
-                        category = ThemeManager.prefs,
-                        onBack = onBack,
-                        showTopBar = false,
-                    )
                 }
-            }
             }
         }
     }
@@ -399,7 +399,9 @@ private fun ThemeNewDialog(
                         show = false
                         action()
                     },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
                 )
             }
         }
@@ -435,7 +437,9 @@ private fun ThemeDuplicateDialog(
                             show = false
                             onPick(builtin)
                         },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
                     )
                 }
             }

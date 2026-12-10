@@ -11,12 +11,12 @@ import arrow.core.raise.either
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 import org.fcitx.fcitx5.android.core.RawConfig
-import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor.Companion.parse
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor.ConfigList.ConfigListValue
 
 @Serializable
 sealed class ConfigDescriptor<T, U> : Parcelable {
     abstract val name: String
+
     // `type` is reserved in JSON serialization, so we use `ty` instead
     abstract val ty: ConfigType<T>
     abstract val description: String?
@@ -137,12 +137,15 @@ sealed class ConfigDescriptor<T, U> : Parcelable {
             @Serializable
             @Parcelize
             data class BoolValue(val value: Boolean) : ConfigListValue
+
             @Serializable
             @Parcelize
             data class IntValue(val value: Int) : ConfigListValue
+
             @Serializable
             @Parcelize
             data class KeyValue(val value: String) : ConfigListValue
+
             @Serializable
             @Parcelize
             data class StringValue(val value: String) : ConfigListValue

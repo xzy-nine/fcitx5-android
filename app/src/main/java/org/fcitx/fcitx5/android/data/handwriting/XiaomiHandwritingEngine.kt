@@ -20,6 +20,7 @@ import android.content.Context
 import android.provider.Settings
 import android.view.inputmethod.HandwritingGesture
 import dalvik.system.PathClassLoader
+import org.fcitx.fcitx5.android.data.handwriting.XiaomiHandwritingEngine.applyWhitelistBypass
 import timber.log.Timber
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
@@ -34,12 +35,14 @@ object XiaomiHandwritingEngine {
     /** 系统设置开关：探测本机是否支持原生手写。 */
     private const val SETTING_NATIVE_HANDWRITING = "support_native_handwriting"
 
-    private const val CLASS_RECOGNIZE = "com.miui.penengine.impl.algorithm.recognizelib.algorithm.RecognizeFacade"
+    private const val CLASS_RECOGNIZE =
+        "com.miui.penengine.impl.algorithm.recognizelib.algorithm.RecognizeFacade"
     private const val CLASS_GESTURE = "com.miui.penengine.impl.algorithm.gesture.GestureFacade"
     private const val CLASS_INK = "com.miui.penengine.impl.data.Ink"
     private const val CLASS_INK_STROKE = "com.miui.penengine.impl.data.Ink\$Stroke"
     private const val CLASS_INK_POINT = "com.miui.penengine.impl.data.Ink\$Point"
-    private const val CLASS_PENCIL_ENGINE_MANAGER = "com.miui.penengine.impl.manager.PencilEngineManager"
+    private const val CLASS_PENCIL_ENGINE_MANAGER =
+        "com.miui.penengine.impl.manager.PencilEngineManager"
 
     /** 逐点构造时使用的 action（等价 `MotionEvent.ACTION_MOVE`）。 */
     private const val POINT_ACTION_MOVE = 2
@@ -78,11 +81,12 @@ object XiaomiHandwritingEngine {
     private var pointObtainInt: Method? = null
     private var pointObtainPlain: Method? = null
 
-    private val pointObtainVariants: List<Pair<Method?, (StrokePoint) -> Array<Any>>> get() = listOf(
-        pointObtainLong to { p: StrokePoint -> argsOf(p, 4) },
-        pointObtainInt to { p: StrokePoint -> argsOf(p, 3) },
-        pointObtainPlain to { p: StrokePoint -> argsOf(p, 2) },
-    )
+    private val pointObtainVariants: List<Pair<Method?, (StrokePoint) -> Array<Any>>>
+        get() = listOf(
+            pointObtainLong to { p: StrokePoint -> argsOf(p, 4) },
+            pointObtainInt to { p: StrokePoint -> argsOf(p, 3) },
+            pointObtainPlain to { p: StrokePoint -> argsOf(p, 2) },
+        )
 
     private var recognizeCtor: Constructor<*>? = null
     private var recognizeText: Method? = null
@@ -161,8 +165,7 @@ object XiaomiHandwritingEngine {
     private fun applyWhitelistBypass(): Boolean {
         val wl = whitelistResultField
         val ar = authResultField
-        if (wl == null && ar == null) return false
-        return runCatching {
+        return !(wl == null && ar == null) && runCatching {
             // 两个 static 标志都置 true：getInstance()==null 时读 whitelistResult（我们的常态），
             // 万一将来有组件初始化了 XMS，getAuthResult() 会改读 authResult
             wl?.setBoolean(null, true)
@@ -181,8 +184,7 @@ object XiaomiHandwritingEngine {
      */
     fun isAvailable(context: Context): Boolean {
         ensureResolved()
-        if (!available) return false
-        return runCatching {
+        return available && runCatching {
             Settings.Secure.getInt(context.contentResolver, SETTING_NATIVE_HANDWRITING, 0) == 1
         }.getOrDefault(false)
     }
@@ -251,7 +253,11 @@ object XiaomiHandwritingEngine {
         val engine = gesturer
         val method = gestureGetGoogle
         if (engine == null || method == null) {
-            Timber.d("$TAG: recognizeGesture skipped (gesturer=%b, method=%b)", engine != null, method != null)
+            Timber.d(
+                "$TAG: recognizeGesture skipped (gesturer=%b, method=%b)",
+                engine != null,
+                method != null
+            )
             return null
         }
         return try {
@@ -261,7 +267,11 @@ object XiaomiHandwritingEngine {
             }
             (method.invoke(engine, nativeStroke) as HandwritingGesture?).also {
                 // 引擎只解析 5 种手势（Select/Delete/InsertMode/JoinOrSplit/NewLine），其余返回 null
-                Timber.d("$TAG: getGoogleGesture(points=%d) => %s", stroke.size, it?.javaClass?.simpleName)
+                Timber.d(
+                    "$TAG: getGoogleGesture(points=%d) => %s",
+                    stroke.size,
+                    it?.javaClass?.simpleName
+                )
             }
         } catch (t: Throwable) {
             Timber.e(t, "$TAG: recognizeGesture failed")
@@ -370,12 +380,14 @@ object XiaomiHandwritingEngine {
 
                 val inkBuilderCls = cl.loadClass("$CLASS_INK\$Builder")
                 inkBuilderCtor = inkBuilderCls.getDeclaredConstructor().accessible()
-                inkBuilderAddStroke = inkBuilderCls.getDeclaredMethod("addStroke", strokeCls).accessible()
+                inkBuilderAddStroke =
+                    inkBuilderCls.getDeclaredMethod("addStroke", strokeCls).accessible()
                 inkBuilderBuild = inkBuilderCls.getDeclaredMethod("build").accessible()
 
                 val strokeBuilderCls = cl.loadClass("$CLASS_INK_STROKE\$Builder")
                 strokeBuilderCtor = strokeBuilderCls.getDeclaredConstructor().accessible()
-                strokeBuilderAddPoint = strokeBuilderCls.getDeclaredMethod("addPoint", pointCls).accessible()
+                strokeBuilderAddPoint =
+                    strokeBuilderCls.getDeclaredMethod("addPoint", pointCls).accessible()
                 strokeBuilderBuild = strokeBuilderCls.getDeclaredMethod("build").accessible()
 
                 // 点构造：只依赖基本类型的原生重载（无需合成 MotionEvent）
@@ -383,7 +395,8 @@ object XiaomiHandwritingEngine {
                 val intCls = Int::class.javaPrimitiveType
                 val longCls = Long::class.javaPrimitiveType
                 pointObtainLong = runCatching {
-                    pointCls.getDeclaredMethod("obtain", floatCls, floatCls, intCls, longCls).accessible()
+                    pointCls.getDeclaredMethod("obtain", floatCls, floatCls, intCls, longCls)
+                        .accessible()
                 }.getOrNull()
                 pointObtainInt = runCatching {
                     pointCls.getDeclaredMethod("obtain", floatCls, floatCls, intCls).accessible()
@@ -394,8 +407,10 @@ object XiaomiHandwritingEngine {
 
                 runCatching {
                     val recognizeCls = cl.loadClass(CLASS_RECOGNIZE)
-                    recognizeCtor = recognizeCls.getDeclaredConstructor(Context::class.java).accessible()
-                    recognizeText = recognizeCls.getDeclaredMethod("recognizeText", inkCls).accessible()
+                    recognizeCtor =
+                        recognizeCls.getDeclaredConstructor(Context::class.java).accessible()
+                    recognizeText =
+                        recognizeCls.getDeclaredMethod("recognizeText", inkCls).accessible()
                     recognizeDestroy = runCatching {
                         recognizeCls.getDeclaredMethod("onDestroy").accessible()
                     }.getOrNull()
@@ -403,8 +418,10 @@ object XiaomiHandwritingEngine {
 
                 runCatching {
                     val gestureCls = cl.loadClass(CLASS_GESTURE)
-                    gestureCtor = gestureCls.getDeclaredConstructor(Context::class.java).accessible()
-                    gestureGetGoogle = gestureCls.getDeclaredMethod("getGoogleGesture", strokeCls).accessible()
+                    gestureCtor =
+                        gestureCls.getDeclaredConstructor(Context::class.java).accessible()
+                    gestureGetGoogle =
+                        gestureCls.getDeclaredMethod("getGoogleGesture", strokeCls).accessible()
                     gestureDestroy = runCatching {
                         gestureCls.getDeclaredMethod("destroy").accessible()
                     }.getOrNull()
@@ -425,7 +442,8 @@ object XiaomiHandwritingEngine {
                 }.onFailure { Timber.w(it, "$TAG: whitelist field unavailable") }
 
                 // 可用性：至少有一个识别 facade，且点构造至少有一条路径可用
-                val pointOk = pointObtainLong != null || pointObtainInt != null || pointObtainPlain != null
+                val pointOk =
+                    pointObtainLong != null || pointObtainInt != null || pointObtainPlain != null
                 available = (recognizeCtor != null || gestureCtor != null) && pointOk
                 Timber.i(
                     "$TAG: resolved available=%b recognize=%b gesture=%b point=%s",

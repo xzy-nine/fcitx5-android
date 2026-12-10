@@ -50,13 +50,13 @@ class AboutActivity : PreferenceActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(R.string.app_info).setOnMenuItemClickListener {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                setData(Uri.fromParts("package", packageName, null))
+                data = Uri.fromParts("package", packageName, null)
             })
             true
         }
         menu.add(R.string.uninstall).setOnMenuItemClickListener {
             startActivity(Intent(Intent.ACTION_DELETE).apply {
-                setData(Uri.fromParts("package", packageName, null))
+                data = Uri.fromParts("package", packageName, null)
             })
             true
         }

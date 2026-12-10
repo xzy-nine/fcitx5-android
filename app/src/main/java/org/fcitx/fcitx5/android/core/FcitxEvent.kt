@@ -240,9 +240,7 @@ sealed class FcitxEvent<T>(open val data: T) {
 
             other as UnknownEvent
 
-            if (!data.contentEquals(other.data)) return false
-
-            return true
+            return data.contentEquals(other.data)
         }
 
         override fun hashCode(): Int {

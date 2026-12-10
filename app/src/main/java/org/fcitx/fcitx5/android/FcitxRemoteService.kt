@@ -22,8 +22,8 @@ import org.fcitx.fcitx5.android.core.data.DataManager
 import org.fcitx.fcitx5.android.core.reloadPinyinDict
 import org.fcitx.fcitx5.android.core.reloadQuickPhrase
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
-import org.fcitx.fcitx5.android.data.clipboard.ClipboardManager
 import org.fcitx.fcitx5.android.data.broadcast.BroadcastSecurityManager
+import org.fcitx.fcitx5.android.data.clipboard.ClipboardManager
 import org.fcitx.fcitx5.android.utils.Const
 import org.fcitx.fcitx5.android.utils.desc
 import org.fcitx.fcitx5.android.utils.descEquals
@@ -130,15 +130,13 @@ class FcitxRemoteService : Service() {
 
         override fun revokePairing(packageName: String): Boolean {
             Timber.tag(TAG).d("撤销配对: package=$packageName")
-            if (packageName.isBlank()) return false
-            return runBlocking {
+            return packageName.isNotBlank() && runBlocking {
                 BroadcastSecurityManager.revokePairing(packageName)
             }
         }
 
         override fun isAppPaired(packageName: String): Boolean {
-            if (packageName.isBlank()) return false
-            return runBlocking {
+            return packageName.isNotBlank() && runBlocking {
                 BroadcastSecurityManager.isAppPaired(packageName)
             }
         }

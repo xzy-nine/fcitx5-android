@@ -13,7 +13,6 @@ import androidx.annotation.CallSuper
 import androidx.annotation.DrawableRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.children
-import androidx.core.view.updateLayoutParams
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.core.KeyStates
@@ -115,7 +114,9 @@ abstract class BaseKeyboard(
         splitKeyboard.registerOnChangeListener(splitKeyboardListener)
         prefs.keyboard.splitKeyboardThreshold.registerOnChangeListener(splitThresholdListener)
         prefs.keyboard.splitKeyboardBlankRatio.registerOnChangeListener(splitBlankRatioListener)
-        prefs.keyboard.splitKeyboardBlankRatioLandscape.registerOnChangeListener(splitBlankRatioListener)
+        prefs.keyboard.splitKeyboardBlankRatioLandscape.registerOnChangeListener(
+            splitBlankRatioListener
+        )
     }
 
     protected open fun rebuildKeyboardRows(split: Boolean) {
@@ -180,11 +181,12 @@ abstract class BaseKeyboard(
     }
 
     private fun splitGapRatio(): Float {
-        val percent = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            prefs.keyboard.splitKeyboardBlankRatioLandscape.getValue()
-        } else {
-            prefs.keyboard.splitKeyboardBlankRatio.getValue()
-        }
+        val percent =
+            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                prefs.keyboard.splitKeyboardBlankRatioLandscape.getValue()
+            } else {
+                prefs.keyboard.splitKeyboardBlankRatio.getValue()
+            }
         return gapRatioFromBlankPercent(percent)
     }
 
@@ -645,8 +647,9 @@ abstract class BaseKeyboard(
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         // intercept ACTION_DOWN and all following events will go to parent's onTouchEvent
-        return if (vivoKeypressWorkaround && ev.actionMasked == MotionEvent.ACTION_DOWN) true
-        else super.onInterceptTouchEvent(ev)
+        return vivoKeypressWorkaround && ev.actionMasked == MotionEvent.ACTION_DOWN || super.onInterceptTouchEvent(
+            ev
+        )
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

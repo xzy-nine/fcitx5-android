@@ -400,7 +400,12 @@ private class ToolboxCardView @JvmOverloads constructor(
 
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = cardColor()
-        setShadowLayer(SHADOW_RADIUS_DP * selfDensity, 0f, SHADOW_DY_DP * selfDensity, shadowColor())
+        setShadowLayer(
+            SHADOW_RADIUS_DP * selfDensity,
+            0f,
+            SHADOW_DY_DP * selfDensity,
+            shadowColor()
+        )
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -415,7 +420,12 @@ private class ToolboxCardView @JvmOverloads constructor(
             val cy = height / 2f
             val half = HANDLE_BAR_WIDTH_DP * selfDensity / 2f
             canvas.drawRoundRect(
-                RectF(width / 2f - half, cy - 2f * selfDensity, width / 2f + half, cy + 2f * selfDensity),
+                RectF(
+                    width / 2f - half,
+                    cy - 2f * selfDensity,
+                    width / 2f + half,
+                    cy + 2f * selfDensity
+                ),
                 2f * selfDensity,
                 2f * selfDensity,
                 fillPaint,
@@ -439,7 +449,9 @@ private class ToolboxCardView @JvmOverloads constructor(
     private fun accentColor(): Int = if (isNight) ACCENT_COLOR_DARK else ACCENT_COLOR_LIGHT
     private fun rippleColor(): Int = if (isNight) RIPPLE_COLOR_DARK else RIPPLE_COLOR_LIGHT
     private fun handleColor(): Int = if (isNight) HANDLE_COLOR_DARK else HANDLE_COLOR_LIGHT
-    private fun handlePressedColor(): Int = if (isNight) HANDLE_PRESSED_DARK else HANDLE_PRESSED_LIGHT
+    private fun handlePressedColor(): Int =
+        if (isNight) HANDLE_PRESSED_DARK else HANDLE_PRESSED_LIGHT
+
     private fun shadowColor(): Int = if (isNight) SHADOW_COLOR_DARK else SHADOW_COLOR_LIGHT
 
     /** 引擎文案色（弱化后的 `onSurface`，与手写键盘状态行同一视觉权重）。 */
@@ -455,7 +467,12 @@ private class ToolboxCardView @JvmOverloads constructor(
         if (night == isNight) return
         isNight = night
         shadowPaint.color = cardColor()
-        shadowPaint.setShadowLayer(SHADOW_RADIUS_DP * selfDensity, 0f, SHADOW_DY_DP * selfDensity, shadowColor())
+        shadowPaint.setShadowLayer(
+            SHADOW_RADIUS_DP * selfDensity,
+            0f,
+            SHADOW_DY_DP * selfDensity,
+            shadowColor()
+        )
         fillPaint.color = iconColor()
         val onAction = actionListener ?: return
         removeAllViews()
@@ -523,14 +540,14 @@ private class ToolboxCardView @JvmOverloads constructor(
         row.removeAllViews()
         if (lastCandidates.isEmpty() || onPick == null) {
             engineLabel?.let { label ->
-                row.visibility = View.VISIBLE
+                row.visibility = VISIBLE
                 row.addView(engineLabelView(label))
                 return
             }
-            row.visibility = View.GONE
+            row.visibility = GONE
             return
         }
-        row.visibility = View.VISIBLE
+        row.visibility = VISIBLE
         val pad = (CANDIDATE_PADDING_DP * selfDensity).toInt()
         lastCandidates.forEachIndexed { index, text ->
             row.addView(
@@ -546,9 +563,9 @@ private class ToolboxCardView @JvmOverloads constructor(
                     minHeight = 0
                     minimumHeight = 0
                     setPadding(pad, 0, pad, 0)
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.MATCH_PARENT,
+                    layoutParams = LayoutParams(
+                        LayoutParams.WRAP_CONTENT,
+                        LayoutParams.MATCH_PARENT,
                     )
                     setOnClickListener { view ->
                         InputFeedbacks.hapticFeedback(view)
@@ -573,9 +590,9 @@ private class ToolboxCardView @JvmOverloads constructor(
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding((CANDIDATE_PADDING_DP * selfDensity).toInt(), 0, 0, 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.MATCH_PARENT,
+            layoutParams = LayoutParams(
+                LayoutParams.WRAP_CONTENT,
+                LayoutParams.MATCH_PARENT,
             )
         }
 
@@ -592,23 +609,50 @@ private class ToolboxCardView @JvmOverloads constructor(
     fun buildContent(onAction: (StylusToolboxAction) -> Unit) {
         actionListener = onAction
         orientation = VERTICAL
-        layoutDirection = View.LAYOUT_DIRECTION_LTR
+        layoutDirection = LAYOUT_DIRECTION_LTR
         setWillNotDraw(false)
         isClickable = false
 
-        addView(handle, LayoutParams(LayoutParams.MATCH_PARENT, (HANDLE_HEIGHT_DP * selfDensity).toInt()))
+        addView(
+            handle,
+            LayoutParams(LayoutParams.MATCH_PARENT, (HANDLE_HEIGHT_DP * selfDensity).toInt())
+        )
         // 第一行（38dp）：撤销 / 重做 / 唤起键盘 / 删除 —— 四个等分格，每格内一个正圆按钮
         addView(
             LinearLayout(context).apply {
                 orientation = HORIZONTAL
-                layoutDirection = View.LAYOUT_DIRECTION_LTR
+                layoutDirection = LAYOUT_DIRECTION_LTR
                 gravity = Gravity.CENTER
                 val rowH = (ROW_HEIGHT_DP * selfDensity).toInt()
-                addView(circleCell(StylusToolboxAction.Undo, R.drawable.ic_baseline_undo_24, onAction), cellParams(ROW_HEIGHT_DP, 1f))
-                addView(circleCell(StylusToolboxAction.Redo, R.drawable.ic_baseline_redo_24, onAction), cellParams(ROW_HEIGHT_DP, 1f))
+                addView(
+                    circleCell(
+                        StylusToolboxAction.Undo,
+                        R.drawable.ic_baseline_undo_24,
+                        onAction
+                    ), cellParams(ROW_HEIGHT_DP, 1f)
+                )
+                addView(
+                    circleCell(
+                        StylusToolboxAction.Redo,
+                        R.drawable.ic_baseline_redo_24,
+                        onAction
+                    ), cellParams(ROW_HEIGHT_DP, 1f)
+                )
                 // 键盘用「分体键盘按钮的非分体图标」（非分体态显示的就是它）
-                addView(circleCell(StylusToolboxAction.Keyboard, R.drawable.ic_baseline_keyboard_24, onAction), cellParams(ROW_HEIGHT_DP, 1f))
-                addView(circleCell(StylusToolboxAction.Backspace, R.drawable.ic_baseline_backspace_24, onAction), cellParams(ROW_HEIGHT_DP, 1f))
+                addView(
+                    circleCell(
+                        StylusToolboxAction.Keyboard,
+                        R.drawable.ic_baseline_keyboard_24,
+                        onAction
+                    ), cellParams(ROW_HEIGHT_DP, 1f)
+                )
+                addView(
+                    circleCell(
+                        StylusToolboxAction.Backspace,
+                        R.drawable.ic_baseline_backspace_24,
+                        onAction
+                    ), cellParams(ROW_HEIGHT_DP, 1f)
+                )
                 minimumHeight = rowH
             },
             LayoutParams(LayoutParams.MATCH_PARENT, (ROW_HEIGHT_DP * selfDensity).toInt()),
@@ -617,17 +661,25 @@ private class ToolboxCardView @JvmOverloads constructor(
         addView(
             LinearLayout(context).apply {
                 orientation = HORIZONTAL
-                layoutDirection = View.LAYOUT_DIRECTION_LTR
+                layoutDirection = LAYOUT_DIRECTION_LTR
                 gravity = Gravity.CENTER
                 addView(
-                    iconButton(StylusToolboxAction.Space, R.drawable.ic_baseline_space_bar_24, onAction),
+                    iconButton(
+                        StylusToolboxAction.Space,
+                        R.drawable.ic_baseline_space_bar_24,
+                        onAction
+                    ),
                     cellParams(PILL_HEIGHT_DP, 1f).apply {
                         marginStart = (EDGE_MARGIN_DP * selfDensity).toInt()
                         marginEnd = (ICON_GAP_DP * selfDensity).toInt()
                     },
                 )
                 addView(
-                    iconButton(StylusToolboxAction.Enter, R.drawable.ic_baseline_keyboard_return_24, onAction),
+                    iconButton(
+                        StylusToolboxAction.Enter,
+                        R.drawable.ic_baseline_keyboard_return_24,
+                        onAction
+                    ),
                     cellParams(PILL_HEIGHT_DP, 1f).apply {
                         marginStart = (ICON_GAP_DP * selfDensity).toInt()
                         marginEnd = (EDGE_MARGIN_DP * selfDensity).toInt()
@@ -639,13 +691,16 @@ private class ToolboxCardView @JvmOverloads constructor(
         // 候选行（候选挂在工具箱上而不在墨迹层：墨迹层随会话结束消失，工具箱跨会话常驻）
         candidateRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            layoutDirection = LAYOUT_DIRECTION_LTR
             gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
+            visibility = GONE
         }
         addView(
             candidateRow,
-            LayoutParams(LayoutParams.MATCH_PARENT, (CANDIDATE_ROW_HEIGHT_DP * selfDensity).toInt()),
+            LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                (CANDIDATE_ROW_HEIGHT_DP * selfDensity).toInt()
+            ),
         )
     }
 

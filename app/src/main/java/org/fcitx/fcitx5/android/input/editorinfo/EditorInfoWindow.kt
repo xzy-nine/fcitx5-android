@@ -7,7 +7,6 @@ package org.fcitx.fcitx5.android.input.editorinfo
 import android.content.ClipData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService

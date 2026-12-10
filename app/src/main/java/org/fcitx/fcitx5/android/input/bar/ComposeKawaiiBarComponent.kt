@@ -27,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,7 +50,6 @@ import org.fcitx.fcitx5.android.data.clipboard.ClipboardManager
 import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
-import org.fcitx.fcitx5.android.input.bar.ComposeKawaiiBarComponent.Companion.HEIGHT
 import org.fcitx.fcitx5.android.input.bar.ExpandButtonStateMachine.State.Hidden
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarStateMachine.BooleanKey.CandidateEmpty
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarStateMachine.BooleanKey.PreeditEmpty
@@ -58,9 +59,6 @@ import org.fcitx.fcitx5.android.input.bar.KawaiiBarStateMachine.TransitionEvent.
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarStateMachine.TransitionEvent.WindowDetached
 import org.fcitx.fcitx5.android.input.bar.ui.idle.InlineSuggestionsUi
 import org.fcitx.fcitx5.android.input.bar.ui.idle.NumberRowContent
-import org.fcitx.fcitx5.android.input.keyboard.rememberActiveTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcastReceiver
 import org.fcitx.fcitx5.android.input.candidates.horizontal.CandidateBarState
 import org.fcitx.fcitx5.android.input.candidates.horizontal.ComposeCandidateComponent
@@ -68,6 +66,7 @@ import org.fcitx.fcitx5.android.input.dependency.context
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.dependency.inputView
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
+import org.fcitx.fcitx5.android.input.keyboard.rememberActiveTheme
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
 import org.fcitx.fcitx5.android.input.status.StatusAreaWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
@@ -81,7 +80,6 @@ import org.mechdancer.dependency.manager.managedHandler
 import org.mechdancer.dependency.manager.must
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.math.min
@@ -102,6 +100,7 @@ class ComposeKawaiiBarComponent :
     private val composeCandidate: ComposeCandidateComponent by manager.must()
     private val commonKeyActionListener: CommonKeyActionListener by manager.must()
     private val popup: PopupComponent by manager.must()
+
     // custom: 内置语音输入入口（工具栏麦克风按钮）
     private val voiceInput: org.fcitx.fcitx5.android.input.voice.VoiceInputComponent by manager.must()
     private val inputView by manager.inputView()
@@ -131,6 +130,7 @@ class ComposeKawaiiBarComponent :
     private var keyboardHeight: Int = 0
 
     private enum class NumberRowState { Auto, ForceShow, ForceHide }
+
     private var numberRowState = NumberRowState.Auto
 
     // 状态机
@@ -143,7 +143,8 @@ class ComposeKawaiiBarComponent :
     }
 
     // Compose 驱动状态
-    private val _barState = kotlinx.coroutines.flow.MutableStateFlow(KawaiiBarStateMachine.State.Idle)
+    private val _barState =
+        kotlinx.coroutines.flow.MutableStateFlow(KawaiiBarStateMachine.State.Idle)
     private val _candidateReceived = kotlinx.coroutines.flow.MutableStateFlow(true)
     val candidateReceived: kotlinx.coroutines.flow.StateFlow<Boolean>
         get() = _candidateReceived
@@ -151,12 +152,15 @@ class ComposeKawaiiBarComponent :
     fun markCandidateReceived() {
         _candidateReceived.value = true
     }
+
     private val _idleSubState = kotlinx.coroutines.flow.MutableStateFlow(IdleSubState.Empty)
     private val _titleData = kotlinx.coroutines.flow.MutableStateFlow<TitleData?>(null)
     private val _titleExtensionView = kotlinx.coroutines.flow.MutableStateFlow<View?>(null)
-    private val _expandButtonState = kotlinx.coroutines.flow.MutableStateFlow<ExpandButtonStateMachine.State>(Hidden)
+    private val _expandButtonState =
+        kotlinx.coroutines.flow.MutableStateFlow<ExpandButtonStateMachine.State>(Hidden)
     private val _clipboardText = kotlinx.coroutines.flow.MutableStateFlow("")
-    private val _splitKeyboardEnabled = kotlinx.coroutines.flow.MutableStateFlow(splitKeyboardPref.getValue())
+    private val _splitKeyboardEnabled =
+        kotlinx.coroutines.flow.MutableStateFlow(splitKeyboardPref.getValue())
     private val _menuRotation = kotlinx.coroutines.flow.MutableStateFlow(270f)
 
     private val _toolbarHeightVersion = kotlinx.coroutines.flow.MutableStateFlow(0)
@@ -449,7 +453,8 @@ class ComposeKawaiiBarComponent :
      * 与更多页按钮池共用同一判定，避免两处表现不一致。
      */
     /** 可停靠按钮当前是否可用（更多页按钮池与本页共用同一判定，避免两处置灰状态不一致）。 */
-    fun isButtonUsable(button: ToolbarButton): Boolean = when (button) {        ToolbarButton.Voice -> prefs.voice.voiceInputEnabled.getValue()
+    fun isButtonUsable(button: ToolbarButton): Boolean = when (button) {
+        ToolbarButton.Voice -> prefs.voice.voiceInputEnabled.getValue()
         ToolbarButton.Handwriting -> prefs.handwriting.handwritingInputEnabled.getValue()
         ToolbarButton.SplitKeyboard -> isSplitKeyboardAvailable()
         else -> true
@@ -618,7 +623,7 @@ class ComposeKawaiiBarComponent :
         if (changed) notifyButtonUsabilityChanged()
     }
 
-    @RequiresApi(android.os.Build.VERSION_CODES.R)
+    @RequiresApi(Build.VERSION_CODES.R)
     fun handleInlineSuggestions(response: InlineSuggestionsResponse): Boolean {
         val suggestions = response.inlineSuggestions
         if (suggestions.isEmpty()) {

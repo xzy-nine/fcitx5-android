@@ -36,6 +36,8 @@ import com.google.mlkit.vision.digitalink.recognition.WritingArea
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.fcitx.fcitx5.android.data.handwriting.GoogleDigitalInkEngine.modelCache
+import org.fcitx.fcitx5.android.data.handwriting.GoogleDigitalInkEngine.modelFor
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import timber.log.Timber
 import java.util.Locale
@@ -54,7 +56,8 @@ object GoogleDigitalInkEngine {
      * （轻量）；识别器另有两份独立缓存。识别/分类调用与 [close] 的清空可能并发，
      * 用并发 map 保证读写安全。
      */
-    private val modelCache = java.util.concurrent.ConcurrentHashMap<String, DigitalInkRecognitionModel>()
+    private val modelCache =
+        java.util.concurrent.ConcurrentHashMap<String, DigitalInkRecognitionModel>()
 
     /** 识别器缓存（构造会加载 native 算法库，必须常驻复用）。 */
     private var recognizer: DigitalInkRecognizer? = null
@@ -85,7 +88,7 @@ object GoogleDigitalInkEngine {
             AppPrefs.getInstance().handwriting.handwritingDigitalInkLanguage.getValue()
         }.getOrNull().orEmpty()
         if (configured.isNotBlank()) return configured
-        val locale = context.resources.configuration.locales.takeIf { !it.isEmpty() }?.get(0)
+        val locale = context.resources.configuration.locales.takeIf { !it.isEmpty }?.get(0)
             ?: Locale.getDefault()
         return DigitalInkSystemLanguage.baseLanguageTag(locale.language)
     }
@@ -162,11 +165,18 @@ object GoogleDigitalInkEngine {
             }
             // 墨迹换算到书写区域局部坐标（与下面传给模型的 WritingArea 同口径）
             val localStroke = if (writingArea != null) {
-                stroke.map { StrokePoint(it.x - writingArea.left, it.y - writingArea.top, it.timeMs) }
+                stroke.map {
+                    StrokePoint(
+                        it.x - writingArea.left,
+                        it.y - writingArea.top,
+                        it.timeMs
+                    )
+                }
             } else {
                 stroke
             }
-            val ink = buildInk(listOf(localStroke)) ?: return@withLock HandwritingStrokeKind.Character
+            val ink =
+                buildInk(listOf(localStroke)) ?: return@withLock HandwritingStrokeKind.Character
             val client = gestureRecognizerFor(model, tag) ?: run {
                 Timber.d("$TAG: gesture recognizer unavailable for %s", tag)
                 return@withLock HandwritingStrokeKind.Character
@@ -193,7 +203,14 @@ object GoogleDigitalInkEngine {
                 "$TAG: gesture classifier label=%s -> %s (points=%d, inkBox=[%.0f,%.0f][%.0f,%.0f], area=%s, pre=%s) candidates=[%s]",
                 label, kind, stroke.size,
                 box.minX, box.minY, box.maxX, box.maxY,
-                writingArea?.let { "[%.0f,%.0f][%.0f,%.0f]".format(it.left, it.top, it.right, it.bottom) } ?: "null",
+                writingArea?.let {
+                    "[%.0f,%.0f][%.0f,%.0f]".format(
+                        it.left,
+                        it.top,
+                        it.right,
+                        it.bottom
+                    )
+                } ?: "null",
                 preContext?.take(8) ?: "null",
                 candidates.joinToString { c -> "%s:%.2f".format(c.text, c.score ?: 0f) },
             )
@@ -216,7 +233,7 @@ object GoogleDigitalInkEngine {
         if (!hasArea && !hasPre) return null
         return runCatching {
             RecognitionContext.builder().apply {
-                if (hasArea) setWritingArea(WritingArea(writingArea!!.width(), writingArea.height()))
+                if (hasArea) setWritingArea(WritingArea(writingArea.width(), writingArea.height()))
                 if (hasPre) setPreContext(preContext)
             }.build()
         }.getOrElse {
@@ -242,7 +259,7 @@ object GoogleDigitalInkEngine {
             Timber.w(it, "$TAG: getDownloadedModels failed")
             return
         }
-        downloadedTags = models.mapNotNull { it.modelIdentifier?.languageTag }.toSet()
+        downloadedTags = models.mapNotNull { it.modelIdentifier.languageTag }.toSet()
         Timber.d("$TAG: downloaded models = %s", downloadedTags)
     }
 
@@ -360,7 +377,10 @@ object GoogleDigitalInkEngine {
     }
 
     /** 识别器（按语言 tag 复用；语言变化时重建）。 */
-    private fun recognizerFor(model: DigitalInkRecognitionModel, tag: String): DigitalInkRecognizer? {
+    private fun recognizerFor(
+        model: DigitalInkRecognitionModel,
+        tag: String
+    ): DigitalInkRecognizer? {
         recognizer?.let { if (recognizerTag == tag) return it }
         val client = runCatching {
             recognizer?.let { runCatching { it.close() } }
