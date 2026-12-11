@@ -66,7 +66,7 @@ private const val GROUP_COLLAPSED_PREVIEW = 3
 @Composable
 fun ModelMarketScreen(
     category: MarketCategory,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     // 同步查询（isDownloaded / selectedModelId）不是 Compose State，靠 revision 驱动重组

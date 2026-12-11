@@ -176,10 +176,17 @@ class KeyboardPreviewUi(override val ctx: Context, val theme: Theme) : Ui {
 
     var onSizeMeasured: ((Int, Int) -> Unit)? = null
 
+    /**
+     * 预览容器的实测宽度；未提供时取整个屏幕宽度。
+     *
+     * 分栏布局里预览只占一栏，用屏幕宽度换算出的键盘高度会偏大，预览被横向压扁并纵向裁掉。
+     */
+    var containerWidthPx: Int? = null
+
     private fun keyboardWindowAspectRatio(): Pair<Int, Int> {
         val resources = ctx.resources
         val displayMetrics = resources.displayMetrics
-        val w = displayMetrics.widthPixels
+        val w = containerWidthPx ?: displayMetrics.widthPixels
         val h = displayMetrics.heightPixels
         val hPercent = when (resources.configuration.orientation) {
             Configuration.ORIENTATION_LANDSCAPE -> keyboardHeightPercentLandscape

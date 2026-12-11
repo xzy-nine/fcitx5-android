@@ -192,7 +192,7 @@ private data class RecognitionTrial(
 }
 
 @Composable
-fun VoicePreprocessDebugScreen(onBack: () -> Unit) {
+fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sampleRate = VoicePreprocessConfig.SAMPLE_RATE

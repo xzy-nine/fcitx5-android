@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun VoiceProviderConfigScreen(
     providerId: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val provider = OnlineAsrRegistry.byId(providerId)

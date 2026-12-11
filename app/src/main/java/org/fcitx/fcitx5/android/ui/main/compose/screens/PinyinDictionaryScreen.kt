@@ -57,7 +57,7 @@ import androidx.compose.ui.res.stringResource
  * changes are reloaded into fcitx.
  */
 @Composable
-fun PinyinDictionaryScreen(initialUri: String? = null, onBack: () -> Unit) {
+fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-pinyin-dict") }

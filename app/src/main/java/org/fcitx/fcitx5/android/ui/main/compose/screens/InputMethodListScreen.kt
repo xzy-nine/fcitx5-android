@@ -83,7 +83,7 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun InputMethodListScreen(
     onOpenConfig: (String, String) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-imlist") }
@@ -145,8 +145,10 @@ fun InputMethodListScreen(
             TopAppBar(
                 title = stringResource(R.string.input_methods),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(MiuixIcons.Back, stringResource(R.string.back), Modifier.size(24.dp))
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(MiuixIcons.Back, stringResource(R.string.back), Modifier.size(24.dp))
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,

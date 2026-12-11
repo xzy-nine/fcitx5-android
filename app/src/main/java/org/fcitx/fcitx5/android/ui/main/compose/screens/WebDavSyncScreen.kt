@@ -232,7 +232,7 @@ private fun WebDavLoginDialog(
 }
 
 @Composable
-fun WebDavSyncScreen(onBack: () -> Unit) {
+fun WebDavSyncScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Android 17 起访问局域网 WebDAV 服务器需要「本地网络」权限

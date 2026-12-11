@@ -64,7 +64,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun RawConfigScreen(
     raw: RawConfig,
     onNavigate: (AppRoute) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onSave: () -> Unit,
     titleOverride: String? = null,
     currentAddon: String? = null,

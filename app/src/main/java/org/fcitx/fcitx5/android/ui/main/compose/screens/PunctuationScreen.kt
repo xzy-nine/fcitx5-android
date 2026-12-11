@@ -57,7 +57,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun PunctuationScreen(
     title: String,
     lang: String?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-punctuation") }

@@ -56,7 +56,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  */
 @Composable
 fun VoiceInputSettingsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenModels: () -> Unit,
     onOpenPreprocessDebug: () -> Unit,
 ) {

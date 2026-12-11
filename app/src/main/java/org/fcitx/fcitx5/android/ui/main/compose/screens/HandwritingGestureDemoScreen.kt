@@ -68,7 +68,7 @@ private enum class GestureDemo(val titleRes: Int, val summaryRes: Int) {
 }
 
 @Composable
-fun HandwritingGestureDemoScreen(onBack: () -> Unit) {
+fun HandwritingGestureDemoScreen(onBack: (() -> Unit)?) {
     PageScaffold(
         title = stringResource(R.string.handwriting_stylus_gestures),
         onBack = onBack,

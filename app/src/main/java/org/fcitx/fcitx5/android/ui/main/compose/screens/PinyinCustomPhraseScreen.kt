@@ -73,7 +73,7 @@ private data class TranslateAndLabels(
  * CustomPhraseManager and reloaded into fcitx.
  */
 @Composable
-fun PinyinCustomPhraseScreen(onBack: () -> Unit) {
+fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-pinyin-custom-phrase") }

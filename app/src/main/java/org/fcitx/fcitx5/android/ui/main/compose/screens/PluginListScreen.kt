@@ -72,7 +72,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * Groups plugins by reload/loaded/failed state in Card rows, refreshes on package changes.
  */
 @Composable
-fun PluginListScreen(onBack: () -> Unit) {
+fun PluginListScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var synced by remember { mutableStateOf<DataManager.PluginSet?>(null) }

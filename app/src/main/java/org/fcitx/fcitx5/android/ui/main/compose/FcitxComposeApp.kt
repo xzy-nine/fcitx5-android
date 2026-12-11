@@ -7,13 +7,22 @@ package org.fcitx.fcitx5.android.ui.main.compose
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.fcitx.fcitx5.android.ui.main.compose.nav.AppNavDisplay
+import org.fcitx.fcitx5.android.ui.main.compose.nav.Navigator
+import org.fcitx.fcitx5.android.ui.main.compose.nav.navBackIfCanPop
+import org.fcitx.fcitx5.android.ui.main.compose.nav.rememberNavigator
+import top.yukonga.miuix.kmp.basic.VerticalDivider
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.ui.main.MainActivity
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.DictImportDialog
@@ -49,8 +58,7 @@ import org.fcitx.fcitx5.android.utils.parcelable
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.utils.parcelable
 import org.fcitx.fcitx5.android.utils.startActivity
-import top.yukonga.miuix.kmp.nav.core.NavDisplay
-import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -59,21 +67,10 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
     val themeController = remember { ThemeController(ColorSchemeMode.System) }
     MiuixTheme(controller = themeController) {
-        val backStack = rememberNavBackStack<AppRoute>(AppRoute.Index)
+        val navigator = rememberNavigator()
         var importDictUri by remember { mutableStateOf<String?>(null) }
 
-        fun navigateTo(appRoute: AppRoute) {
-            if (backStack.lastOrNull() == appRoute) return
-            // Navigating to the home index always collapses the stack back to the root.
-            if (appRoute is AppRoute.Index) {
-                backStack.clear()
-                backStack.add(AppRoute.Index)
-                return
-            }
-            // Push on top of the current stack so deeper levels (e.g. IM list -> IM config)
-            // keep a proper back chain instead of collapsing to the home screen.
-            backStack.add(appRoute)
-        }
+        val navigateTo: (AppRoute) -> Unit = { appRoute -> navigator.push(appRoute) }
 
         LaunchedEffect(Unit) {
             shell.intents.collect { intent ->
@@ -123,17 +120,14 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             },
             onDismiss = { importDictUri = null },
         )
-        NavDisplay(
-            backStack = backStack,
-            onBack = {
-                if (backStack.size > 1) backStack.removeLastOrNull()
-                else activity.moveTaskToBack(false)
-            },
+        MainNavHost(
+            navigator = navigator,
+            activity = activity,
         ) {
             entry<AppRoute.Index> {
                 var showSearch by remember { mutableStateOf(false) }
                 HomeScreen(
-                    onNavigate = ::navigateTo,
+                    onNavigate = navigateTo,
                     onOpenUrl = { url ->
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     },
@@ -141,15 +135,15 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 )
                 if (showSearch) {
                     SettingsSearchDialog(
-                        onNavigate = ::navigateTo,
+                        onNavigate = navigateTo,
                         onDismiss = { showSearch = false },
                     )
                 }
             }
             entry<AppRoute.About> {
                 AboutScreen(
-                    onBack = { backStack.removeLastOrNull() },
-                    onNavigate = ::navigateTo,
+                    onBack = navBackIfCanPop(),
+                    onNavigate = navigateTo,
                     onOpenUrl = { url ->
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     },
@@ -157,21 +151,21 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             }
             entry<AppRoute.Licenses> {
                 LicensesScreen(
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                     onOpenUrl = { url ->
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     },
                 )
             }
             entry<AppRoute.Developer> {
-                DeveloperScreen(onBack = { backStack.removeLastOrNull() })
+                DeveloperScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.InputMethodList> {
                 InputMethodListScreen(
                     onOpenConfig = { name, uniqueName ->
                         navigateTo(AppRoute.InputMethodConfig(name, uniqueName))
                     },
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.InputMethodConfig> { route ->
@@ -181,8 +175,8 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                         name = route.name,
                         uniqueName = route.uniqueName,
                     ),
-                    onNavigate = ::navigateTo,
-                    onBack = { backStack.removeLastOrNull() },
+                    onNavigate = navigateTo,
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.AddonList> {
@@ -190,7 +184,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                     onOpenConfig = { name, uniqueName ->
                         navigateTo(AppRoute.AddonConfig(name, uniqueName))
                     },
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.AddonConfig> { route ->
@@ -200,56 +194,56 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                         name = route.name,
                         uniqueName = route.uniqueName,
                     ),
-                    onNavigate = ::navigateTo,
-                    onBack = { backStack.removeLastOrNull() },
+                    onNavigate = navigateTo,
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.PluginList> {
-                PluginListScreen(onBack = { backStack.removeLastOrNull() })
+                PluginListScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.QuickPhraseList> {
                 QuickPhraseListScreen(
                     onEdit = { fileName ->
                         navigateTo(AppRoute.QuickPhraseEdit(fileName))
                     },
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.QuickPhraseEdit> { route ->
                 QuickPhraseEditScreen(
                     fileName = route.fileName,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.TableInputMethods> {
-                TableInputMethodsScreen(onBack = { backStack.removeLastOrNull() })
+                TableInputMethodsScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.PinyinCustomPhrase> {
-                PinyinCustomPhraseScreen(onBack = { backStack.removeLastOrNull() })
+                PinyinCustomPhraseScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.PinyinDictionary> { route ->
                 PinyinDictionaryScreen(
                     initialUri = route.uri,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.Punctuation> { route ->
                 PunctuationScreen(
                     title = route.title,
                     lang = route.lang,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.Theme> {
-                ThemeScreen(onBack = { backStack.removeLastOrNull() })
+                ThemeScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.Prefs> { route ->
                 if (route.category == PrefCategory.Broadcast) {
-                    BroadcastScreen(onBack = { backStack.removeLastOrNull() })
+                    BroadcastScreen(onBack = navBackIfCanPop())
                 } else {
                     ManagedPrefsScreen(
                         category = route.category.provider(),
-                        onBack = { backStack.removeLastOrNull() },
+                        onBack = navBackIfCanPop(),
                         highlightKey = route.highlightKey,
                         onWebDavSync = if (route.category == PrefCategory.Advanced) {
                             { navigateTo(AppRoute.WebDavSync) }
@@ -258,12 +252,12 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 }
             }
             entry<AppRoute.WebDavSync> {
-                WebDavSyncScreen(onBack = { backStack.removeLastOrNull() })
+                WebDavSyncScreen(onBack = navBackIfCanPop())
             }
             // custom: 语音输入设置页
             entry<AppRoute.VoiceInputSettings> {
                 VoiceInputSettingsScreen(
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                     onOpenModels = {
                         navigateTo(AppRoute.ModelMarket(MarketCategories.ASR))
                     },
@@ -275,13 +269,13 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             // custom: 整段语音预处理测试页（仅 debug 构建注册；入口同理只在 debug 显示）
             if (BuildConfig.DEBUG) {
                 entry<AppRoute.VoicePreprocessDebug> {
-                    VoicePreprocessDebugScreen(onBack = { backStack.removeLastOrNull() })
+                    VoicePreprocessDebugScreen(onBack = navBackIfCanPop())
                 }
             }
             // custom: 模型市场父页（各分类入口）
             entry<AppRoute.ModelMarketHome> {
                 ModelMarketHomeScreen(
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                     onOpenCategory = {
                         navigateTo(AppRoute.ModelMarket(MarketCategories.routeOf(it)))
                     },
@@ -291,19 +285,19 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             entry<AppRoute.ModelMarket> { route ->
                 ModelMarketScreen(
                     category = MarketCategories.of(route.category),
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.VoiceProviderConfig> { route ->
                 VoiceProviderConfigScreen(
                     providerId = route.providerId,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                 )
             }
             // custom: 手写输入设置页（引擎下拉 + 识别语言入口（模型市场）+ 手势演示）
             entry<AppRoute.HandwritingSettings> {
                 HandwritingSettingsScreen(
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navBackIfCanPop(),
                     onOpenModels = {
                         navigateTo(
                             AppRoute.ModelMarket(MarketCategories.DIGITAL_INK)
@@ -313,16 +307,72 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 )
             }
             entry<AppRoute.HandwritingGestureDemo> {
-                HandwritingGestureDemoScreen(onBack = { backStack.removeLastOrNull() })
+                HandwritingGestureDemoScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.RawConfigHost> { route ->
                 RawConfigHostScreen(
                     route = route,
-                    onNavigate = ::navigateTo,
-                    onBack = { backStack.removeLastOrNull() },
+                    onNavigate = navigateTo,
+                    onBack = navBackIfCanPop(),
                 )
             }
         }
     }
 }
 
+/**
+ * 设置主窗口的导航宿主：按窗口宽度在单栏与双栏之间切换。
+ *
+ * 单栏渲染 [Navigator.backStack]，根是首页。双栏时左栏固定占三分之一并渲染
+ * [Navigator.homeStack]（恒为首页），右栏渲染 [Navigator.detailStack]，根是关于页。
+ * 右栏是唯一随跳转变化的栏，因此左栏始终停在首页。两栏的返回都走 [Navigator.pop]，
+ * 栈只剩根项时按返回键把任务退到后台。
+ *
+ * @param navigator 当前导航器。
+ * @param activity 宿主 Activity，根路由上的返回在这里结束任务。
+ * @param content 各路由的 `entry<T> { ... }` 注册，两栏共用。
+ */
+@Composable
+private fun MainNavHost(
+    navigator: Navigator,
+    activity: MainActivity,
+    content: NavEntryBuilder.() -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth < TabletMinWidth) {
+            AppNavDisplay(
+                navigator = navigator,
+                backStack = navigator.backStack,
+                onBack = { activity.moveTaskToBack(false) },
+                content = content,
+            )
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                AppNavDisplay(
+                    navigator = navigator,
+                    backStack = navigator.homeStack,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                    cornerClipRadius = 0.dp,
+                    onBack = { activity.moveTaskToBack(false) },
+                    content = content,
+                )
+                VerticalDivider()
+                AppNavDisplay(
+                    navigator = navigator,
+                    backStack = navigator.detailStack,
+                    modifier = Modifier
+                        .weight(2f)
+                        .fillMaxSize(),
+                    cornerClipRadius = 0.dp,
+                    onBack = { activity.moveTaskToBack(false) },
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+/** 双栏布局的最小窗口宽度。 */
+private val TabletMinWidth = 600.dp

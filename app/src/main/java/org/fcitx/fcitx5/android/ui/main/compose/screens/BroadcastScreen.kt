@@ -50,7 +50,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * BroadcastSettingsFragment). Custom custom-branch UI that generic ManagedPrefsScreen lacks.
  */
 @Composable
-fun BroadcastScreen(onBack: () -> Unit) {
+fun BroadcastScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = AppPrefs.getInstance().broadcast

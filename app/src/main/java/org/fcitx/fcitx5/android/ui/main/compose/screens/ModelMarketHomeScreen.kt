@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ModelMarketHomeScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenCategory: (MarketCategory) -> Unit,
 ) {
     PageScaffold(title = stringResource(R.string.voice_model_market), onBack = onBack) {

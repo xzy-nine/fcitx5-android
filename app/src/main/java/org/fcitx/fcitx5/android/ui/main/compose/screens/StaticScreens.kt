@@ -61,7 +61,7 @@ import androidx.compose.foundation.layout.padding
 
 @Composable
 fun AboutScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigate: (AppRoute) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
@@ -128,7 +128,7 @@ fun AboutScreen(
 
 @Composable
 fun LicensesScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenUrl: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -215,7 +215,7 @@ fun LicensesScreen(
 }
 
 @Composable
-fun DeveloperScreen(onBack: () -> Unit) {
+fun DeveloperScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var restartConfirm by remember { mutableStateOf(false) }

@@ -46,7 +46,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun RawConfigHostScreen(
     route: AppRoute.RawConfigHost,
     onNavigate: (AppRoute) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     var raw by remember { mutableStateOf<RawConfig?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }

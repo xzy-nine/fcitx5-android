@@ -67,7 +67,7 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun QuickPhraseListScreen(
     onEdit: (String) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

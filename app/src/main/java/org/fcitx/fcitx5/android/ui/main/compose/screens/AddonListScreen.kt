@@ -62,7 +62,7 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun AddonListScreen(
     onOpenConfig: (String, String) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-addonlist") }

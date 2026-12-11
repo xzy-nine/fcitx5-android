@@ -102,7 +102,7 @@ private fun uiTitleString(context: Context, ui: ManagedPreferenceUi<*>): String 
 @Composable
 fun ManagedPrefsScreen(
     category: ManagedPreferenceCategory,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     highlightKey: String? = null,
     showTopBar: Boolean = true,
     onWebDavSync: (() -> Unit)? = null,

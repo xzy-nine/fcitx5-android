@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -79,7 +80,7 @@ import java.util.UUID
  * the config section are rendered with Compose.
  */
 @Composable
-fun ThemeScreen(onBack: () -> Unit) {
+fun ThemeScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -215,26 +216,29 @@ fun ThemeScreen(onBack: () -> Unit) {
                 // keyboard preview kept as a View. Rebuild on orientation change so the measured
                 // height follows the active keyboard-height percent, and use the full measured size
                 // (no extra 0.5 scaling, which shrank the preview to ~20% of the screen height).
+                // 预览宽度取本页实测宽度：分栏时它与屏幕宽度不同，用屏幕宽度换算的键盘高度会让
+                // 预览被横向压扁、纵向裁掉。
                 val orientation = LocalConfiguration.current.orientation
-                val preview = remember(orientation) {
-                    KeyboardPreviewUi(context, activeTheme).also { ui ->
-                        ui.onSizeMeasured = { _, h -> previewHeightPx = h }
-                    }
-                }
-                Box(
+                BoxWithConstraints(
                     Modifier
                         .fillMaxWidth()
-                        // keep the preview full-width so the keyboard's own side padding isn't
-                        // clipped on the right by a horizontal inset
                         .height(with(density) { previewHeightPx.toDp() })
                         .clip(RoundedCornerShape(12.dp))
                         .background(MiuixTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.TopCenter,
                 ) {
+                    val previewWidthPx = constraints.maxWidth
+                    val preview = remember(orientation, previewWidthPx) {
+                        KeyboardPreviewUi(context, activeTheme).also { ui ->
+                            ui.containerWidthPx = previewWidthPx
+                            ui.onSizeMeasured = { _, h -> previewHeightPx = h }
+                            ui.recalculateSize()
+                        }
+                    }
                     // key on the orientation so AndroidView re-runs its factory when the device
                     // rotates: the factory is only executed once per composition slot, otherwise the
                     // old preview (with the previous keyboard-height percent) stays mounted
-                    key(orientation) {
+                    key(orientation, previewWidthPx) {
                         AndroidView(
                             factory = {
                                 preview.root.apply {

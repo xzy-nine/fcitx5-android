@@ -71,7 +71,7 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun QuickPhraseEditScreen(
     fileName: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val quickPhrase: QuickPhrase? = remember(fileName) {

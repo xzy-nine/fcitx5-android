@@ -60,7 +60,7 @@ private var IMPORT_ID = 0
  * removal; every mutation restarts fcitx afterward.
  */
 @Composable
-fun TableInputMethodsScreen(onBack: () -> Unit) {
+fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf(TableManager.inputMethods()) }

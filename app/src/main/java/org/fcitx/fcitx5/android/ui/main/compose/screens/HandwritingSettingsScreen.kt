@@ -55,7 +55,7 @@ private enum class GoogleModelState {
 
 @Composable
 fun HandwritingSettingsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenModels: () -> Unit,
     onOpenGestureDemo: () -> Unit,
 ) {
