@@ -10,23 +10,18 @@ import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
-import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
+import org.fcitx.fcitx5.android.input.bar.ToolbarIconButton
+import org.fcitx.fcitx5.android.input.bar.rememberToolbarVisuals
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.dependency.theme
 import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.clipboardManager
 import org.fcitx.fcitx5.android.utils.toast
-import splitties.dimensions.dp
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.horizontalLayout
-import splitties.views.dsl.core.lParams
 
 class EditorInfoWindow : InputWindow.ExtendedInputWindow<EditorInfoWindow>(), ComposeWindow {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
-    private val theme by manager.theme()
 
     private val _propertyMap = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -49,25 +44,21 @@ class EditorInfoWindow : InputWindow.ExtendedInputWindow<EditorInfoWindow>(), Co
         context.getString(R.string.editor_info_inspector)
     }
 
-    private val copyButton by lazy {
-        ToolButton(context, R.drawable.ic_baseline_content_copy_24, theme).apply {
-            setOnClickListener {
+    override fun onCreateView() = createComposeWindowView(context) { Content() }
+
+    override fun barExtension(): (@Composable () -> Unit) = {
+        val visuals = rememberToolbarVisuals()
+        ToolbarIconButton(
+            onClick = {
                 val clipData = ClipData.newPlainText("", buildMarkdownString())
                 context.clipboardManager.setPrimaryClip(clipData)
                 context.toast(R.string.done)
-            }
-        }
+            },
+            iconRes = R.drawable.ic_baseline_content_copy_24,
+            iconColor = visuals.iconColor,
+            contentDescription = context.getString(R.string.copy),
+        )
     }
-
-    private val barExtension by lazy {
-        context.horizontalLayout {
-            add(copyButton, lParams(dp(40), dp(40)))
-        }
-    }
-
-    override fun onCreateView() = createComposeWindowView(context) { Content() }
-
-    override fun onCreateBarExtension() = barExtension
 
     override fun onAttached() {
         _propertyMap.value = EditorInfoParser.parse(service.currentInputEditorInfo)

@@ -28,7 +28,8 @@ import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
-import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
+import org.fcitx.fcitx5.android.input.bar.ToolbarIconButton
+import org.fcitx.fcitx5.android.input.bar.rememberToolbarVisuals
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.BooleanKey.ClipboardDbEmpty
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.BooleanKey.ClipboardListeningEnabled
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.State.AddMore
@@ -37,7 +38,6 @@ import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.State.Norm
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.TransitionEvent.ClipboardDbUpdated
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.TransitionEvent.ClipboardListeningUpdated
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.dependency.theme
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
 import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
@@ -65,7 +65,6 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
-    private val theme by manager.theme()
 
     @Keep
     private val clipboardEnabledListener = ManagedPreference.OnChangeListener<Boolean> { _, it ->
@@ -246,10 +245,10 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
         }
     }
 
-    private val deleteAllButton by lazy {
-        ToolButton(context, R.drawable.ic_baseline_delete_sweep_24, theme).apply {
-            contentDescription = context.getString(R.string.delete_all)
-            setOnClickListener {
+    override fun barExtension(): (@Composable () -> Unit) = {
+        val visuals = rememberToolbarVisuals()
+        ToolbarIconButton(
+            onClick = {
                 service.lifecycleScope.launch {
                     val skipPinned = ClipboardManager.haveUnpinned()
                     deleteAllSkipPinned = skipPinned
@@ -259,11 +258,12 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
                     )
                     _showDeleteAllDialog.value = true
                 }
-            }
-        }
+            },
+            iconRes = R.drawable.ic_baseline_delete_sweep_24,
+            iconColor = visuals.iconColor,
+            contentDescription = context.getString(R.string.delete_all),
+        )
     }
-
-    override fun onCreateBarExtension(): View = deleteAllButton
 
     override fun onAttached() {
         val isListening = clipboardEnabledPref.getValue()

@@ -6,6 +6,7 @@ package org.fcitx.fcitx5.android.input.wm
 
 import android.view.Gravity
 import android.view.View
+import androidx.compose.runtime.Composable
 import androidx.transition.Fade
 import androidx.transition.Slide
 import androidx.transition.Transition
@@ -70,9 +71,13 @@ sealed class InputWindow : Dependent {
 
         open val title: String = ""
 
-        open fun onCreateBarExtension(): View? {
-            return null
-        }
+        /**
+         * 顶栏扩展内容：Title 态渲染在返回按钮与标题之后的右侧槽位。
+         *
+         * 返回 null 表示该窗口没有扩展。返回的组合函数由工具栏在自己的组合里调用，
+         * 扩展件因此与工具栏共用同一套色源与高度。
+         */
+        open fun barExtension(): (@Composable () -> Unit)? = null
 
         override val type: KClass<out IUniqueComponent<*>> by lazy { defaultType() }
 

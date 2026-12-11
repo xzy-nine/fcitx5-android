@@ -17,7 +17,7 @@
 pnpm install                            # 安装文档门禁依赖
 pnpm run verify-all                     # 全部门禁
 ./gradlew.bat :app:compileDebugKotlin   # 快速验证 Kotlin 与资源
-./gradlew.bat :app:testFxDebugUnitTest  # JVM 单元测试
+./gradlew.bat :app:testDebugUnitTest    # JVM 单元测试
 ./gradlew.bat :app:assembleDebug        # 完整构建
 ./gradlew.bat verifyDocs                # 文档门禁（Gradle 任务）
 ```

@@ -776,8 +776,14 @@ private fun HideKeyboardButton(
     }
 }
 
+/**
+ * 工具栏里的图标按钮：尺寸取工具栏高度、圆形按下反馈、按下即触发触觉与音效。
+ *
+ * 对工具栏以外的调用方可见 —— [org.fcitx.fcitx5.android.input.wm.InputWindow.barExtension]
+ * 的实现返回的就是这种按钮，它们与工具栏自带按钮必须同形同反馈。
+ */
 @Composable
-private fun ToolbarIconButton(
+fun ToolbarIconButton(
     onClick: () -> Unit,
     iconRes: Int,
     iconColor: Color,

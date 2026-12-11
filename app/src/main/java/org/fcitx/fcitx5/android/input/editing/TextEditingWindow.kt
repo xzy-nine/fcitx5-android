@@ -13,28 +13,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
-import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
+import org.fcitx.fcitx5.android.input.bar.ToolbarIconButton
+import org.fcitx.fcitx5.android.input.bar.rememberToolbarVisuals
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcastReceiver
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardWindow
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.dependency.theme
 import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
 import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.clipboardManager
 import org.mechdancer.dependency.manager.must
-import splitties.dimensions.dp
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.horizontalLayout
-import splitties.views.dsl.core.lParams
 
 class TextEditingWindow : InputWindow.ExtendedInputWindow<TextEditingWindow>(),
     ComposeWindow, InputBroadcastReceiver {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
-    private val theme by manager.theme()
 
     /** 长按方向键/退格连续触发时是否震动，与旧 CustomGestureView 行为一致 */
     private val hapticOnRepeat by AppPrefs.getInstance().keyboard.hapticOnRepeat
@@ -118,15 +113,13 @@ class TextEditingWindow : InputWindow.ExtendedInputWindow<TextEditingWindow>(),
         _hasSelection.value = start != end
     }
 
-    override fun onCreateBarExtension(): View = context.horizontalLayout {
-        add(
-            ToolButton(context, R.drawable.ic_clipboard, theme).apply {
-                contentDescription = context.getString(R.string.clipboard)
-                setOnClickListener {
-                    windowManager.attachWindow(ClipboardWindow())
-                }
-            },
-            lParams(context.dp(40), context.dp(40))
+    override fun barExtension(): (@Composable () -> Unit) = {
+        val visuals = rememberToolbarVisuals()
+        ToolbarIconButton(
+            onClick = { windowManager.attachWindow(ClipboardWindow()) },
+            iconRes = R.drawable.ic_clipboard,
+            iconColor = visuals.iconColor,
+            contentDescription = context.getString(R.string.clipboard),
         )
     }
 

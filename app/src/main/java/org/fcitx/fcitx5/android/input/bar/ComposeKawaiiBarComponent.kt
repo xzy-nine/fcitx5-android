@@ -155,7 +155,8 @@ class ComposeKawaiiBarComponent :
 
     private val _idleSubState = kotlinx.coroutines.flow.MutableStateFlow(IdleSubState.Empty)
     private val _titleData = kotlinx.coroutines.flow.MutableStateFlow<TitleData?>(null)
-    private val _titleExtensionView = kotlinx.coroutines.flow.MutableStateFlow<View?>(null)
+    private val _titleExtension =
+        kotlinx.coroutines.flow.MutableStateFlow<(@Composable () -> Unit)?>(null)
     private val _expandButtonState =
         kotlinx.coroutines.flow.MutableStateFlow<ExpandButtonStateMachine.State>(Hidden)
     private val _clipboardText = kotlinx.coroutines.flow.MutableStateFlow("")
@@ -546,11 +547,11 @@ class ComposeKawaiiBarComponent :
                         title = context.getString(R.string.voice_input),
                         showTitle = true
                     )
-                    _titleExtensionView.value = null
+                    _titleExtension.value = null
                     barStateMachine.push(ExtendedWindowAttached)
                 } else {
                     _titleData.value = null
-                    _titleExtensionView.value = null
+                    _titleExtension.value = null
                     barStateMachine.push(WindowDetached)
                 }
             }
@@ -602,7 +603,7 @@ class ComposeKawaiiBarComponent :
                     title = window.title,
                     showTitle = window.showTitle
                 )
-                _titleExtensionView.value = window.onCreateBarExtension()
+                _titleExtension.value = window.barExtension()
                 _morePageVisible.value = window is StatusAreaWindow
                 barStateMachine.push(ExtendedWindowAttached)
             }
@@ -619,7 +620,7 @@ class ComposeKawaiiBarComponent :
         barStateMachine.push(WindowDetached)
         if (_titleData.value != null) {
             _titleData.value = null
-            _titleExtensionView.value = null
+            _titleExtension.value = null
         }
     }
 
@@ -709,7 +710,7 @@ class ComposeKawaiiBarComponent :
         val barState by _barState.collectAsState()
         val idleSubState by _idleSubState.collectAsState()
         val titleData by _titleData.collectAsState()
-        val titleExtensionView by _titleExtensionView.collectAsState()
+        val titleExtension by _titleExtension.collectAsState()
         val clipboardText by _clipboardText.collectAsState()
         val splitKeyboardEnabled by _splitKeyboardEnabled.collectAsState()
         val menuRotation by _menuRotation.collectAsState()
@@ -801,19 +802,9 @@ class ComposeKawaiiBarComponent :
                 }
             }
         }
-        val titleExtensionContent: (@Composable () -> Unit)? = if (titleExtensionView != null) {
-            remember {
-                {
-                    titleExtensionView?.let { extView ->
-                        androidx.compose.runtime.key(extView) {
-                            androidx.compose.ui.viewinterop.AndroidView(
-                                factory = { extView },
-                            )
-                        }
-                    }
-                }
-            }
-        } else null
+        val titleExtensionContent: (@Composable () -> Unit)? = titleExtension?.let { ext ->
+            remember(ext) { { ext() } }
+        }
 
         ComposeToolbar(
             barState = effectiveBarState,

@@ -18,7 +18,7 @@
 
 ```sh
 ./gradlew.bat :app:compileDebugKotlin   # 快速验证 Kotlin 与资源，约 1 分钟
-./gradlew.bat :app:testFxDebugUnitTest  # JVM 单元测试
+./gradlew.bat :app:testDebugUnitTest    # JVM 单元测试
 ./gradlew.bat :app:assembleDebug        # 完整构建，含 NDK native，需 MSYS2 gettext
 pnpm install                            # 安装文档门禁依赖
 pnpm run verify-all                     # 全部门禁

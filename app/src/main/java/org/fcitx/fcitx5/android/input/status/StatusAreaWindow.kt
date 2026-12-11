@@ -42,7 +42,7 @@ import org.mechdancer.dependency.manager.must
  * 兼作工具栏布局的编辑页：上半是按钮池（未停靠的可移动按钮），下半是固定功能项
  * （撤销/重做显隐开关、重置布局、重载配置、输入法设置、编辑器信息、fcitx 引擎状态项）。
  *
- * 本页的入口全部落在网格格子里，因此不实现 `onCreateBarExtension()`：
+ * 本页的入口全部落在网格格子里，因此不实现 `barExtension()`：
  * 顶栏右侧固定位留给工具栏布局的「编辑 / 完成」。
  */
 class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
