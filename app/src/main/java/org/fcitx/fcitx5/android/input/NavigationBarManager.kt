@@ -79,7 +79,7 @@ class NavigationBarManager {
         if (isVirtualKeyboard) {
             evaluateWithVirtualKeyboard(window)
         } else {
-            // always color navbar to avoid CandidatesView being drawn behind it
+            // always color navbar to avoid floating candidates being drawn behind it
             shouldUpdateNavbarForeground = true
             shouldUpdateNavbarBackground = true
             window.useSystemNavbarBackground(true)

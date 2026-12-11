@@ -16,7 +16,7 @@ View 到 Compose 的迁移按窗口单元分批落地，每批都把旧 View 实
 
 保留的 View 分两类：
 
-- 系统 API 或原生绘制强制：`CandidatesView`（物理键盘浮动候选）、保留窗口本体的 `PickerWindow`、`StylusInkView`、`InlineSuggestionsUi`。
+- 系统 API 或原生绘制强制：保留窗口本体的 `PickerWindow`、`StylusInkView`、`InlineSuggestionsUi`。
 - 主题预览链路：`KeyboardPreviewUi` 实例化 View 版 `TextKeyboard` 画预览，因此 `TextKeyboard`、`BaseKeyboard`、`KeyView`、`SymbolSliderKeyView` 与 `KeyboardTuneOverlay.kt` 中的 `TuneMetrics` 一并保留。预览本身仍是 `AndroidView` 包装。
 
 ## Alternatives considered

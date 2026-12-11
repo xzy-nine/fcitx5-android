@@ -20,7 +20,7 @@ Status: implemented
 
 `KawaiiBarComponent`、`bar/ui/` 下的子页与 `preedit/PreeditComponent.kt` 已删除，`bar/ui/idle/NumberRow.kt` 删除后布局数据仍留在 `NumberRowLayout.kt`，见 [移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。
 
-`preedit/PreeditUi.kt` 仍活跃，被范围外的 `CandidatesView` 使用。
+`preedit/PreeditUi.kt` 随物理键盘浮动候选窗迁移删除；物理键盘模式的预编辑由 Compose 覆盖层渲染。
 
 ## Alternatives considered
 
@@ -32,4 +32,4 @@ Status: implemented
 
 - 工具栏高度变化必须经 `_toolbarHeightVersion`，否则键盘尺寸不更新。
 - 预编辑的高度上报顺序影响 insets，改动时要同时验证键盘顶起与工具栏位置。
-- `PreeditUi.kt` 属于 `CandidatesView` 的范围，迁移工具栏时不要顺手删除。
+- 物理键盘模式的预编辑属于浮动候选窗的范围，由 `ComposeFloatingCandidates` 渲染。

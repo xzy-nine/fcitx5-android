@@ -12,7 +12,7 @@ Status: implemented
 
 **宿主与 owner 链**：`FcitxInputMethodService.createComposeInputView()` 返回 `FrameLayout`，`InputView` 直接作子 View，覆盖层 `ComposeView` 压其上。`input/LifecycleInputMethodService.kt` 统一把四条 owner 链挂到 IME `decorView`。
 
-**组合期同步**：`themeState`、`recreateNonce`、`stylusUiActive` 由 `syncHostedInputView()` 在组合期重建，窗口不自行监听偏好。
+**组合期同步**：`themeState`、`recreateNonce`、`stylusUiActive` 在组合期读取，变化时由 `DisposableEffect` 重建 `InputView`，窗口不自行监听偏好。
 
 **颜色桥**：Compose 迁移件读 `MiuixTheme.colorScheme`；View 侧与主键盘键面经 `keyboard/KeyboardVisuals.kt` 读 fcitx `Theme`。
 

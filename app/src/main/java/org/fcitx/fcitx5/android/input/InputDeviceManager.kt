@@ -15,8 +15,13 @@ import org.fcitx.fcitx5.android.utils.isTypeNull
 
 class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
 
+    /** 浮动候选窗的事件开关，由物理键盘模式驱动。 */
+    fun interface FloatingCandidatesEvents {
+        fun setHandleEvents(enabled: Boolean)
+    }
+
     private var inputView: InputView? = null
-    private var candidatesView: CandidatesView? = null
+    private var floatingCandidates: FloatingCandidatesEvents? = null
 
     private fun setupInputViewEvents(isVirtual: Boolean) {
         val iv = inputView ?: return
@@ -24,19 +29,13 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         iv.visibility = if (isVirtual) View.VISIBLE else View.GONE
     }
 
-    private fun setupCandidatesViewEvents(isVirtual: Boolean) {
-        val cv = candidatesView ?: return
-        cv.handleEvents = !isVirtual
-        // hide CandidatesView when entering virtual keyboard mode,
-        // but preserve the visibility when entering physical keyboard mode (in case it's empty)
-        if (isVirtual) {
-            cv.visibility = View.GONE
-        }
+    private fun setupFloatingCandidatesEvents(isVirtual: Boolean) {
+        floatingCandidates?.setHandleEvents(!isVirtual)
     }
 
     private fun setupViewEvents(isVirtual: Boolean) {
         setupInputViewEvents(isVirtual)
-        setupCandidatesViewEvents(isVirtual)
+        setupFloatingCandidatesEvents(isVirtual)
     }
 
     var isVirtualKeyboard = true
@@ -61,9 +60,9 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         this.inputView = null
     }
 
-    fun setCandidatesView(candidatesView: CandidatesView) {
-        this.candidatesView = candidatesView
-        setupCandidatesViewEvents(this.isVirtualKeyboard)
+    fun setFloatingCandidates(events: FloatingCandidatesEvents) {
+        this.floatingCandidates = events
+        setupFloatingCandidatesEvents(this.isVirtualKeyboard)
     }
 
     private var startedInputView = false
@@ -141,7 +140,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
 
     /**
      * Should be called when input method switched **by user**
-     * @return should force show inputView for [CandidatesView] when input method switched by user
+     * @return should force show inputView for floating candidates when input method switched by user
      */
     fun evaluateOnInputMethodSwitch(): Boolean {
         return !isVirtualKeyboard && !startedInputView

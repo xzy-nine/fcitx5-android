@@ -121,7 +121,16 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private lateinit var decorView: View
     private lateinit var contentView: FrameLayout
-    private var candidatesView: CandidatesView? = null
+
+    // 物理键盘浮动候选窗的宿主，锚点换算与事件接线在 FloatingCandidatesHost 中。
+    private val floatingCandidates by lazy {
+        org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesHost(this, fcitx)
+    }
+
+    /** 物理键盘浮动候选长按后显示候选操作菜单。 */
+    fun showFloatingCandidateActionMenu(idx: Int, text: String, anchor: android.graphics.Rect) {
+        inputView.value?.showCandidateActionMenu(idx, text, anchor)
+    }
 
     // Compose host state: drives the InputView rebuild observed by the overlay composition.
     // `themeState` mirrors the active theme; `recreateNonce` forces a full View rebuild on
@@ -320,6 +329,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                             ColdStartTrace.markOnce("overlay:popup")
                             iv.candidateActionMenu.OverlayContent(Modifier.fillMaxSize())
                             ColdStartTrace.markOnce("overlay:candidateMenu")
+                            floatingCandidates.state.OverlayContent(Modifier.fillMaxSize())
+                            ColdStartTrace.markOnce("overlay:floatingCandidates")
                             // Custom: 键盘调校浮层（Compose IME 覆盖层，已迁出 keyboardView 子 View）
                             iv.keyboardTune.OverlayContent(Modifier.fillMaxSize())
                             ColdStartTrace.markOnce("overlay:keyboardTune")
@@ -361,21 +372,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         return container
     }
 
-    private fun replaceCandidateView(theme: Theme): CandidatesView {
-        val newCandidatesView = CandidatesView(this, fcitx, theme)
-        // replace CandidatesView manually
-        contentView.removeView(candidatesView)
-        // put CandidatesView directly under content view
-        contentView.addView(newCandidatesView)
-        inputDeviceMgr.setCandidatesView(newCandidatesView)
-        candidatesView = newCandidatesView
-        return newCandidatesView
-    }
-
     private fun replaceInputViews(theme: Theme) {
         navbarMgr.evaluate(window.window!!, inputDeviceMgr.isVirtualKeyboard)
         themeState.value = theme
-        replaceCandidateView(theme)
     }
 
     @Keep
@@ -384,8 +383,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     @Keep
-    private val recreateCandidatesViewListener = ManagedPreferenceProvider.OnChangeListener {
-        replaceCandidateView(ThemeManager.activeTheme)
+    private val floatingCandidatesPrefListener = ManagedPreferenceProvider.OnChangeListener {
+        floatingCandidates.refresh()
     }
 
     @Keep
@@ -431,7 +430,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         recreateInputViewPrefs.forEach {
             it.registerOnChangeListener(recreateInputViewListener)
         }
-        prefs.candidates.registerOnChangeListener(recreateCandidatesViewListener)
+        prefs.candidates.registerOnChangeListener(floatingCandidatesPrefListener)
         ThemeManager.addOnChangedListener(onThemeChangeListener)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             postFcitxJob {
@@ -441,6 +440,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         super.onCreate()
         decorView = window.window!!.decorView
         contentView = decorView.findViewById(android.R.id.content)
+        inputDeviceMgr.setFloatingCandidates(
+            InputDeviceManager.FloatingCandidatesEvents { floatingCandidates.setHandleEvents(it) }
+        )
         lastKnownConfig = resources.configuration
     }
 
@@ -543,7 +545,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                     reason != FcitxEvent.SwitchInputMethodEvent.Reason.Other
                 ) {
                     if (inputDeviceMgr.evaluateOnInputMethodSwitch()) {
-                        // show inputView for [CandidatesView] when input method switched by user
+                        // show inputView for floating candidates when input method switched by user
                         forceShowSelf()
                     }
                 }
@@ -856,13 +858,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         ColdStartTrace.begin()
         navbarMgr.evaluate(window.window!!, inputDeviceMgr.isVirtualKeyboard)
         // `themeState` is lazily initialized, so it may still hold a theme from before the very
-        // first composition. Read the active theme once and make both sides (Compose InputView
-        // and the View-based CandidatesView) agree on it.
+        // first composition. Read the active theme once before composing the input view.
         val theme = ThemeManager.activeTheme
         themeState.value = theme
         ColdStartTrace.mark("theme")
-        replaceCandidateView(theme)
-        ColdStartTrace.mark("candidatesView")
         // Return the host container (InputView + Compose overlay layers).
         // The framework calls `setInputView(container)` for us afterwards.
         return createComposeInputView().also {
@@ -951,7 +950,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
     }
 
-    // always show InputView since we delegate CandidatesView's visibility to it
+    // always show InputView since floating candidates render in its overlay composition
     @SuppressLint("MissingSuperCall")
     override fun onEvaluateInputViewShown() = true
 
@@ -978,7 +977,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        // request to show floating CandidatesView when pressing physical keyboard
+        // request to show floating candidates when pressing physical keyboard
         if (inputDeviceMgr.evaluateOnKeyDown(event, this)) {
             postFcitxJob {
                 focus(true)
@@ -1146,9 +1145,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 if (!decorLocationUpdated) {
                     updateDecorLocation()
                 }
-                // anchor CandidatesView to bottom-left corner in case InputConnection does not
+                // anchor floating candidates to bottom-left corner in case InputConnection does not
                 // support monitoring CursorAnchorInfo
-                candidatesView?.updateCursorAnchor(contentSize)
+                floatingCandidates.updateAnchorToBottomLeft(contentSize)
             }
             showStatusIcon(StatusIconMapping.fromEntry(fcitx.peek { inputMethodEntryCached }))
         }
@@ -1193,8 +1192,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
     }
 
-    private val anchorPosition = floatArrayOf(0f, 0f, 0f, 0f)
-
     /** 上次打印过的触控笔模式触摸区域（避免每帧刷屏）。 */
     private var stylusRegionLogged: android.graphics.Rect? = null
 
@@ -1224,38 +1221,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }.getOrDefault(emptyList())
             stylusHandwriting.onVisibleLineBounds(lines)
         }
-        val bounds = info.getCharacterBounds(0)
-        if (bounds != null) {
-            // anchor to start of composing span instead of insertion mark if available
-            val horizontal =
-                if (candidatesView?.layoutDirection == View.LAYOUT_DIRECTION_RTL) bounds.right else bounds.left
-            anchorPosition[0] = horizontal
-            anchorPosition[1] = bounds.bottom
-            anchorPosition[2] = horizontal
-            anchorPosition[3] = bounds.top
-        } else {
-            anchorPosition[0] = info.insertionMarkerHorizontal
-            anchorPosition[1] = info.insertionMarkerBottom
-            anchorPosition[2] = info.insertionMarkerHorizontal
-            anchorPosition[3] = info.insertionMarkerTop
-        }
         // avoid calling `decorView.getLocationOnScreen` repeatedly
         if (!decorLocationUpdated) {
             updateDecorLocation()
         }
-        if (anchorPosition.any(Float::isNaN)) {
-            // anchor candidates view to bottom-left corner in case CursorAnchorInfo is invalid
-            candidatesView?.updateCursorAnchor(contentSize)
-            return
-        }
-        // params of `Matrix.mapPoints` must be [x0, y0, x1, y1]
-        info.matrix.mapPoints(anchorPosition)
-        val (xOffset, yOffset) = decorLocation
-        anchorPosition[0] -= xOffset
-        anchorPosition[1] -= yOffset
-        anchorPosition[2] -= xOffset
-        anchorPosition[3] -= yOffset
-        candidatesView?.updateCursorAnchor(anchorPosition, contentSize)
+        floatingCandidates.updateCursorAnchor(info, contentSize, decorLocation)
     }
 
     private fun handleCursorUpdate(
@@ -1546,7 +1516,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         recreateInputViewPrefs.forEach {
             it.unregisterOnChangeListener(recreateInputViewListener)
         }
-        prefs.candidates.unregisterOnChangeListener(recreateCandidatesViewListener)
+        prefs.candidates.unregisterOnChangeListener(floatingCandidatesPrefListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
         // custom: 释放手写识别后端（系统引擎 / 谷歌数字墨水，避免 IME 重建时残留会话）
         inputView.value?.handwritingInput?.release()

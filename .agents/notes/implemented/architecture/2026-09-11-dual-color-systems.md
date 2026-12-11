@@ -8,7 +8,7 @@ fcitx `Theme` 与 `MiuixTheme.colorScheme` 是两套独立互不相干的颜色�
 
 ## Decision
 
-Compose 迁移件（工具栏、候选、数字行、预编辑、状态区、弹窗）一律从 `MiuixTheme.colorScheme` 取色，取色函数如 `getVisuals()` 必须是 `@Composable`。只有 View 侧（主键盘、展开候选、`CandidatesView`、`ToolButton`）仍读 fcitx `Theme`，新 Compose 代码不引用 fcitx 主题对象。
+Compose 迁移件（工具栏、候选、数字行、预编辑、状态区、弹窗）一律从 `MiuixTheme.colorScheme` 取色，取色函数如 `getVisuals()` 必须是 `@Composable`。只有 View 侧（主键盘、展开候选、`ToolButton`）仍读 fcitx `Theme`，新 Compose 代码不引用 fcitx 主题对象。
 
 例外是工具栏为与键盘底色形成对比而读原始 `Theme.keyboardColor` 的明度（`ComposeKawaiiBarComponent.getVisuals()`），这是有意为之。
 

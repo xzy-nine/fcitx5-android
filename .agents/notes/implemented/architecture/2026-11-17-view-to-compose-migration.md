@@ -39,7 +39,7 @@ Status: implemented
 
 ## Consequences
 
-- 新增 IME 界面默认用 Compose；只有系统 API 强制或需要原生绘制的场合才保留 View。
+- 新增 IME 界面默认用 Compose；只有系统 API 强制、原生绘制或系统事件转派的场合才保留 View。触控笔工具箱卡片走 Compose（`StylusToolboxCardUi.kt`），`StylusToolboxView.kt` 仅留薄 View 壳承担 `hitTest` 与 `dispatchStylusEvent`，内部 `ComposeView` 承载卡片，未使用 `AndroidView`。
 - 迁移完成后断线且有调用方缺失的旧 View 文件删除，删除范围与保留项见[移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。
 - 两套色源并存带来色调不匹配风险，验收需切换浅色、深色、自定义主题（含背景图）逐项检查。
 - 每新增一个承载 Compose 的窗口，都要确认 owner 链与根 `Scaffold` 的 `popupHost` 已就位。
