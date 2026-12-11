@@ -6,7 +6,6 @@
 package org.fcitx.fcitx5.android.input
 
 import android.annotation.SuppressLint
-import android.app.Dialog
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -24,7 +23,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
-import android.view.WindowManager
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestionsRequest
@@ -40,12 +38,16 @@ import androidx.autofill.inline.common.TextViewStyle
 import androidx.autofill.inline.common.ViewStyle
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.updateLayoutParams
@@ -89,11 +91,12 @@ import org.fcitx.fcitx5.android.utils.inputMethodManager
 import org.fcitx.fcitx5.android.utils.isTypeNull
 import org.fcitx.fcitx5.android.utils.monitorCursorAnchor
 import org.fcitx.fcitx5.android.utils.styledColorOrDefault
-import org.fcitx.fcitx5.android.utils.styledFloat
 import org.fcitx.fcitx5.android.utils.withBatchEdit
 import splitties.bitflags.hasFlag
 import splitties.dimensions.dp
 import timber.log.Timber
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -244,7 +247,30 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         val container = FrameLayout(this)
         val overlayHost = ComposeView(this).apply {
             setContent {
-                MiuixTheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
+                // 深浅跟随键盘主题（themeState），与各窗口宿主口径一致：
+                // IME 底色由 fcitx 主题决定，常与系统深浅不一致
+                val keyboardIsLight = androidx.compose.ui.graphics.Color(
+                    themeState.value.keyboardColor
+                ).luminance() > 0.5f
+                val colorSchemeMode = if (keyboardIsLight) ColorSchemeMode.Light
+                else ColorSchemeMode.Dark
+                MiuixTheme(controller = remember(colorSchemeMode) { ThemeController(colorSchemeMode) }) {
+                    // 根组合自带一层 Scaffold：它负责渲染在这里的弹层（重置确认、输入法选择）。
+                    // MiuixPopupHost 由 CompositionLocal 传递、跨不过 ComposeView 边界，
+                    // 因此各 InputWindow 另有自己的 Scaffold（见 createComposeWindowView）；
+                    // miuix 支持多个 Scaffold 并存，各自管理隔离的弹层状态。
+                    val rootSnackbarHost = remember { SnackbarHostState() }
+                    CompositionLocalProvider(
+                        org.fcitx.fcitx5.android.input.ui.LocalAppSnackbarHost provides rootSnackbarHost,
+                    ) {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        contentWindowInsets = WindowInsets(0),
+                        snackbarHost = {
+                            org.fcitx.fcitx5.android.input.ui.AppSnackbarHost(rootSnackbarHost)
+                        },
+                    ) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -305,12 +331,21 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                                 modifier = Modifier.fillMaxSize(),
                             )
                             ColdStartTrace.markOnce("overlay:toolbarDrag")
+                            // 重置布局确认层：入口在顶栏、目标是布局草稿。
+                            // 挂在这里才能盖住顶栏与任意窗口。
+                            ResetLayoutConfirmHost(iv.toolbarEdit)
+                            // 输入法选择层与「缺少输入法」提示：同为根组合的 miuix 弹层
+                            org.fcitx.fcitx5.android.input.dialog.InputMethodPickerOverlay(
+                                component = iv.inputMethodPicker,
+                            )
                         }
                         // 冷启动阶段计时：覆盖层组合首次完成
                         SideEffect {
                             ColdStartTrace.markOnce("compose")
                             ColdStartTrace.pass("root")
                         }
+                    }
+                    }
                     }
                 }
             }
@@ -1479,7 +1514,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             focusOutIn()
         }
         hideStatusIcon()
-        showingDialog?.dismiss()
+        // 弹层都在 IME 根组合里，随 InputView 结束而收起，无需在这里显式关闭
+        inputView.value?.inputMethodPicker?.dismiss()
     }
 
     override fun onFinishInput() {
@@ -1523,26 +1559,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         FcitxDaemon.disconnect(javaClass.name)
     }
 
-    private var showingDialog: Dialog? = null
-
-    fun showDialog(dialog: Dialog) {
-        showingDialog?.dismiss()
-        dialog.window?.also {
-            it.attributes.apply {
-                token = decorView.windowToken
-                type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
-            }
-            it.addFlags(
-                WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or WindowManager.LayoutParams.FLAG_DIM_BEHIND
-            )
-            it.setDimAmount(styledFloat(android.R.attr.backgroundDimAmount))
-        }
-        dialog.setOnDismissListener {
-            showingDialog = null
-        }
-        dialog.show()
-        showingDialog = dialog
-    }
 
     @Suppress("ConstPropertyName")
     companion object {

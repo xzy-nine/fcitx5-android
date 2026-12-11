@@ -219,14 +219,6 @@ class ComposeKawaiiBarComponent :
     val editing: kotlinx.coroutines.flow.StateFlow<Boolean>
         get() = toolbarEdit.editing
 
-    /**
-     * 重置布局的确认请求。
-     *
-     * 入口在顶栏（编辑时占用「更多」位），确认层在更多页窗口 —— 两者同处 IME 窗口，
-     * 用这一条状态衔接，避免顶栏自己弹层而绕过窗口根部的 miuix Scaffold。
-     */
-    val resetLayoutRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
-
     private var cachedHeightKey: Pair<Int, Int>? = null
     private var cachedHeightValue = 0
 
@@ -443,9 +435,9 @@ class ComposeKawaiiBarComponent :
             },
             onBeginEdit = { toolbarEdit.beginEdit() },
             onResetLayout = {
-                // 重置会丢弃用户手上的布局，必须先确认；确认层由更多页窗口承载，
-                // 这里只把请求转成它的状态（顶栏与更多页同处一个窗口，共享同一份状态）
-                resetLayoutRequest.value = true
+                // 重置会丢弃用户手上的布局，必须先确认；确认层挂在 IME 根组合，
+                // 这里只置起请求状态
+                toolbarEdit.resetLayoutRequest.value = true
             },
             onBackToKeyboard = {
                 // custom: 语音/手写面板是覆盖层，不能只切窗口 —— 不然面板会盖在新键盘上

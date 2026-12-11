@@ -88,6 +88,14 @@ class ToolbarEditComponent :
     val editing: StateFlow<Boolean> = _editing.asStateFlow()
 
     /**
+     * 重置布局的确认请求。
+     *
+     * 入口在顶栏（编辑时占用「更多」位），确认层挂在 IME 根组合 —— 两者不在同一棵子树，
+     * 用这一条状态衔接。确认层由根组合承载，因此弹出的对话框能盖住顶栏与任意窗口。
+     */
+    val resetLayoutRequest = MutableStateFlow(false)
+
+    /**
      * 更多页网格的已保存顺序。
      *
      * 只存先后：存值里已不存在的 id 由 [MorePageModel.arrange] 自然忽略，

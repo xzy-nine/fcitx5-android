@@ -22,11 +22,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.input.bar.LongPressDelayProvider
 import org.fcitx.fcitx5.android.input.bar.inputFeedback
+import org.fcitx.fcitx5.android.input.ui.AppDialog
+import org.fcitx.fcitx5.android.input.ui.rememberAppSnackbar
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -76,6 +79,8 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarResult
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -195,32 +200,45 @@ fun ClipboardListContent(
                 onLongPress,
             )
         }
-        if (showDeleteAllDialog) {
-            CenteredOverlay(onDismiss = onCancelDeleteAll) {
-                Text(
-                    text = deleteAllLabel,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+        // 始终组合、只切 show：条件包裹会跳过隐藏动画
+        AppDialog(
+            show = showDeleteAllDialog,
+            title = deleteAllLabel,
+            onDismissRequest = onCancelDeleteAll,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = onCancelDeleteAll,
+                    modifier = Modifier.weight(1f),
                 )
-                MenuOptionRow(R.drawable.ic_baseline_delete_24, stringResource(R.string.delete)) {
-                    onConfirmDeleteAll()
-                }
-                MenuOptionRowTextOnly(stringResource(R.string.cancel), onCancelDeleteAll)
+                TextButton(
+                    text = stringResource(R.string.delete),
+                    onClick = onConfirmDeleteAll,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
             }
         }
-        // 撤销条：删除后限时提供恢复入口，替代旧实现的 Snackbar
-        if (pendingDeleteIds.isNotEmpty()) {
-            UndoBar(
-                count = pendingDeleteIds.size,
-                onUndo = onUndoDelete,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp),
+        // 撤销入口：每次删除都重新弹一条 Snackbar，动作即撤销。
+        // key 用数量而非「是否为空」：连续删除时计数要立刻刷新，而不是等上一条播完。
+        // 时长与窗口侧的软删除清理窗口一致，两者各自由状态驱动，不互相依赖。
+        val snackbar = rememberAppSnackbar()
+        val undoMessage = stringResource(R.string.num_items_deleted, pendingDeleteIds.size)
+        val undoLabel = stringResource(R.string.undo)
+        LaunchedEffect(pendingDeleteIds.size) {
+            if (pendingDeleteIds.isEmpty() || snackbar == null) return@LaunchedEffect
+            // 先收掉上一条，避免排队
+            snackbar.newestSnackbarData()?.dismiss()
+            val result = snackbar.showSnackbar(
+                message = undoMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short,
             )
+            if (result == SnackbarResult.ActionPerformed) onUndoDelete()
         }
         // 菜单宿主与列表平级：自身读取状态 → 重组范围收敛到弹层，不触碰列表。
         ClipboardActionMenuHost(
@@ -262,42 +280,7 @@ private fun ClipboardActionMenuHost(
     )
 }
 
-/**
- * 删除撤销条。
- *
- * 旧实现用 `Snackbar` + `realDelete()` 回调；Compose 版以悬浮条承载同一语义：
- * 显示期间可撤销（恢复软删除条目），超时或窗口销毁由窗口侧执行物理清理。
- */
-@Composable
-private fun UndoBar(
-    count: Int,
-    onUndo: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.inputFeedback(),
-        shape = RoundedCornerShape(12.dp),
-        color = MiuixTheme.colorScheme.surface,
-        shadowElevation = 8.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.num_items_deleted, count),
-                color = MiuixTheme.colorScheme.onSurface,
-                fontSize = 14.sp,
-            )
-            TextButton(
-                text = stringResource(R.string.undo),
-                onClick = onUndo,
-                modifier = Modifier.inputFeedback(),
-            )
-        }
-    }
-}
+
 
 @Composable
 private fun ClipboardEntryList(
@@ -620,6 +603,7 @@ private fun ClipboardActionMenu(
                 text = if (pinned) stringResource(R.string.unpin) else stringResource(R.string.pin),
                 optionSize = optionSize,
                 index = 0,
+                onDismiss = onDismissRequest,
             ) {
                 if (pinned) callbacks.onUnpin(entry.id) else callbacks.onPin(entry.id)
             }
@@ -628,18 +612,21 @@ private fun ClipboardActionMenu(
                 text = stringResource(R.string.edit),
                 optionSize = optionSize,
                 index = 1,
+                onDismiss = onDismissRequest,
             ) { callbacks.onEdit(entry.id) }
             ActionMenuItem(
                 iconResId = R.drawable.ic_baseline_share_24,
                 text = stringResource(R.string.share),
                 optionSize = optionSize,
                 index = 2,
+                onDismiss = onDismissRequest,
             ) { callbacks.onShare(entry) }
             ActionMenuItem(
                 iconResId = R.drawable.ic_baseline_delete_24,
                 text = stringResource(R.string.delete),
                 optionSize = optionSize,
                 index = 3,
+                onDismiss = onDismissRequest,
             ) { callbacks.onDelete(entry.id) }
         }
     }
@@ -649,12 +636,19 @@ private fun ClipboardActionMenu(
  * 弹层菜单中的一行，复用 miuix [DropdownImpl]：
  * 自带 `selectable` + `LocalIndication` 按压高亮、图标格与行内边距规范。
  */
+/**
+ * 弹层菜单中的一行，复用 miuix [DropdownImpl]。
+ *
+ * 点击后**先收起菜单再执行动作**：DropdownImpl 自身不负责关闭宿主弹层，
+ * 缺这一步会让菜单停在原地 —— 删除条目时尤其明显，被删的那条已从列表消失而菜单还在。
+ */
 @Composable
 private fun ActionMenuItem(
     iconResId: Int,
     text: String,
     optionSize: Int,
     index: Int,
+    onDismiss: () -> Unit,
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -677,85 +671,8 @@ private fun ActionMenuItem(
         index = index,
         onSelectedIndexChange = {
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onDismiss()
             onClick()
         },
     )
-}
-
-@Composable
-private fun CenteredOverlay(
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background.copy(alpha = 0.4f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(min = 200.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = MiuixTheme.colorScheme.surface,
-            shadowElevation = 8.dp,
-        ) {
-            Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuOptionRow(
-    iconResId: Int,
-    text: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .widthIn(min = 132.dp)
-            .inputFeedback()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(
-            painter = painterResource(iconResId),
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text = text,
-            color = MiuixTheme.colorScheme.onSurface,
-            fontSize = 15.sp,
-        )
-    }
-}
-
-@Composable
-private fun MenuOptionRowTextOnly(text: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .inputFeedback()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End,
-    ) {
-        Text(
-            text = text,
-            color = MiuixTheme.colorScheme.primary,
-            fontSize = 15.sp,
-        )
-    }
 }

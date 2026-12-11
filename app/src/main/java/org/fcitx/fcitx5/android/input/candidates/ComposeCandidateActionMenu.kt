@@ -9,6 +9,9 @@ import android.graphics.Rect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import org.fcitx.fcitx5.android.input.ui.AppPopupPanel
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -135,6 +141,12 @@ class ComposeCandidateActionMenu :
     }
 }
 
+/**
+ * 候选操作菜单。
+ *
+ * 内容形态（标题 + 分隔线 + 自定义行）与 miuix 现成组件不同，故只把**外壳**换成统一门面
+ * [AppPopupPanel]：由它负责进出场动画、返回键与宿主归属，定位与行渲染仍在本文件自绘。
+ */
 @Composable
 private fun CandidateActionMenuOverlay(
     state: CandidateActionMenuState?,
@@ -142,7 +154,18 @@ private fun CandidateActionMenuOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (state == null) return
+    // 门面要求可变状态：state 变为 null 时回写 false，由弹层自己播退出动画
+    val visible = remember { mutableStateOf(false) }
+    SideEffect { visible.value = state != null }
+    AppPopupPanel(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        enterTransition = fadeIn(tween(150)),
+        exitTransition = fadeOut(tween(120)),
+        enableWindowDim = false,
+        renderInRootScaffold = false,
+    ) {
+    val current = state ?: return@AppPopupPanel
     val density = LocalDensity.current
     val radius = 12.dp
     val margin = 8.dp
@@ -167,16 +190,16 @@ private fun CandidateActionMenuOverlay(
         var menuW by remember { mutableFloatStateOf(0f) }
         var menuH by remember { mutableFloatStateOf(0f) }
 
-        val xPx = state.anchor.left.toFloat()
+        val xPx = current.anchor.left.toFloat()
             .coerceIn(marginPx, (overlayW - menuW - marginPx).coerceAtLeast(marginPx))
         // 优先显示在锚点下方；空间不足（或首帧尺寸未知）时显示在上方
         val placeBelow =
-            menuH == 0f || (overlayH - state.anchor.bottom.toFloat()) >= state.anchor.top.toFloat()
+            menuH == 0f || (overlayH - current.anchor.bottom.toFloat()) >= current.anchor.top.toFloat()
         val availableY = (overlayH - menuH - marginPx).coerceAtLeast(marginPx)
         val yPx = if (placeBelow) {
-            (state.anchor.bottom.toFloat() + marginPx).coerceIn(marginPx, availableY)
+            (current.anchor.bottom.toFloat() + marginPx).coerceIn(marginPx, availableY)
         } else {
-            (state.anchor.top.toFloat() - menuH - marginPx).coerceIn(marginPx, availableY)
+            (current.anchor.top.toFloat() - menuH - marginPx).coerceIn(marginPx, availableY)
         }
 
         Surface(
@@ -193,7 +216,7 @@ private fun CandidateActionMenuOverlay(
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 // 标题（候选词），仅展示不可点
                 Text(
-                    text = state.title,
+                    text = current.title,
                     color = MiuixTheme.colorScheme.primary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -201,14 +224,15 @@ private fun CandidateActionMenuOverlay(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
-                if (state.actions.isNotEmpty()) {
+                if (current.actions.isNotEmpty()) {
                     HorizontalDivider()
                 }
-                state.actions.forEach { action ->
+                current.actions.forEach { action ->
                     CandidateActionMenuRow(action = action, onClick = onActionClick)
                 }
             }
         }
+    }
     }
 }
 

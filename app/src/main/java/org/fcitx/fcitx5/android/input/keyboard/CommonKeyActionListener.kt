@@ -16,8 +16,6 @@ import org.fcitx.fcitx5.android.input.candidates.horizontal.ComposeCandidateComp
 import org.fcitx.fcitx5.android.input.dependency.context
 import org.fcitx.fcitx5.android.input.dependency.fcitx
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.dialog.AddMoreInputMethodsPrompt
-import org.fcitx.fcitx5.android.input.dialog.InputMethodPickerDialog
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener.BackspaceSwipeState.Reset
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener.BackspaceSwipeState.Selection
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener.BackspaceSwipeState.Stopped
@@ -58,6 +56,8 @@ class CommonKeyActionListener :
     private val windowManager: InputWindowManager by manager.must()
     // custom: 内置语音输入入口
     private val voiceInput: org.fcitx.fcitx5.android.input.voice.VoiceInputComponent by manager.must()
+    // custom: 输入法选择层（渲进根组合的 miuix 弹层）
+    private val inputMethodPicker: org.fcitx.fcitx5.android.input.dialog.InputMethodPickerComponent by manager.must()
 
     private var lastPickerType by AppPrefs.getInstance().internal.lastPickerType
 
@@ -83,12 +83,9 @@ class CommonKeyActionListener :
         reset()
     }
 
+    /** 打开输入法选择层。弹层渲在 IME 根组合，这里只置状态。 */
     private fun showInputMethodPicker() {
-        fcitx.launchOnReady {
-            service.lifecycleScope.launch {
-                service.showDialog(InputMethodPickerDialog.build(it, service, context))
-            }
-        }
+        inputMethodPicker.showPicker()
     }
 
     val listener by lazy {
@@ -135,9 +132,7 @@ class CommonKeyActionListener :
                         LangSwitchBehavior.Enumerate -> {
                             service.postFcitxJob {
                                 if (enabledIme().size < 2) {
-                                    service.lifecycleScope.launch {
-                                        service.showDialog(AddMoreInputMethodsPrompt.build(context))
-                                    }
+                                    inputMethodPicker.showMissing()
                                 } else {
                                     enumerateIme()
                                 }

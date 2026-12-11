@@ -138,6 +138,10 @@ class InputView(
     private val composeKawaiiBar = ComposeKawaiiBarComponent()
     // custom: 工具栏布局编辑会话（跨工具栏/更多页的布局草稿与落盘语义）
     internal val toolbarEdit = org.fcitx.fcitx5.android.input.bar.ToolbarEditComponent()
+
+    /** 输入法选择层：状态与动作在组件里，渲染挂在 IME 根组合。 */
+    internal val inputMethodPicker =
+        org.fcitx.fcitx5.android.input.dialog.InputMethodPickerComponent()
     // Compose 实现的候选栏组件
     private val composeCandidate = ComposeCandidateComponent()
     // 候选操作菜单覆盖层（Compose 调用方长按候选词时在 IME 内弹出的悬浮菜单）：
@@ -281,6 +285,8 @@ class InputView(
         scope += composeKawaiiBar
         // custom: 工具栏布局编辑会话（ComposeKawaiiBarComponent 与更多页共用）
         scope += toolbarEdit
+        // custom: 输入法选择层状态（渲进根组合的 miuix 弹层，替代系统 AlertDialog）
+        scope += inputMethodPicker
         scope += composeCandidate
         scope += candidateActionMenu
         scope += keyboardTune

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.animation.core.Spring
@@ -36,7 +36,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,8 +64,10 @@ import org.fcitx.fcitx5.android.input.bar.toolbarDropViewport
 import org.fcitx.fcitx5.android.input.bar.toolbarEdgeAutoScroll
 import org.fcitx.fcitx5.android.input.bar.toolbarGridOrder
 import org.fcitx.fcitx5.android.input.bar.toolbarGridSlot
-import top.yukonga.miuix.kmp.basic.DropdownImpl
+import org.fcitx.fcitx5.android.input.ui.AppListPopup
+import org.fcitx.fcitx5.android.input.ui.AppPopupRow
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
@@ -344,11 +347,10 @@ private fun cellLabel(cell: MorePageCell): String = when (cell) {
 }
 
 /**
- * fcitx 子菜单：以纯 Compose 弹层渲染，锚定在触发格子下方。
+ * fcitx 子菜单：锚定在触发格子下方的列表弹层。
  *
- * 不用 Android PopupMenu（IME 浮窗内会抛 BadTokenException），
- * 也不用 miuix Window* 弹层（底层是系统 Dialog，同样必崩）。
- * 行渲染与配色全部走 miuix [DropdownImpl] / [MiuixTheme] 默认值。
+ * 不用 Android PopupMenu（IME 浮窗内会抛 BadTokenException），也不用 miuix Window* 弹层
+ * （底层是系统 Dialog，同样必崩）。外壳经 [AppListPopup] 统一，行经 [AppPopupRow] 统一。
  */
 @Composable
 private fun StatusAreaMenu(
@@ -359,52 +361,48 @@ private fun StatusAreaMenu(
     onDismiss: () -> Unit,
     onActionClick: (Action) -> Unit,
 ) {
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
-    Box(modifier = Modifier.fillMaxSize()) {
-        // 点击空白处关闭
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = onDismiss)
-        )
-        Surface(
-            modifier = Modifier
-                .offset {
-                    val menuHeight = menuSize.height.coerceAtLeast(0).toFloat()
-                    val x = anchor.left.coerceIn(
-                        0f,
-                        (rootWidth - menuSize.width).coerceAtLeast(0).toFloat()
-                    )
-                    val y = if (anchor.bottom + menuHeight > rootHeight) {
-                        (anchor.top - menuHeight).coerceAtLeast(0f)
-                    } else {
-                        anchor.bottom
-                    }
-                    IntOffset(x.roundToInt(), y.roundToInt())
+    // 锚点：优先挂在触发格子下方，越界时翻到上方
+    val provider = remember(anchor, rootWidth, rootHeight) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowBounds: IntRect,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+                popupMargin: IntRect,
+                alignment: PopupPositionProvider.Align,
+            ): IntOffset {
+                val x = anchor.left.coerceIn(
+                    0f,
+                    (rootWidth - popupContentSize.width).coerceAtLeast(0).toFloat()
+                )
+                val y = if (anchor.bottom + popupContentSize.height > rootHeight) {
+                    (anchor.top - popupContentSize.height).coerceAtLeast(0f)
+                } else {
+                    anchor.bottom
                 }
-                .onSizeChanged { menuSize = it }
-                .widthIn(min = 160.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            shadowElevation = 8.dp,
-        ) {
-            Column {
-                menu.forEachIndexed { index, action ->
-                    if (action.isSeparator) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    } else {
-                        Box(modifier = Modifier.inputFeedback()) {
-                            DropdownImpl(
-                                text = action.shortText,
-                                optionSize = menu.size,
-                                isSelected = false,
-                                index = index,
-                                onSelectedIndexChange = { onActionClick(action) },
-                            )
-                        }
-                    }
+                return IntOffset(x.roundToInt(), y.roundToInt())
+            }
+
+            override fun getMargins(): PaddingValues = PaddingValues(8.dp)
+        }
+    }
+    AppListPopup(
+        show = true,
+        positionProvider = provider,
+        onDismissRequest = onDismiss,
+    ) {
+        menu.forEachIndexed { index, action ->
+            if (action.isSeparator) {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            } else {
+                Box(modifier = Modifier.inputFeedback()) {
+                    AppPopupRow(
+                        text = action.shortText,
+                        optionSize = menu.size,
+                        index = index,
+                        onSelectedIndexChange = { onActionClick(action) },
+                    )
                 }
             }
         }
