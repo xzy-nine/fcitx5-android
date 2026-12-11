@@ -10,8 +10,13 @@ import kotlin.math.abs
  * 可移动的工具栏按钮。
  *
  * [id] 是持久化标识（偏好里存的就是它），改名会让已有布局回落到默认值，故不可随意修改。
+ *
+ * 撤销与重做是两个独立按钮，与其余按钮一样参与拖动重排；它们不再是「受一个开关控制的
+ * 两个固定槽位」，是否出现完全由布局本身决定。
  */
 enum class ToolbarButton(val id: String) {
+    Undo("undo"),
+    Redo("redo"),
     TextEditing("text_editing"),
     Clipboard("clipboard"),
     Tune("tune"),
@@ -40,8 +45,10 @@ data class ToolbarLayoutState(
  */
 object ToolbarLayout {
 
-    /** 默认停靠顺序（工具栏可停靠行从左到右）。 */
+    /** 默认停靠顺序（工具栏可停靠行从左到右）。撤销与重做在最前，与原先的固定槽位位置一致。 */
     val DEFAULT_DOCKED: List<ToolbarButton> = listOf(
+        ToolbarButton.Undo,
+        ToolbarButton.Redo,
         ToolbarButton.TextEditing,
         ToolbarButton.Clipboard,
         ToolbarButton.Tune,
@@ -55,6 +62,9 @@ object ToolbarLayout {
     val ALL: List<ToolbarButton> = ToolbarButton.entries.toList()
 
     val DEFAULT: ToolbarLayoutState = ToolbarLayoutState(DEFAULT_DOCKED, DEFAULT_POOL)
+
+    /** 按钮补缺顺序：默认停靠段在前，默认池次之，其余枚举项（含后续新增）排最后。 */
+    private val REFILL_ORDER: List<ToolbarButton> = (DEFAULT_DOCKED + DEFAULT_POOL + ALL).distinct()
 
     /** 一个矩形槽位的原始坐标（避免依赖 Compose 的 Rect，使其可在单测里构造）。 */
     data class SlotRect(
@@ -73,9 +83,6 @@ object ToolbarLayout {
     fun decode(raw: String): List<ToolbarButton> =
         raw.split(',')
             .mapNotNull { id -> ALL.firstOrNull { it.id == id } }
-
-    /** 按钮补缺顺序：默认停靠段在前，默认池次之，其余枚举项（含后续新增）排最后。 */
-    private val REFILL_ORDER: List<ToolbarButton> = (DEFAULT_DOCKED + DEFAULT_POOL + ALL).distinct()
 
     /**
      * 由持久化字符串还原出合法布局。
@@ -97,6 +104,37 @@ object ToolbarLayout {
     /** 解码结果与原文不一致（有非法/重复/缺失项）时为 true，调用方据此把自愈结果回写偏好。 */
     fun needsRewrite(state: ToolbarLayoutState, dockedRaw: String, poolRaw: String): Boolean =
         encode(state.docked) != dockedRaw || encode(state.pool) != poolRaw
+
+    /**
+     * 旧版撤销/重做开关迁移到布局。
+     *
+     * 旧实现里撤销与重做是两个由 `toolbarShowUndoRedo` 控制的固定槽位，不在枚举里；
+     * 现在它们是普通按钮。迁移规则：
+     * - 存值里**没有**这两个 id（老版本布局）：开关为真则插到停靠行最前（与旧位置一致），
+     *   为假则放进池子（用户仍可在编辑时拖出来）；
+     * - 存值里**已有**这两个 id（已按新格式存过）：一律以存值为准，开关不再参与。
+     *
+     * 因此 [hadUndoRedoIds] 为真时本函数是恒等映射，重复调用安全。
+     */
+    fun migrateUndoRedo(
+        state: ToolbarLayoutState,
+        hadUndoRedoIds: Boolean,
+        showUndoRedo: Boolean,
+    ): ToolbarLayoutState {
+        if (hadUndoRedoIds) return state
+        val pair = listOf(ToolbarButton.Undo, ToolbarButton.Redo)
+        return if (showUndoRedo) {
+            ToolbarLayoutState(
+                docked = pair + state.docked.filterNot { it in pair },
+                pool = state.pool.filterNot { it in pair },
+            )
+        } else {
+            ToolbarLayoutState(
+                docked = state.docked.filterNot { it in pair },
+                pool = (state.pool.filterNot { it in pair } + pair),
+            )
+        }
+    }
 
     /**
      * 把 [button] 移到 [docked] 的目标位置（并把它从池子里移除）。

@@ -92,24 +92,27 @@ fun MorePageGrid(
     cells: List<MorePageCell>,
     splitKeyboardEnabled: Boolean,
     editing: Boolean,
-    showUndoRedo: Boolean,
-    // 布局拖动：仅编辑模式下由调用方注入（非编辑态传 null，不接管任何手势）
-    drag: ToolbarDragState?,
+    /**
+     * 布局拖动状态。
+     *
+     * 两个模式都要传：非编辑态长按是**进入编辑**的入口，编辑态才是拖动本身。
+     * 手势是否真的拖动由 [toolbarDragSource] 的 enabled 决定。
+     */
+    drag: ToolbarDragState,
     onDropCell: (String, ToolbarDrop?) -> Unit,
     onMoveableClick: (ToolbarButton) -> Unit,
     onFcitxClick: (Action) -> Unit,
     onFcitxMenuAction: (Action) -> Unit,
-    onToggleUndoRedo: () -> Unit,
     onReloadConfig: () -> Unit,
     onSettings: () -> Unit,
     onEditorInfo: () -> Unit,
-    onResetLayout: () -> Unit,
+    onBeginEdit: () -> Unit,
 ) {
     val gridState = rememberLazyGridState()
     val density = LocalDensity.current
 
     // 落点判定要的是渲染顺序，不是偏好存值
-    if (drag != null) toolbarGridOrder(drag, cells.map { it.id })
+    toolbarGridOrder(drag, cells.map { it.id })
 
     if (drag != null && editing) {
         toolbarEdgeAutoScroll(
@@ -135,10 +138,7 @@ fun MorePageGrid(
             modifier = Modifier
                 .fillMaxSize()
                 // 视口登记在网格容器上：命中判定要的是「网格当前可见的范围」
-                .then(
-                    if (drag != null) Modifier.toolbarDropViewport(drag, inPool = true)
-                    else Modifier
-                )
+                .toolbarDropViewport(drag, inPool = true)
         ) {
             // key 让重排时的位移与新增项的出现都成为可动画的变化；
             // 没有 key 时 LazyGrid 按位置复用，顺序一变就是直接换内容，看不出移动过程
@@ -149,10 +149,10 @@ fun MorePageGrid(
                     cell = cell,
                     splitKeyboardEnabled = splitKeyboardEnabled,
                     editing = editing,
-                    showUndoRedo = showUndoRedo,
                     isDragging = isDragging,
-                    // 固定项：编辑时以虚线圈说明它与可移动按钮不是一类
-                    ringed = editing && cell !is MorePageCell.Movable,
+                    // 跨栏项（能落到工具栏的按钮）编辑时以虚线圈标出：圈外的只能在本页重排。
+                    // 固定功能项没有对应的工具栏按钮，因此不带圈。
+                    ringed = editing && cell is MorePageCell.Movable,
                     modifier = Modifier
                         .fillMaxWidth()
                         // 重排与新增都走位移：animateItem 的 placementSpec 把格子在旧位置与
@@ -166,21 +166,15 @@ fun MorePageGrid(
                         .onGloballyPositioned {
                             cellBounds[cell.id] = it.boundsInRoot()
                         }
-                        .then(
-                            if (drag != null) Modifier.toolbarGridSlot(drag, cell.id)
-                            else Modifier
-                        )
-                        .then(
-                            if (drag != null) {
-                                Modifier.toolbarDragSource(
-                                    drag = drag,
-                                    id = cell.id,
-                                    // 只有可移动按钮能落到工具栏；固定功能项为 null
-                                    button = (cell as? MorePageCell.Movable)?.button,
-                                    enabled = editing,
-                                ) { target -> onDropCell(cell.id, target) }
-                            } else Modifier
-                        ),
+                        .toolbarGridSlot(drag, cell.id)
+                        .toolbarDragSource(
+                            drag = drag,
+                            id = cell.id,
+                            // 只有可移动按钮能落到工具栏；固定功能项为 null
+                            button = (cell as? MorePageCell.Movable)?.button,
+                            enabled = editing,
+                            onRequestEdit = onBeginEdit,
+                        ) { target -> onDropCell(cell.id, target) },
                     onClick = {
                         when (cell) {
                             is MorePageCell.Movable -> onMoveableClick(cell.button)
@@ -194,8 +188,6 @@ fun MorePageGrid(
                                     onFcitxClick(cell.action)
                                 }
                             }
-                            MorePageCell.UndoRedoToggle -> onToggleUndoRedo()
-                            MorePageCell.ResetLayout -> onResetLayout()
                             MorePageCell.ReloadConfig -> onReloadConfig()
                             MorePageCell.Settings -> onSettings()
                             MorePageCell.EditorInfo -> onEditorInfo()
@@ -228,31 +220,28 @@ private class StatusMenuState(val menu: Array<Action>, val anchor: Rect)
  *
  * 两类格子共用同一套外观（圆形底 + 图标 + 文案），差异只有取色与可点性：
  * - 可移动按钮：可用取 secondaryContainer，不可用置灰；
- * - 固定功能项：激活态（引擎项打开、撤销开关打开）取 primary，编辑期间不可点的置灰。
+ * - 固定功能项：激活态（引擎项打开）取 primary，编辑期间不可点的置灰。
  *
- * 编辑模式下所有格子都可被拖动；可移动按钮在编辑期间不可点（避免误触），
- * 固定项里只有撤销开关与重置可点 —— 它们是「编辑这次布局」的操作。
+ * 编辑模式下所有格子都可被拖动，但都不可点：此时网格只用于调整顺序，
+ * 点到设置页/重载等会造成编辑会话被顶掉。「重置布局」不在这里，它占用顶栏「更多」位。
  */
 @Composable
 private fun MorePageCellItem(
     cell: MorePageCell,
     splitKeyboardEnabled: Boolean,
     editing: Boolean,
-    showUndoRedo: Boolean,
     isDragging: Boolean,
-    /** 是否为固定功能项画虚线圈（仅编辑模式）。 */
+    /** 是否为可跨栏的按钮画虚线圈（仅编辑模式）。 */
     ringed: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val clickable = when (cell) {
         is MorePageCell.Movable -> cell.usable && !editing
-        MorePageCell.UndoRedoToggle, MorePageCell.ResetLayout -> true
         else -> !editing
     }
     val active = when (cell) {
         is MorePageCell.Fcitx -> cell.active
-        MorePageCell.UndoRedoToggle -> showUndoRedo
         else -> false
     }
     val dimmed = !clickable
@@ -338,8 +327,6 @@ private fun MorePageCellItem(
 
 /** 固定项的图标；fcitx 项走 [MorePageCell.Fcitx.icon]，可移动按钮由 [ToolbarButtonIcon] 画。 */
 private fun fixedCellIcon(cell: MorePageCell): Int = when (cell) {
-    MorePageCell.UndoRedoToggle -> R.drawable.ic_baseline_undo_24
-    MorePageCell.ResetLayout -> R.drawable.ic_baseline_settings_backup_restore_24
     MorePageCell.ReloadConfig -> R.drawable.ic_baseline_sync_24
     MorePageCell.Settings -> R.drawable.ic_baseline_settings_24
     MorePageCell.EditorInfo -> R.drawable.ic_baseline_info_24
@@ -351,8 +338,6 @@ private fun fixedCellIcon(cell: MorePageCell): Int = when (cell) {
 private fun cellLabel(cell: MorePageCell): String = when (cell) {
     is MorePageCell.Movable -> stringResource(ToolbarButtonSpec.labelOf(cell.button))
     is MorePageCell.Fcitx -> cell.label
-    MorePageCell.UndoRedoToggle -> stringResource(R.string.more_page_undo_redo_toggle)
-    MorePageCell.ResetLayout -> stringResource(R.string.more_page_reset_layout)
     MorePageCell.ReloadConfig -> stringResource(R.string.reload_config)
     MorePageCell.Settings -> stringResource(R.string.more_page_settings)
     MorePageCell.EditorInfo -> stringResource(R.string.more_page_editor_info)

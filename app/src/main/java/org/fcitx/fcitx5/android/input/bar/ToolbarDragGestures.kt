@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -88,12 +89,22 @@ fun Modifier.toolbarDragSource(
     id: String,
     button: ToolbarButton?,
     enabled: Boolean,
+    /**
+     * 长按但**尚未**进入编辑模式时调用：由宿主切进编辑态。
+     *
+     * 进入编辑不再有顶栏按钮，长按本身就是入口。回调返回后编辑态才为真，
+     * 因此这一次长按只负责「进入」，不紧接着拖动 —— 用户松手后重新长按即可拖。
+     */
+    onRequestEdit: (() -> Unit)? = null,
     onDrop: (ToolbarDrop?) -> Unit,
 ): Modifier {
-    if (!enabled) return this
+    if (!enabled && onRequestEdit == null) return this
     val haptics = LocalHapticFeedback.current
     // 元素自身的窗口原点：指针的局部坐标加上它才等于窗口坐标，与槽位矩形同口径
     var origin by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // 现取当前是否可拖：进入编辑后同一个修饰符实例要继续可用，不能靠 pointerInput 的 key
+    val draggable by rememberUpdatedState(enabled)
+    val requestEdit by rememberUpdatedState(onRequestEdit)
 
     return this
         .onGloballyPositioned { origin = it }
@@ -101,10 +112,16 @@ fun Modifier.toolbarDragSource(
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (!draggable) {
+                        // 非编辑态：长按只负责进入编辑，本次手势不拖动
+                        requestEdit?.invoke()
+                        return@detectDragGesturesAfterLongPress
+                    }
                     drag.begin(id, button)
                     drag.moveTo(toWindow(origin, offset))
                 },
                 onDrag = { change, _ ->
+                    if (!draggable) return@detectDragGesturesAfterLongPress
                     change.consume()
                     drag.moveTo(toWindow(origin, change.position))
                 },

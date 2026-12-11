@@ -138,8 +138,6 @@ private fun DragGhost(id: String) {
 @Composable
 private fun GhostFixedIcon(cell: MorePageCell?, tint: Color) {
     val iconRes = when (cell) {
-        MorePageCell.UndoRedoToggle -> R.drawable.ic_baseline_undo_24
-        MorePageCell.ResetLayout -> R.drawable.ic_baseline_settings_backup_restore_24
         MorePageCell.ReloadConfig -> R.drawable.ic_baseline_sync_24
         MorePageCell.Settings -> R.drawable.ic_baseline_settings_24
         MorePageCell.EditorInfo -> R.drawable.ic_baseline_info_24
@@ -161,8 +159,6 @@ private fun ghostLabel(button: ToolbarButton?, cell: MorePageCell?): String = wh
     button != null -> stringResource(ToolbarButtonSpec.labelOf(button))
     cell != null -> stringResource(
         when (cell) {
-            MorePageCell.UndoRedoToggle -> R.string.more_page_undo_redo_toggle
-            MorePageCell.ResetLayout -> R.string.more_page_reset_layout
             MorePageCell.ReloadConfig -> R.string.reload_config
             MorePageCell.Settings -> R.string.more_page_settings
             else -> R.string.more_page_editor_info

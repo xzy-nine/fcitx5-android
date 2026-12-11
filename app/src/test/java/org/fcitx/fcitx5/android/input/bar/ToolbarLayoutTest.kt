@@ -30,9 +30,13 @@ class ToolbarLayoutTest {
     // ---------------------------------------------------------------- 默认值
 
     @Test
-    fun `default docked order matches the expected toolbar order`() {
+    fun `default docked order starts with undo and redo`() {
         assertEquals(
-            listOf(TextEditing, Clipboard, Tune, Voice, Handwriting),
+            listOf(
+                ToolbarButton.Undo,
+                ToolbarButton.Redo,
+                TextEditing, Clipboard, Tune, Voice, Handwriting,
+            ),
             ToolbarLayout.DEFAULT_DOCKED
         )
     }
@@ -78,9 +82,13 @@ class ToolbarLayoutTest {
         val pool = ToolbarLayout.encode(listOf(TextEditing, Voice, Handwriting, SplitKeyboard))
         val state = ToolbarLayout.sanitize(docked, pool)
         assertEquals(listOf(Tune, Clipboard), state.docked)
-        // 存值里没有的枚举项（表情、符号）按全集补在池子末尾
+        // 存值项按原顺序在前，缺失项（撤销、重做、表情、符号）按补缺顺序接在后面
         assertEquals(
-            listOf(TextEditing, Voice, Handwriting, SplitKeyboard, ToolbarButton.Emoji, ToolbarButton.Symbol),
+            listOf(
+                TextEditing, Voice, Handwriting, SplitKeyboard,
+                ToolbarButton.Undo, ToolbarButton.Redo,
+                ToolbarButton.Emoji, ToolbarButton.Symbol,
+            ),
             state.pool
         )
         assertTrue(ToolbarLayout.needsRewrite(state, docked, pool))
@@ -98,7 +106,12 @@ class ToolbarLayoutTest {
         assertEquals(listOf(Tune, Clipboard), state.docked)
         // 冲突项留在 docked，pool 里被剔除；缺失项再按默认顺序补齐
         assertEquals(
-            listOf(Voice, TextEditing, Handwriting, SplitKeyboard, ToolbarButton.Emoji, ToolbarButton.Symbol),
+            listOf(
+                Voice,
+                ToolbarButton.Undo, ToolbarButton.Redo,
+                TextEditing, Handwriting, SplitKeyboard,
+                ToolbarButton.Emoji, ToolbarButton.Symbol,
+            ),
             state.pool
         )
         assertTrue(Clipboard !in state.pool)
@@ -110,7 +123,12 @@ class ToolbarLayoutTest {
         // 缺失项按默认顺序补齐，且不与已停靠项重复
         assertEquals(listOf(Tune), state.docked)
         assertEquals(
-            listOf(Voice, TextEditing, Clipboard, Handwriting, SplitKeyboard, ToolbarButton.Emoji, ToolbarButton.Symbol),
+            listOf(
+                Voice,
+                ToolbarButton.Undo, ToolbarButton.Redo,
+                TextEditing, Clipboard, Handwriting, SplitKeyboard,
+                ToolbarButton.Emoji, ToolbarButton.Symbol,
+            ),
             state.pool
         )
     }

@@ -186,10 +186,6 @@ class ComposeKawaiiBarComponent :
     val toolbarLayout: kotlinx.coroutines.flow.StateFlow<ToolbarLayoutState>
         get() = toolbarEdit.draftOrCommitted
 
-    /** custom: 撤销/重做两个固定槽位是否显示。 */
-    val showUndoRedo: kotlinx.coroutines.flow.StateFlow<Boolean>
-        get() = toolbarEdit.showUndoRedo
-
     /** custom: 更多页是否打开中（顶栏据此换成「返回 + 可停靠行 + 编辑」）。 */
     private val _morePageVisible = kotlinx.coroutines.flow.MutableStateFlow(false)
     val morePageVisible: kotlinx.coroutines.flow.StateFlow<Boolean>
@@ -222,6 +218,14 @@ class ComposeKawaiiBarComponent :
     /** custom: 布局是否正在编辑中（顶栏据此把右侧按钮换成「完成」）。 */
     val editing: kotlinx.coroutines.flow.StateFlow<Boolean>
         get() = toolbarEdit.editing
+
+    /**
+     * 重置布局的确认请求。
+     *
+     * 入口在顶栏（编辑时占用「更多」位），确认层在更多页窗口 —— 两者同处 IME 窗口，
+     * 用这一条状态衔接，避免顶栏自己弹层而绕过窗口根部的 miuix Scaffold。
+     */
+    val resetLayoutRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     private var cachedHeightKey: Pair<Int, Int>? = null
     private var cachedHeightValue = 0
@@ -433,8 +437,15 @@ class ComposeKawaiiBarComponent :
             // 可用性在每次取用时读偏好：偏好变化不重建 callbacks，读死值会让置灰状态停留在旧值
             buttonUsable = ::isButtonUsable,
             onButtonClick = ::onToolbarButtonClick,
+            // 顶栏只有退出（对勾）；进入由长按触发，两种模式走同一入口
             onEditToggle = {
                 if (toolbarEdit.editing.value) toolbarEdit.commit() else toolbarEdit.beginEdit()
+            },
+            onBeginEdit = { toolbarEdit.beginEdit() },
+            onResetLayout = {
+                // 重置会丢弃用户手上的布局，必须先确认；确认层由更多页窗口承载，
+                // 这里只把请求转成它的状态（顶栏与更多页同处一个窗口，共享同一份状态）
+                resetLayoutRequest.value = true
             },
             onBackToKeyboard = {
                 // custom: 语音/手写面板是覆盖层，不能只切窗口 —— 不然面板会盖在新键盘上
@@ -471,6 +482,9 @@ class ComposeKawaiiBarComponent :
     /** 可移动按钮的行为（工具栏行与更多页按钮池共用）。 */
     fun onToolbarButtonClick(button: ToolbarButton) {
         when (button) {
+            // 撤销/重做由顶栏按钮自己的 onClick 分支处理（见 ComposeToolbar），
+            // 这里不会收到它们；保留分支只为让 when 穷尽
+            ToolbarButton.Undo, ToolbarButton.Redo -> Unit
             // 表情与符号：直接指定 picker key 进入，不写 lastPickerType 偏好，
             // 与键盘按键经 PickerSwitchAction 的「记住上次选择」语义分开
             ToolbarButton.Emoji -> windowManager.attachWindow(
@@ -721,7 +735,6 @@ class ComposeKawaiiBarComponent :
         val candidateVisible = effectiveBarState == KawaiiBarStateMachine.State.Candidate
 
         val layout by toolbarLayout.collectAsState()
-        val showUndoRedo by showUndoRedo.collectAsState()
         val morePage by morePageVisible.collectAsState()
         val voicePage by voicePageVisible.collectAsState()
         val isEditing by editing.collectAsState()
@@ -730,12 +743,11 @@ class ComposeKawaiiBarComponent :
 
         // callbacks 依赖上面的状态（更多页/语音页/编辑中会改变顶栏行为），故以它们为 key 重建；
         // 这些状态变化极低频（进出覆盖层页面、切换编辑模式），重建开销可忽略。
-        val callbacks = remember(morePage, voicePage, isEditing, showUndoRedo) {
+        val callbacks = remember(morePage, voicePage, isEditing) {
             createCallbacks().copy(
                 morePageVisible = morePage,
                 voicePageVisible = voicePage,
                 editing = isEditing,
-                showUndoRedo = showUndoRedo,
             )
         }
         val visuals = getVisuals()
@@ -826,8 +838,8 @@ class ComposeKawaiiBarComponent :
             },
             dockedButtons = layout.docked,
             poolButtons = layout.pool,
-            // 非编辑态不注入拖动状态：避免普通点击/长按误触改动布局
-            drag = if (isEditing) toolbarEdit.drag else null,
+            // 拖动状态恒注入：非编辑态的长按是进入编辑的入口，编辑态才是拖动本身
+            drag = toolbarEdit.drag,
             onDropButton = { button, target -> toolbarEdit.applyDrop(button.id, target) },
             candidateVisible = candidateVisible,
             candidateContent = candidateContent,

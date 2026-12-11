@@ -48,10 +48,12 @@ data class ToolbarCallbacks(
     val buttonUsable: (ToolbarButton) -> Boolean = { true },
     /** custom: 工具栏可停靠行里的按钮被点击。 */
     val onButtonClick: (ToolbarButton) -> Unit = {},
-    /** custom: 是否显示撤销/重做两个固定槽位。 */
-    val showUndoRedo: Boolean = true,
-    /** custom: 进入/退出布局编辑模式。 */
+    /** custom: 退出布局编辑模式（进入由长按触发，不经顶栏按钮）。 */
     val onEditToggle: () -> Unit = {},
+    /** custom: 长按某个按钮或格子时进入布局编辑模式。 */
+    val onBeginEdit: () -> Unit = {},
+    /** custom: 重置布局（编辑模式下顶栏「更多」按钮的位置）。 */
+    val onResetLayout: () -> Unit = {},
     /** custom: 更多页左侧的返回（回主键盘）。 */
     val onBackToKeyboard: () -> Unit = {},
 )

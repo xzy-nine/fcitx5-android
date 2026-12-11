@@ -448,6 +448,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         // 键必须以逗号分隔的 ToolbarButton.id 形式存放，解码/自愈见 ToolbarLayout.sanitize。
         val toolbarDockedButtons: ManagedPreference.PString
         val toolbarPoolButtons: ManagedPreference.PString
+        /** 旧版撤销/重做显隐开关；现仅作为一次性迁移的输入，见 ToolbarLayout.migrateUndoRedo。 */
         val toolbarShowUndoRedo: ManagedPreference.PBool
 
         // custom: 更多页网格的合并顺序（按钮池与固定功能项共用一条列表，两者都可拖动重排）。

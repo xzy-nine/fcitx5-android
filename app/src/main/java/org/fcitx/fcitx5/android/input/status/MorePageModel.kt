@@ -37,16 +37,6 @@ sealed interface MorePageCell {
         override val id: String get() = FCITX_PREFIX + action.id
     }
 
-    /** 撤销/重做两个固定槽位的显隐开关（图标格子，点击切换）。 */
-    data object UndoRedoToggle : MorePageCell {
-        override val id: String = "undo_redo"
-    }
-
-    /** 恢复默认按钮布局；仅编辑模式下出现。 */
-    data object ResetLayout : MorePageCell {
-        override val id: String = "reset_layout"
-    }
-
     /** 重载 fcitx 配置。 */
     data object ReloadConfig : MorePageCell {
         override val id: String = "reload_config"
@@ -68,15 +58,12 @@ sealed interface MorePageCell {
 
         /** 固定功能项，顺序即默认出现顺序；不含引擎状态项。 */
         val FIXED: List<MorePageCell> = listOf(
-            UndoRedoToggle,
             ReloadConfig,
             Settings,
             EditorInfo,
         )
 
-        /** 全部固定功能项（含仅编辑模式可见的 [ResetLayout]），供按 id 反查。 */
-        val FIXED_BY_ID: Map<String, MorePageCell> =
-            (FIXED + ResetLayout).associateBy { it.id }
+        val FIXED_BY_ID: Map<String, MorePageCell> = FIXED.associateBy { it.id }
 
         /** 按 id 反查固定功能项；按钮与引擎项返回 null。 */
         fun fixedById(id: String): MorePageCell? = FIXED_BY_ID[id]
@@ -95,7 +82,9 @@ object MorePageModel {
 
     /**
      * 尚未排布的格子全集，顺序即默认顺序：
-     * 固定项（撤销开关 → 重置[仅编辑] → 重载配置 → 设置 → 编辑器信息[条件]）→ 引擎项 → 按钮池。
+     * 固定项（重载配置 → 设置 → 编辑器信息[条件]）→ 引擎项 → 按钮池。
+     *
+     * 重置布局不是格子：它占用顶栏「更多」按钮的位置（仅编辑时出现），见 ComposeToolbar。
      */
     fun allCells(
         pool: List<ToolbarButton>,
@@ -105,8 +94,6 @@ object MorePageModel {
         actions: List<Action>,
         iconOf: (Action) -> Int,
     ): List<MorePageCell> = buildList {
-        add(MorePageCell.UndoRedoToggle)
-        if (editing) add(MorePageCell.ResetLayout)
         add(MorePageCell.ReloadConfig)
         add(MorePageCell.Settings)
         if (showEditorInfo) add(MorePageCell.EditorInfo)

@@ -23,7 +23,7 @@ import org.mechdancer.dependency.manager.managedHandler
  *
  * 两处布局各自独立：
  * - [draftOrCommitted] 决定哪些按钮停在工具栏、哪些落在更多页的按钮池；
- * - [morePageOrder] 决定更多页网格里每个格子的先后，池子里的按钮与固定功能项共用这条顺序。
+ * - [orderDraftOrCommitted] 决定更多页网格里每个格子的先后。
  *
  * 落盘语义：拖动期间只改草稿；[commit] 才写偏好。[cancel] 丢弃草稿 —— 任何离开更多页的路径
  * （返回、被其他窗口顶掉、视图树销毁）都走 [cancel]，因此「没点完成就离开」不会留下半成品布局。
@@ -35,16 +35,39 @@ class ToolbarEditComponent :
 
     private val prefs = AppPrefs.getInstance().keyboard
 
-    private fun readPrefs(): ToolbarLayoutState = ToolbarLayout.sanitize(
-        prefs.toolbarDockedButtons.getValue(),
-        prefs.toolbarPoolButtons.getValue(),
-    )
+    /**
+     * 读取布局并执行一次性迁移。
+     *
+     * 旧版把撤销/重做实现为受 `toolbarShowUndoRedo` 控制的两个固定槽位；现在它们是普通按钮。
+     * 迁移只在存值里**没有**这两个 id 时发生（老格式），已按新格式存过的布局不受影响，
+     * 因此迁移是幂等的：迁移结果写回后，下次读取走「存值已有」分支，直接原样返回。
+     */
+    private fun readPrefs(): ToolbarLayoutState {
+        val dockedRaw = prefs.toolbarDockedButtons.getValue()
+        val poolRaw = prefs.toolbarPoolButtons.getValue()
+        val sanitized = ToolbarLayout.sanitize(dockedRaw, poolRaw)
+        val hadUndoRedoIds = ToolbarLayout.decode(dockedRaw).any {
+            it == ToolbarButton.Undo || it == ToolbarButton.Redo
+        } || ToolbarLayout.decode(poolRaw).any {
+            it == ToolbarButton.Undo || it == ToolbarButton.Redo
+        }
+        val migrated = ToolbarLayout.migrateUndoRedo(
+            state = sanitized,
+            hadUndoRedoIds = hadUndoRedoIds,
+            showUndoRedo = prefs.toolbarShowUndoRedo.getValue(),
+        )
+        // 迁移结果与自愈结果都立即回写：避免每次启动重复迁移，也让存值尽快对齐新格式
+        if (migrated != sanitized || ToolbarLayout.needsRewrite(sanitized, dockedRaw, poolRaw)) {
+            writeLayoutPrefs(migrated)
+        }
+        return migrated
+    }
 
     /**
      * 已保存（生效中）的布局。
      *
-     * 刻意保存在内存里而不是每次读偏好：偏好变更会经 [ToolbarEditComponent] 的观察者
-     * 同步进来，而拖动的每一帧都要读它做落点判定，走 SharedPreferences 太贵。
+     * 刻意保存在内存里而不是每次读偏好：偏好变更会经本组件的观察者同步进来，
+     * 而拖动的每一帧都要读它做落点判定，走 SharedPreferences 太贵。
      */
     private val _committed = MutableStateFlow(readPrefs())
     val committed: StateFlow<ToolbarLayoutState> = _committed.asStateFlow()
@@ -63,9 +86,6 @@ class ToolbarEditComponent :
 
     private val _editing = MutableStateFlow(false)
     val editing: StateFlow<Boolean> = _editing.asStateFlow()
-
-    private val _showUndoRedo = MutableStateFlow(prefs.toolbarShowUndoRedo.getValue())
-    val showUndoRedo: StateFlow<Boolean> = _showUndoRedo.asStateFlow()
 
     /**
      * 更多页网格的已保存顺序。
@@ -103,22 +123,17 @@ class ToolbarEditComponent :
     private val orderPrefListener = ManagedPreference.OnChangeListener<String> { _, _ ->
         refreshOrderFromPrefs()
     }
-    private val undoRedoPrefListener = ManagedPreference.OnChangeListener<Boolean> { _, value ->
-        _showUndoRedo.value = value
-    }
 
     fun registerPreferenceListeners() {
         prefs.toolbarDockedButtons.registerOnChangeListener(layoutPrefListener)
         prefs.toolbarPoolButtons.registerOnChangeListener(layoutPrefListener)
         prefs.morePageOrder.registerOnChangeListener(orderPrefListener)
-        prefs.toolbarShowUndoRedo.registerOnChangeListener(undoRedoPrefListener)
     }
 
     fun unregisterPreferenceListeners() {
         prefs.toolbarDockedButtons.unregisterOnChangeListener(layoutPrefListener)
         prefs.toolbarPoolButtons.unregisterOnChangeListener(layoutPrefListener)
         prefs.morePageOrder.unregisterOnChangeListener(orderPrefListener)
-        prefs.toolbarShowUndoRedo.unregisterOnChangeListener(undoRedoPrefListener)
     }
 
     /**
@@ -128,9 +143,6 @@ class ToolbarEditComponent :
      * - [ToolbarDrop.Docked]：按钮进工具栏行或行内重排，只改布局草稿；
      * - [ToolbarDrop.Grid]：格子（按钮或固定功能项）在网格内重排，只改顺序草稿；
      * - null：落在无效区域，草稿不变（回弹）。
-     *
-     * 从网格拖到工具栏时只改布局草稿：按钮进停靠行后自然不再出现在池子里，
-     * 顺序草稿里残留的 id 由 [MorePageModel.arrange] 忽略，无需同步清理。
      */
     fun applyDrop(id: String, drop: ToolbarDrop?) {
         if (!_editing.value) return
@@ -164,13 +176,12 @@ class ToolbarEditComponent :
      */
     fun applyMorePageMove(id: String, toIndex: Int, rendered: List<String>) {
         if (!_editing.value) return
-        // 草稿为空（首次使用）或未覆盖该 id 时，以渲染顺序为基准，否则移动会静默失效
         val base = _orderDraft.value.takeIf { it.isNotEmpty() && id in it } ?: rendered
         val next = MorePageOrder.move(base, id, toIndex)
         if (next != base) _orderDraft.value = next
     }
 
-    /** 重读布局与撤销开关偏好。 */
+    /** 重读布局偏好。 */
     private fun refreshFromPrefs() {
         val state = readPrefs()
         _committed.value = state
@@ -182,7 +193,7 @@ class ToolbarEditComponent :
         }
     }
 
-    /** 重读更多页顺序偏好（按钮池变化会连带改变可用格子集合）。 */
+    /** 重读更多页顺序偏好。 */
     private fun refreshOrderFromPrefs() {
         val order = readMorePageOrder()
         _committedOrder.value = order
@@ -206,7 +217,8 @@ class ToolbarEditComponent :
         _committedOrder.value = order
         _editing.value = false
         drag.cancel()
-        writePrefs(state, order)
+        writeLayoutPrefs(state)
+        prefs.morePageOrder.setValue(MorePageOrder.encode(MorePageOrder.persistable(order)))
     }
 
     /** 丢弃草稿。未处于编辑态时是空操作。 */
@@ -226,16 +238,8 @@ class ToolbarEditComponent :
         _orderDraft.value = emptyList()
     }
 
-    /** 撤销/重做固定槽位的显隐，立即落盘（不属于布局草稿）。 */
-    fun toggleUndoRedo() {
-        val next = !_showUndoRedo.value
-        _showUndoRedo.value = next
-        prefs.toolbarShowUndoRedo.setValue(next)
-    }
-
-    private fun writePrefs(state: ToolbarLayoutState, order: List<String>) {
+    private fun writeLayoutPrefs(state: ToolbarLayoutState) {
         prefs.toolbarDockedButtons.setValue(ToolbarLayout.encode(state.docked))
         prefs.toolbarPoolButtons.setValue(ToolbarLayout.encode(state.pool))
-        prefs.morePageOrder.setValue(MorePageOrder.encode(MorePageOrder.persistable(order)))
     }
 }

@@ -84,10 +84,9 @@ class MorePageModelTest {
     // ---------------------------------------------------------------- 固定项顺序
 
     @Test
-    fun `fixed order is undo toggle then reload then settings`() {
+    fun `fixed order is reload then settings`() {
         assertEquals(
             listOf(
-                MorePageCell.UndoRedoToggle,
                 MorePageCell.ReloadConfig,
                 MorePageCell.Settings,
             ),
@@ -96,17 +95,9 @@ class MorePageModelTest {
     }
 
     @Test
-    fun `reset layout only appears while editing`() {
-        assertTrue(MorePageCell.ResetLayout !in fixed(editing = false))
-        assertEquals(
-            listOf(
-                MorePageCell.UndoRedoToggle,
-                MorePageCell.ResetLayout,
-                MorePageCell.ReloadConfig,
-                MorePageCell.Settings,
-            ),
-            fixed(editing = true),
-        )
+    fun `editing does not add any extra cell`() {
+        // 重置布局占用顶栏「更多」位，不是网格格子，因此编辑前后格子集合相同
+        assertEquals(fixed(editing = false), fixed(editing = true))
     }
 
     @Test
@@ -114,7 +105,6 @@ class MorePageModelTest {
         assertTrue(MorePageCell.EditorInfo !in fixed(showEditorInfo = false))
         assertEquals(
             listOf(
-                MorePageCell.UndoRedoToggle,
                 MorePageCell.ReloadConfig,
                 MorePageCell.Settings,
                 MorePageCell.EditorInfo,
@@ -128,15 +118,14 @@ class MorePageModelTest {
         val cells = all(actions = listOf(action("a"), action("b")))
         assertEquals(
             listOf(
-                MorePageCell.UndoRedoToggle,
                 MorePageCell.ReloadConfig,
                 MorePageCell.Settings,
             ),
-            cells.take(3),
+            cells.take(2),
         )
-        assertEquals(5, cells.size)
-        assertEquals("a", (cells[3] as MorePageCell.Fcitx).label)
-        assertEquals("b", (cells[4] as MorePageCell.Fcitx).label)
+        assertEquals(4, cells.size)
+        assertEquals("a", (cells[2] as MorePageCell.Fcitx).label)
+        assertEquals("b", (cells[3] as MorePageCell.Fcitx).label)
     }
 
     @Test
@@ -155,8 +144,6 @@ class MorePageModelTest {
     fun `editing and editor info combine in the documented order`() {
         assertEquals(
             listOf(
-                MorePageCell.UndoRedoToggle,
-                MorePageCell.ResetLayout,
                 MorePageCell.ReloadConfig,
                 MorePageCell.Settings,
                 MorePageCell.EditorInfo,
@@ -180,10 +167,9 @@ class MorePageModelTest {
         val cells = all(pool = listOf(ToolbarButton.Tune))
         val order = listOf(
             MorePageCell.Settings.id,
-            MorePageCell.UndoRedoToggle.id,
             ToolbarButton.Tune.id,
         )
-        assertEquals(order, MorePageModel.arrange(cells, order).map { it.id }.take(3))
+        assertEquals(order, MorePageModel.arrange(cells, order).map { it.id }.take(2))
     }
 
     @Test

@@ -36,6 +36,8 @@ object ToolbarButtonSpec {
      * 图标表示「切回完整键盘」，否则表示「切成分体」。
      */
     fun iconOf(button: ToolbarButton, splitKeyboardEnabled: Boolean): ToolbarIcon = when (button) {
+        ToolbarButton.Undo -> ToolbarIcon.Res(R.drawable.ic_baseline_undo_24)
+        ToolbarButton.Redo -> ToolbarIcon.Res(R.drawable.ic_baseline_redo_24)
         ToolbarButton.TextEditing -> ToolbarIcon.Res(R.drawable.ic_cursor_move)
         ToolbarButton.Clipboard -> ToolbarIcon.Res(R.drawable.ic_clipboard)
         ToolbarButton.Tune -> ToolbarIcon.Res(R.drawable.ic_baseline_tune_24)
@@ -51,6 +53,8 @@ object ToolbarButtonSpec {
 
     @StringRes
     fun labelOf(button: ToolbarButton): Int = when (button) {
+        ToolbarButton.Undo -> R.string.undo
+        ToolbarButton.Redo -> R.string.redo
         ToolbarButton.TextEditing -> R.string.text_editing
         ToolbarButton.Clipboard -> R.string.clipboard
         ToolbarButton.Tune -> R.string.keyboard_tune

@@ -134,7 +134,7 @@ fun ComposeToolbar(
     // 更多页按钮池的按钮：拖动落点判定要同时知道两区的顺序
     poolButtons: List<ToolbarButton> = emptyList(),
     // 布局编辑：拖动状态与草稿落点提交
-    drag: ToolbarDragState? = null,
+    drag: ToolbarDragState,
     onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit = { _, _ -> },
     // 候选栏可见性：由调用方按「候选内容就绪」驱动（默认按 barState，调用方覆盖以消除闪烁）
     candidateVisible: Boolean = barState == KawaiiBarStateMachine.State.Candidate,
@@ -156,8 +156,11 @@ fun ComposeToolbar(
         // 切到更多页后窗口会被面板盖住，进去也看不见。
         val showMore = callbacks.morePageVisible ||
             (barState == KawaiiBarStateMachine.State.Idle && idleSubState == IdleSubState.Toolbar)
-        // 右侧固定槽位数：更多页为「更多 + 编辑/完成」，其余为「更多? + 收起键盘」
-        val trailingSlots = if (callbacks.morePageVisible) 2 else if (showMore) 2 else 1
+        // 右侧固定槽位数：更多页非编辑态只有「更多」（置灰），编辑态为「重置 + 完成」；
+        // 其余情形为「更多? + 收起键盘」
+        val trailingSlots = if (callbacks.morePageVisible) {
+            if (callbacks.editing) 2 else 1
+        } else if (showMore) 2 else 1
         val isIdle = barState == KawaiiBarStateMachine.State.Idle
         // 右侧固定元素当前是否占位：键盘页（Idle）、更多页与语音页（Title + 覆盖层页面）。
         // 纯候选态下 Idle 段已滑出，固定元素不绘制也不接收触摸，候选栏无需为它留白。
@@ -300,7 +303,7 @@ private fun IdleContent(
     menuRotation: Float,
     dockedButtons: List<ToolbarButton>,
     trailingSlots: Int,
-    drag: ToolbarDragState?,
+    drag: ToolbarDragState,
     onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit,
     numberRowContent: @Composable () -> Unit,
     inlineSuggestionContent: @Composable () -> Unit,
@@ -388,7 +391,7 @@ private fun MorePageBar(
     splitKeyboardEnabled: Boolean,
     dockedButtons: List<ToolbarButton>,
     trailingSlots: Int,
-    drag: ToolbarDragState?,
+    drag: ToolbarDragState,
     onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit,
 ) {
     Row(
@@ -440,7 +443,9 @@ private fun MorePageBar(
  *
  * - 更多按钮：[showMore] 为 false 时不渲染（收起态与候选/剪贴板/数字行子态）；
  *   更多页上渲染但置灰不可点（已在目标页，无重复入口）。
- * - 尾随按钮：键盘页为收起键盘，更多页为「编辑 / 完成」。
+ *   进入编辑模式后该位置换成「重置布局」：编辑一次布局最常要做的事就在这里，
+ *   不再占用网格里的一格。
+ * - 尾随按钮：键盘页为收起键盘，更多页为「完成」（进入编辑由长按触发，无进入按钮）。
  */
 @Composable
 private fun FixedTrailingRow(
@@ -456,50 +461,69 @@ private fun FixedTrailingRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showMore) {
-            IconButton(
-                onClick = callbacks.onMore,
-                // 更多页上该按钮只标示位置：已在目标页，不重复提供入口
-                enabled = !callbacks.morePageVisible,
-                modifier = Modifier
-                    .size(LocalToolbarHeight.current)
-                    .inputFeedback(),
-                cornerRadius = LocalToolbarHeight.current / 2,
-                minWidth = LocalToolbarHeight.current,
-                minHeight = LocalToolbarHeight.current,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_baseline_more_horiz_24),
-                    contentDescription = stringResource(R.string.status_area),
-                    tint = if (callbacks.morePageVisible) {
-                        visuals.iconColor.copy(alpha = 0.35f)
-                    } else {
-                        visuals.iconColor
-                    },
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
-        if (callbacks.morePageVisible) {
-            // 拖动/完成两个图标沿纵向换位切换，避免图标乍变
+            // 编辑模式下这个位置换成「重置布局」，两个图标沿横向换位
             AnimatedContent(
                 targetState = callbacks.editing,
                 transitionSpec = {
-                    (slideInVertically(animationSpec = tween(200)) { it } + fadeIn(tween(200)))
+                    (slideInHorizontally(animationSpec = tween(200)) { it } + fadeIn(tween(200)))
                         .togetherWith(
-                            slideOutVertically(animationSpec = tween(200)) { -it } + fadeOut(tween(150))
+                            slideOutHorizontally(animationSpec = tween(200)) { -it } + fadeOut(tween(150))
                         )
                 },
-                label = "editToggleIcon",
+                label = "moreSlot",
             ) { editing ->
+                if (editing) {
+                    ToolbarIconButton(
+                        onClick = callbacks.onResetLayout,
+                        iconRes = R.drawable.ic_baseline_settings_backup_restore_24,
+                        iconColor = visuals.iconColor,
+                        contentDescription = stringResource(R.string.more_page_reset_layout),
+                    )
+                } else {
+                    IconButton(
+                        onClick = callbacks.onMore,
+                        // 更多页上该按钮只标示位置：已在目标页，不重复提供入口
+                        enabled = !callbacks.morePageVisible,
+                        modifier = Modifier
+                            .size(LocalToolbarHeight.current)
+                            .inputFeedback(),
+                        cornerRadius = LocalToolbarHeight.current / 2,
+                        minWidth = LocalToolbarHeight.current,
+                        minHeight = LocalToolbarHeight.current,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_baseline_more_horiz_24),
+                            contentDescription = stringResource(R.string.status_area),
+                            tint = if (callbacks.morePageVisible) {
+                                visuals.iconColor.copy(alpha = 0.35f)
+                            } else {
+                                visuals.iconColor
+                            },
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
+        }
+        if (callbacks.morePageVisible) {
+            // 只有编辑时才有这个按钮（对勾=退出编辑）；进入编辑由长按触发。
+            // 用与「重置布局」同一套横向位移，两个固定位在切换时不会同时跳。
+            AnimatedVisibility(
+                visible = callbacks.editing,
+                enter = expandHorizontally(
+                    animationSpec = tween(220),
+                    expandFrom = Alignment.End,
+                ),
+                exit = shrinkHorizontally(
+                    animationSpec = tween(180),
+                    shrinkTowards = Alignment.End,
+                ),
+            ) {
                 ToolbarIconButton(
                     onClick = callbacks.onEditToggle,
-                    iconRes = if (editing) R.drawable.ic_baseline_check_24
-                    else R.drawable.ic_baseline_drag_handle_24,
+                    iconRes = R.drawable.ic_baseline_check_24,
                     iconColor = visuals.iconColor,
-                    contentDescription = stringResource(
-                        if (editing) R.string.toolbar_edit_done
-                        else R.string.toolbar_edit_layout
-                    ),
+                    contentDescription = stringResource(R.string.toolbar_edit_done),
                 )
             }
         } else {
@@ -528,13 +552,13 @@ private fun DockedButtonsRow(
     visuals: ToolbarVisuals,
     splitKeyboardEnabled: Boolean,
     dockedButtons: List<ToolbarButton>,
-    drag: ToolbarDragState?,
+    drag: ToolbarDragState,
     onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit,
 ) {
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
 
-    if (drag != null && callbacks.editing) {
+    if (callbacks.editing) {
         toolbarEdgeAutoScroll(
             drag = drag,
             inPool = false,
@@ -550,37 +574,16 @@ private fun DockedButtonsRow(
             .fillMaxWidth()
             .height(LocalToolbarHeight.current)
             // 视口登记在滚动容器上：命中判定要的是「行当前可见的范围」
-            .then(
-                if (drag != null) Modifier.toolbarDropViewport(drag, inPool = false)
-                else Modifier
-            )
-            // 横向插入方向只由本行决定（池子窗口被强制 LTR），故由本行上报
-            .then(
-                if (drag != null) {
-                    Modifier.toolbarDockedDirection(
-                        drag,
-                        LocalLayoutDirection.current == LayoutDirection.Rtl,
-                    )
-                } else Modifier
+            .toolbarDropViewport(drag, inPool = false)
+            // 横向插入方向只由本行决定（网格窗口被强制 LTR），故由本行上报
+            .toolbarDockedDirection(
+                drag,
+                LocalLayoutDirection.current == LayoutDirection.Rtl,
             )
             .horizontalScroll(scrollState),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (callbacks.showUndoRedo) {
-            ToolbarIconButton(
-                onClick = callbacks.onUndo,
-                iconRes = R.drawable.ic_baseline_undo_24,
-                iconColor = visuals.iconColor,
-                contentDescription = stringResource(R.string.undo),
-            )
-            ToolbarIconButton(
-                onClick = callbacks.onRedo,
-                iconRes = R.drawable.ic_baseline_redo_24,
-                iconColor = visuals.iconColor,
-                contentDescription = stringResource(R.string.redo),
-            )
-        }
         dockedButtons.forEach { button ->
             val usable = callbacks.buttonUsable(button)
             val isDragging = drag?.dragging == button.id
@@ -594,21 +597,23 @@ private fun DockedButtonsRow(
                 // 被拖走的按钮在源位置暂时留白，视觉上「跟手」而不是复制一份
                 dimmed = isDragging,
                 modifier = Modifier
-                    .then(
-                        if (drag != null) Modifier.toolbarDockSlot(drag, button)
-                        else Modifier
-                    )
-                    .then(
-                        if (drag != null) {
-                            Modifier.toolbarDragSource(
-                                drag = drag,
-                                id = button.id,
-                                button = button,
-                                enabled = callbacks.editing,
-                            ) { target -> onDropButton(button, target) }
-                        } else Modifier
-                    ),
-                onClick = { callbacks.onButtonClick(button) },
+                    .toolbarDockSlot(drag, button)
+                    .toolbarDragSource(
+                        drag = drag,
+                        id = button.id,
+                        button = button,
+                        enabled = callbacks.editing,
+                        // 长按进入编辑只在更多页提供：主键盘页上既看不到按钮池、也改不了
+                        // 网格顺序，在那里进编辑只会把顶栏切走却无从调整。
+                        onRequestEdit = if (callbacks.morePageVisible) callbacks.onBeginEdit else null,
+                    ) { target -> onDropButton(button, target) },
+                onClick = {
+                    when (button) {
+                        ToolbarButton.Undo -> callbacks.onUndo()
+                        ToolbarButton.Redo -> callbacks.onRedo()
+                        else -> callbacks.onButtonClick(button)
+                    }
+                },
             )
         }
     }

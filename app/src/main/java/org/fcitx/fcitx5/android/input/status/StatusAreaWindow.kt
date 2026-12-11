@@ -71,9 +71,6 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     /** fcitx 引擎状态项：由广播更新，只驱动固定段末尾那部分。 */
     private val _actions = MutableStateFlow<List<Action>>(emptyList())
 
-    /** 打开「重置布局」确认弹层（IME 内只用 Overlay 系列，系统 Dialog 必崩）。 */
-    private val _showResetConfirm = MutableStateFlow(false)
-
     private fun activateAction(action: Action) {
         fcitx.launchOnReady {
             it.activateAction(action.id)
@@ -114,10 +111,10 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
         val layout by bar.toolbarLayout.collectAsState()
         val order by toolbarEdit.orderDraftOrCommitted.collectAsState()
         val editing by toolbarEdit.editing.collectAsState()
-        val showUndoRedo by toolbarEdit.showUndoRedo.collectAsState()
         val actions by _actions.collectAsState()
         val splitKeyboardEnabled = prefs.keyboard.splitKeyboard.preferenceState()
-        val showResetConfirm by _showResetConfirm.collectAsState()
+        // 重置入口在顶栏；确认层在这里，两者共用同一条请求状态
+        val showResetConfirm by bar.resetLayoutRequest.collectAsState()
 
         // 引擎项由广播更新，不进顺序偏好；[MorePageModel.arrange] 会把它们恒排在末尾
         val cells = MorePageModel.arrange(
@@ -136,27 +133,26 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
             cells = cells,
             splitKeyboardEnabled = splitKeyboardEnabled,
             editing = editing,
-            showUndoRedo = showUndoRedo,
-            // 非编辑态不注入拖动状态：避免普通浏览时误触改动布局
-            drag = if (editing) toolbarEdit.drag else null,
+            // 拖动状态恒注入：非编辑态的长按是进入编辑的入口
+            drag = toolbarEdit.drag,
             onDropCell = { id, target -> toolbarEdit.applyDrop(id, target) },
+            onBeginEdit = { toolbarEdit.beginEdit() },
             onMoveableClick = { bar.onToolbarButtonClick(it) },
             onFcitxClick = ::activateAction,
             onFcitxMenuAction = ::activateAction,
-            onToggleUndoRedo = { toolbarEdit.toggleUndoRedo() },
             onReloadConfig = ::onReloadConfig,
             onSettings = { AppUtil.launchMain(context) },
             onEditorInfo = { windowManager.attachWindow(EditorInfoWindow()) },
-            onResetLayout = { _showResetConfirm.value = true },
+
         )
 
         if (showResetConfirm) {
             ResetLayoutConfirmDialog(
                 onConfirm = {
                     toolbarEdit.resetDraft()
-                    _showResetConfirm.value = false
+                    bar.resetLayoutRequest.value = false
                 },
-                onDismiss = { _showResetConfirm.value = false },
+                onDismiss = { bar.resetLayoutRequest.value = false },
             )
         }
     }
