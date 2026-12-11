@@ -7,9 +7,17 @@ package org.fcitx.fcitx5.android.input.bar
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -55,6 +63,49 @@ fun ToolbarMovableButton(
             modifier = Modifier.size(24.dp),
         )
     }
+}
+
+/**
+ * 固定功能项的虚线圈。
+ *
+ * 更多页网格把可移动按钮与固定功能项混排后，两者外观相同，靠这个圈说明「它不参与
+ * 工具栏的停靠关系」。圈画在内容**之后**（drawWithContent），否则会被按钮自身的
+ * 圆形底色盖住。与格子的圆形底同形，不改变布局尺寸与命中区域。
+ * 只在编辑模式挂载：非编辑态没有重排语境。
+ */
+fun Modifier.fixedButtonRing(
+    color: Color,
+    cornerRadius: Dp = 24.dp,
+    strokeWidth: Dp = 1.5.dp,
+    dashLength: Dp = 4.dp,
+    gapLength: Dp = 3.dp,
+): Modifier = drawWithContent {
+    drawContent()
+    val strokePx = strokeWidth.toPx()
+    val radius = cornerRadius.toPx()
+    val path = Path().apply {
+        addRoundRect(
+            RoundRect(
+                rect = Rect(
+                    left = strokePx / 2f,
+                    top = strokePx / 2f,
+                    right = size.width - strokePx / 2f,
+                    bottom = size.height - strokePx / 2f,
+                ),
+                cornerRadius = CornerRadius(radius, radius),
+            )
+        )
+    }
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(
+            width = strokePx,
+            pathEffect = PathEffect.dashPathEffect(
+                intervals = floatArrayOf(dashLength.toPx(), gapLength.toPx()),
+            ),
+        ),
+    )
 }
 
 /**

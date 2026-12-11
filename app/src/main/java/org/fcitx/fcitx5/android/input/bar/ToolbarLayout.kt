@@ -18,6 +18,8 @@ enum class ToolbarButton(val id: String) {
     Voice("voice"),
     Handwriting("handwriting"),
     SplitKeyboard("split_keyboard"),
+    Emoji("emoji"),
+    Symbol("symbol"),
 }
 
 /**
@@ -72,16 +74,21 @@ object ToolbarLayout {
         raw.split(',')
             .mapNotNull { id -> ALL.firstOrNull { it.id == id } }
 
+    /** 按钮补缺顺序：默认停靠段在前，默认池次之，其余枚举项（含后续新增）排最后。 */
+    private val REFILL_ORDER: List<ToolbarButton> = (DEFAULT_DOCKED + DEFAULT_POOL + ALL).distinct()
+
     /**
      * 由持久化字符串还原出合法布局。
      *
      * 不变量：`docked` 去重且只含已知按钮；`pool` 与 `docked` 互斥；
-     * `docked + pool` 恰好是全集 —— 缺失的按钮按默认顺序补进 `pool`，
-     * 因此新增枚举项不会导致按钮「消失」。
+     * `docked + pool` 恰好是全集 —— 缺失的按钮按 [REFILL_ORDER] 补进 `pool`。
+     *
+     * 补缺必须以**全集**为准而不是只补默认项：枚举里新增的按钮不在 [DEFAULT_DOCKED] 与
+     * [DEFAULT_POOL] 里，只按默认项补会让它们既不在停靠行也不在池子里，表现为「按钮消失」。
      */
     fun sanitize(dockedRaw: String, poolRaw: String): ToolbarLayoutState {
         val docked = decode(dockedRaw).distinct()
-        val pool = (decode(poolRaw) + DEFAULT_DOCKED + DEFAULT_POOL)
+        val pool = (decode(poolRaw) + REFILL_ORDER)
             .distinct()
             .filterNot { it in docked }
         return ToolbarLayoutState(docked, pool)

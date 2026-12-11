@@ -471,6 +471,14 @@ class ComposeKawaiiBarComponent :
     /** 可移动按钮的行为（工具栏行与更多页按钮池共用）。 */
     fun onToolbarButtonClick(button: ToolbarButton) {
         when (button) {
+            // 表情与符号：直接指定 picker key 进入，不写 lastPickerType 偏好，
+            // 与键盘按键经 PickerSwitchAction 的「记住上次选择」语义分开
+            ToolbarButton.Emoji -> windowManager.attachWindow(
+                org.fcitx.fcitx5.android.input.picker.PickerWindow.Key.Emoji
+            )
+            ToolbarButton.Symbol -> windowManager.attachWindow(
+                org.fcitx.fcitx5.android.input.picker.PickerWindow.Key.Symbol
+            )
             ToolbarButton.TextEditing -> windowManager.attachWindow(
                 org.fcitx.fcitx5.android.input.editing.TextEditingWindow()
             )
@@ -820,7 +828,7 @@ class ComposeKawaiiBarComponent :
             poolButtons = layout.pool,
             // 非编辑态不注入拖动状态：避免普通点击/长按误触改动布局
             drag = if (isEditing) toolbarEdit.drag else null,
-            onDropButton = { button, target -> toolbarEdit.applyDrop(button, target) },
+            onDropButton = { button, target -> toolbarEdit.applyDrop(button.id, target) },
             candidateVisible = candidateVisible,
             candidateContent = candidateContent,
             numberRowContent = numberRowContent,

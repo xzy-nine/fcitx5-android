@@ -307,6 +307,8 @@
     <string name="delete_all">全部刪除</string>
     <string name="share">分享</string>
     <string name="emoji_and_symbols">表情和符號</string>
+    <string name="toolbar_emoji">表情</string>
+    <string name="toolbar_symbol">符號</string>
     <string name="default_emoji_skin_tone">默認表情膚色修改</string>
     <string name="emoji_skin_tone_none">不修改</string>
     <string name="emoji_skin_tone_type_1_2">🏻 淺膚色 (Type-1-2)</string>

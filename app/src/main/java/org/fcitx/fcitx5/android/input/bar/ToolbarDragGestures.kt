@@ -31,10 +31,90 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 fun Modifier.toolbarDockSlot(
     drag: ToolbarDragState,
     button: ToolbarButton,
-    inPool: Boolean,
 ): Modifier = onGloballyPositioned { coordinates ->
-    val bounds = coordinates.boundsInWindow()
-    if (inPool) drag.poolSlots[button] = bounds else drag.dockedSlots[button] = bounds
+    drag.dockedSlots[button] = coordinates.boundsInWindow()
+}
+
+/**
+ * 把本元素的窗口矩形登记为更多页网格里 [id] 这一格的槽位。
+ *
+ * 与 [toolbarDockSlot] 分开：合并后的网格里每个格子都有自己的 id（按钮用
+ * [ToolbarButton.id]，固定功能项用 MorePageOrder 的固定 id），固定项没有
+ * [ToolbarButton] 可登记，因此这里用 String 键。
+ */
+fun Modifier.toolbarGridSlot(
+    drag: ToolbarDragState,
+    id: String,
+): Modifier = onGloballyPositioned { coordinates ->
+    drag.gridSlots[id] = coordinates.boundsInWindow()
+}
+
+/**
+ * 上报更多页网格当前渲染出来的格子顺序。
+ *
+ * 落点判定要用渲染顺序而不是偏好存值：存值可能只覆盖部分格子（首次使用为空、
+ * 新按钮尚未写入），只有渲染顺序与屏幕上看到的一致。
+ *
+ * 用 SideEffect 而不是 onGloballyPositioned：顺序只在组合期变化，几何没有变化时
+ * 后者不会重新执行，落点判定会一直对着首次组合的旧顺序。
+ */
+@Composable
+fun toolbarGridOrder(
+    drag: ToolbarDragState,
+    order: List<String>,
+) {
+    androidx.compose.runtime.SideEffect {
+        drag.gridOrder = order
+    }
+}
+
+/**
+ * 长按后拖动一格，仅在编辑模式（[enabled]）生效。
+ *
+ * 工具栏行与更多页网格共用这一个拖动源，差别只在 [id] 与 [button]：
+ * 按钮带上 [button]（可落到工具栏），固定功能项传 null（只能在本区重排）。
+ *
+ * 只接管**长按之后**的拖动，普通滑动照旧：手指先移动会让父级滚动消费掉事件，
+ * 长按随之被取消（正常滚动）；先停住再拖则长按先成立、后续位移被本修饰符消费，
+ * 父级滚动不再介入（重排）。因此「长按拖=重排，普通滑=滚动」这一分工无需额外开关。
+ *
+ * 布局顺序不在参数里：由 [ToolbarDragState] 的 provider 与网格上报的顺序在每次回调时现取，
+ * 否则本修饰符的 `pointerInput` 块会捕获到重排前的陈旧列表。
+ * 松手时把落点交给 [onDrop]；落在无效区域时 [onDrop] 收到 null，调用方据此回弹。
+ */
+@Composable
+fun Modifier.toolbarDragSource(
+    drag: ToolbarDragState,
+    id: String,
+    button: ToolbarButton?,
+    enabled: Boolean,
+    onDrop: (ToolbarDrop?) -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val haptics = LocalHapticFeedback.current
+    // 元素自身的窗口原点：指针的局部坐标加上它才等于窗口坐标，与槽位矩形同口径
+    var origin by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    return this
+        .onGloballyPositioned { origin = it }
+        .pointerInput(id) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { offset ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    drag.begin(id, button)
+                    drag.moveTo(toWindow(origin, offset))
+                },
+                onDrag = { change, _ ->
+                    change.consume()
+                    drag.moveTo(toWindow(origin, change.position))
+                },
+                onDragEnd = { onDrop(drag.end()) },
+                onDragCancel = {
+                    drag.cancel()
+                    onDrop(null)
+                },
+            )
+        }
 }
 
 /** 把本元素的窗口矩形登记为可放置区域（可停靠行的视口 / 按钮池网格的视口）。 */
@@ -61,51 +141,6 @@ fun Modifier.toolbarDockedDirection(
     rtl: Boolean,
 ): Modifier = onGloballyPositioned {
     drag.dockedRtl = rtl
-}
-
-/**
- * 长按后拖动以重排/跨区移动 [button]，仅在编辑模式（[enabled]）生效。
- *
- * 只接管**长按之后**的拖动，普通滑动照旧：手指先移动会让父级滚动消费掉事件，
- * 长按随之被取消（正常滚动）；先停住再拖则长按先成立、后续位移被本修饰符消费，
- * 父级滚动不再介入（重排）。因此「长按拖=重排，普通滑=滚动」这一分工无需额外开关。
- *
- * 布局顺序不在参数里：由 [ToolbarDragState.layoutProvider] 在每次回调时现取，
- * 否则本修饰符的 `pointerInput` 块会捕获到重排前的陈旧列表。
- * 松手时把落点交给 [onDrop]；落在无效区域时 [onDrop] 收到 null，调用方据此回弹。
- */
-@Composable
-fun Modifier.toolbarDragSource(
-    drag: ToolbarDragState,
-    button: ToolbarButton,
-    enabled: Boolean,
-    onDrop: (ToolbarLayout.Drop?) -> Unit,
-): Modifier {
-    if (!enabled) return this
-    val haptics = LocalHapticFeedback.current
-    // 元素自身的窗口原点：指针的局部坐标加上它才等于窗口坐标，与槽位矩形同口径
-    var origin by remember { mutableStateOf<LayoutCoordinates?>(null) }
-
-    return this
-        .onGloballyPositioned { origin = it }
-        .pointerInput(button) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { offset ->
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    drag.begin(button)
-                    drag.moveTo(toWindow(origin, offset))
-                },
-                onDrag = { change, _ ->
-                    change.consume()
-                    drag.moveTo(toWindow(origin, change.position))
-                },
-                onDragEnd = { onDrop(drag.end()) },
-                onDragCancel = {
-                    drag.cancel()
-                    onDrop(null)
-                },
-            )
-        }
 }
 
 /** 局部坐标 → 窗口坐标；拿不到几何时退回原值（宁可落点偏高，也不要崩）。 */

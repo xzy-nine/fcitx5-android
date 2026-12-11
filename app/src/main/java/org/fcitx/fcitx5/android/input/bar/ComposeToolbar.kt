@@ -7,8 +7,13 @@ package org.fcitx.fcitx5.android.input.bar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -130,7 +135,7 @@ fun ComposeToolbar(
     poolButtons: List<ToolbarButton> = emptyList(),
     // 布局编辑：拖动状态与草稿落点提交
     drag: ToolbarDragState? = null,
-    onDropButton: (ToolbarButton, ToolbarLayout.Drop?) -> Unit = { _, _ -> },
+    onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit = { _, _ -> },
     // 候选栏可见性：由调用方按「候选内容就绪」驱动（默认按 barState，调用方覆盖以消除闪烁）
     candidateVisible: Boolean = barState == KawaiiBarStateMachine.State.Candidate,
     // 候选栏内容由外部传入
@@ -296,7 +301,7 @@ private fun IdleContent(
     dockedButtons: List<ToolbarButton>,
     trailingSlots: Int,
     drag: ToolbarDragState?,
-    onDropButton: (ToolbarButton, ToolbarLayout.Drop?) -> Unit,
+    onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit,
     numberRowContent: @Composable () -> Unit,
     inlineSuggestionContent: @Composable () -> Unit,
     clipboardContent: @Composable () -> Unit,
@@ -384,7 +389,7 @@ private fun MorePageBar(
     dockedButtons: List<ToolbarButton>,
     trailingSlots: Int,
     drag: ToolbarDragState?,
-    onDropButton: (ToolbarButton, ToolbarLayout.Drop?) -> Unit,
+    onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -393,7 +398,18 @@ private fun MorePageBar(
             .padding(end = trailingInset(trailingSlots)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!callbacks.editing) {
+        // 返回键在编辑期间收起：用横向位移+挤压，直接不渲染会让右侧按钮整排跳位
+        AnimatedVisibility(
+            visible = !callbacks.editing,
+            enter = expandHorizontally(
+                animationSpec = tween(220),
+                expandFrom = Alignment.Start,
+            ),
+            exit = shrinkHorizontally(
+                animationSpec = tween(180),
+                shrinkTowards = Alignment.Start,
+            ),
+        ) {
             ToolbarIconButton(
                 onClick = callbacks.onBackToKeyboard,
                 iconRes = R.drawable.ic_baseline_arrow_back_24,
@@ -464,16 +480,28 @@ private fun FixedTrailingRow(
             }
         }
         if (callbacks.morePageVisible) {
-            ToolbarIconButton(
-                onClick = callbacks.onEditToggle,
-                iconRes = if (callbacks.editing) R.drawable.ic_baseline_check_24
-                else R.drawable.ic_baseline_drag_handle_24,
-                iconColor = visuals.iconColor,
-                contentDescription = stringResource(
-                    if (callbacks.editing) R.string.toolbar_edit_done
-                    else R.string.toolbar_edit_layout
-                ),
-            )
+            // 拖动/完成两个图标沿纵向换位切换，避免图标乍变
+            AnimatedContent(
+                targetState = callbacks.editing,
+                transitionSpec = {
+                    (slideInVertically(animationSpec = tween(200)) { it } + fadeIn(tween(200)))
+                        .togetherWith(
+                            slideOutVertically(animationSpec = tween(200)) { -it } + fadeOut(tween(150))
+                        )
+                },
+                label = "editToggleIcon",
+            ) { editing ->
+                ToolbarIconButton(
+                    onClick = callbacks.onEditToggle,
+                    iconRes = if (editing) R.drawable.ic_baseline_check_24
+                    else R.drawable.ic_baseline_drag_handle_24,
+                    iconColor = visuals.iconColor,
+                    contentDescription = stringResource(
+                        if (editing) R.string.toolbar_edit_done
+                        else R.string.toolbar_edit_layout
+                    ),
+                )
+            }
         } else {
             HideKeyboardButton(
                 onClick = callbacks.onHideKeyboard,
@@ -501,7 +529,7 @@ private fun DockedButtonsRow(
     splitKeyboardEnabled: Boolean,
     dockedButtons: List<ToolbarButton>,
     drag: ToolbarDragState?,
-    onDropButton: (ToolbarButton, ToolbarLayout.Drop?) -> Unit,
+    onDropButton: (ToolbarButton, ToolbarDrop?) -> Unit,
 ) {
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
@@ -555,7 +583,7 @@ private fun DockedButtonsRow(
         }
         dockedButtons.forEach { button ->
             val usable = callbacks.buttonUsable(button)
-            val isDragging = drag?.dragging == button
+            val isDragging = drag?.dragging == button.id
             ToolbarMovableButton(
                 button = button,
                 // 不可用时置灰但仍占位：位置本身是布局信息，直接消失会让用户以为按钮丢失
@@ -567,17 +595,17 @@ private fun DockedButtonsRow(
                 dimmed = isDragging,
                 modifier = Modifier
                     .then(
-                        if (drag != null) Modifier.toolbarDockSlot(drag, button, inPool = false)
+                        if (drag != null) Modifier.toolbarDockSlot(drag, button)
                         else Modifier
                     )
                     .then(
                         if (drag != null) {
                             Modifier.toolbarDragSource(
                                 drag = drag,
+                                id = button.id,
                                 button = button,
                                 enabled = callbacks.editing,
-                                onDrop = { target -> onDropButton(button, target) },
-                            )
+                            ) { target -> onDropButton(button, target) }
                         } else Modifier
                     ),
                 onClick = { callbacks.onButtonClick(button) },

@@ -43,10 +43,13 @@ class ToolbarLayoutTest {
     }
 
     @Test
-    fun `default layout is a partition of all buttons`() {
+    fun `default layout leaves the new picker buttons for the user to dock`() {
+        // 表情与符号不进默认布局：它们在池子里等用户自己拖上工具栏
         val all = ToolbarLayout.DEFAULT.docked + ToolbarLayout.DEFAULT.pool
-        assertEquals(ToolbarLayout.ALL.toSet(), all.toSet())
-        assertEquals(ToolbarLayout.ALL.size, all.size)
+        assertTrue(ToolbarButton.Emoji !in all)
+        assertTrue(ToolbarButton.Symbol !in all)
+        assertEquals(ToolbarLayout.ALL.toSet() - setOf(ToolbarButton.Emoji, ToolbarButton.Symbol), all.toSet())
+        assertEquals(ToolbarLayout.ALL.size - 2, all.size)
     }
 
     // ---------------------------------------------------------------- 编解码
@@ -75,8 +78,12 @@ class ToolbarLayoutTest {
         val pool = ToolbarLayout.encode(listOf(TextEditing, Voice, Handwriting, SplitKeyboard))
         val state = ToolbarLayout.sanitize(docked, pool)
         assertEquals(listOf(Tune, Clipboard), state.docked)
-        assertEquals(listOf(TextEditing, Voice, Handwriting, SplitKeyboard), state.pool)
-        assertFalse(ToolbarLayout.needsRewrite(state, docked, pool))
+        // 存值里没有的枚举项（表情、符号）按全集补在池子末尾
+        assertEquals(
+            listOf(TextEditing, Voice, Handwriting, SplitKeyboard, ToolbarButton.Emoji, ToolbarButton.Symbol),
+            state.pool
+        )
+        assertTrue(ToolbarLayout.needsRewrite(state, docked, pool))
     }
 
     @Test
@@ -90,7 +97,10 @@ class ToolbarLayoutTest {
         val state = ToolbarLayout.sanitize("tune,clipboard", "clipboard,voice")
         assertEquals(listOf(Tune, Clipboard), state.docked)
         // 冲突项留在 docked，pool 里被剔除；缺失项再按默认顺序补齐
-        assertEquals(listOf(Voice, TextEditing, Handwriting, SplitKeyboard), state.pool)
+        assertEquals(
+            listOf(Voice, TextEditing, Handwriting, SplitKeyboard, ToolbarButton.Emoji, ToolbarButton.Symbol),
+            state.pool
+        )
         assertTrue(Clipboard !in state.pool)
     }
 
@@ -100,7 +110,7 @@ class ToolbarLayoutTest {
         // 缺失项按默认顺序补齐，且不与已停靠项重复
         assertEquals(listOf(Tune), state.docked)
         assertEquals(
-            listOf(Voice, TextEditing, Clipboard, Handwriting, SplitKeyboard),
+            listOf(Voice, TextEditing, Clipboard, Handwriting, SplitKeyboard, ToolbarButton.Emoji, ToolbarButton.Symbol),
             state.pool
         )
     }
@@ -208,7 +218,11 @@ class ToolbarLayoutTest {
 
     @Test
     fun `moveToPool keeps the partition intact for any index`() {
-        var state = ToolbarLayout.DEFAULT
+        // 以 sanitize 的结果为起点：补缺后才是全集，DEFAULT 刻意不含新增的表情与符号
+        var state = ToolbarLayout.sanitize(
+            ToolbarLayout.encode(ToolbarLayout.DEFAULT_DOCKED),
+            ToolbarLayout.encode(ToolbarLayout.DEFAULT_POOL),
+        )
         state = ToolbarLayout.moveToPool(state, TextEditing, 0)
         state = ToolbarLayout.moveToPool(state, Clipboard, 99)
         state = ToolbarLayout.moveToDocked(state, Clipboard, 0)

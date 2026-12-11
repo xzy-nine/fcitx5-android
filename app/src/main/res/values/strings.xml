@@ -307,6 +307,8 @@
     <string name="delete_all">Delete all</string>
     <string name="share">Share</string>
     <string name="emoji_and_symbols">Emoji &amp; Symbols</string>
+    <string name="toolbar_emoji">Emoji</string>
+    <string name="toolbar_symbol">Symbols</string>
     <string name="default_emoji_skin_tone">Default emoji skin tone modifier</string>
     <string name="emoji_skin_tone_none">No modifier</string>
     <string name="emoji_skin_tone_type_1_2">🏻 Type-1-2</string>

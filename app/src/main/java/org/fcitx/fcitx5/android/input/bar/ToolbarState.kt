@@ -44,12 +44,12 @@ data class ToolbarCallbacks(
     val voicePageVisible: Boolean = false,
     /** custom: 布局编辑模式中（左侧返回隐藏，右侧为「完成」）。 */
     val editing: Boolean = false,
-    /** custom: 是否显示撤销/重做两个固定槽位。 */
-    val showUndoRedo: Boolean = true,
     /** custom: 可停靠按钮是否可用（不可用时置灰但仍占位）。 */
     val buttonUsable: (ToolbarButton) -> Boolean = { true },
     /** custom: 工具栏可停靠行里的按钮被点击。 */
     val onButtonClick: (ToolbarButton) -> Unit = {},
+    /** custom: 是否显示撤销/重做两个固定槽位。 */
+    val showUndoRedo: Boolean = true,
     /** custom: 进入/退出布局编辑模式。 */
     val onEditToggle: () -> Unit = {},
     /** custom: 更多页左侧的返回（回主键盘）。 */

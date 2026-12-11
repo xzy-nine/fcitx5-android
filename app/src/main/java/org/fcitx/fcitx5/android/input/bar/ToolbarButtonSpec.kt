@@ -24,7 +24,7 @@ sealed interface ToolbarIcon {
 /**
  * [ToolbarButton] 的展示信息。
  *
- * 工具栏可停靠行与更多页按钮池共用同一套图标/文案，避免两处各写一份而漂移。
+ * 工具栏可停靠行、更多页按钮池与拖动幽灵图标共用同一套图标/文案，避免各处各写一份而漂移。
  * 行为（点击做什么）不在这里：它是窗口/服务相关的副作用，留在各自的调用方。
  */
 object ToolbarButtonSpec {
@@ -45,6 +45,8 @@ object ToolbarButtonSpec {
             if (splitKeyboardEnabled) R.drawable.ic_baseline_keyboard_24
             else R.drawable.ic_split_keyboard
         )
+        ToolbarButton.Emoji -> ToolbarIcon.Res(R.drawable.ic_baseline_tag_faces_24)
+        ToolbarButton.Symbol -> ToolbarIcon.Res(R.drawable.ic_baseline_emoji_symbols_24)
     }
 
     @StringRes
@@ -55,5 +57,7 @@ object ToolbarButtonSpec {
         ToolbarButton.Voice -> R.string.voice_input
         ToolbarButton.Handwriting -> R.string.handwriting_input
         ToolbarButton.SplitKeyboard -> R.string.split_keyboard
+        ToolbarButton.Emoji -> R.string.toolbar_emoji
+        ToolbarButton.Symbol -> R.string.toolbar_symbol
     }
 }

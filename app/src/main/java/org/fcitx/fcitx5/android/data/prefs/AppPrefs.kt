@@ -450,6 +450,10 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val toolbarPoolButtons: ManagedPreference.PString
         val toolbarShowUndoRedo: ManagedPreference.PBool
 
+        // custom: 更多页网格的合并顺序（按钮池与固定功能项共用一条列表，两者都可拖动重排）。
+        // 存的是格子 id（ToolbarButton.id 或 MorePageOrder.FIXED_IDS），引擎状态项不入此列表。
+        val morePageOrder: ManagedPreference.PString
+
         init {
             toolbarDockedButtons = ManagedPreference.PString(
                 sharedPreferences,
@@ -465,6 +469,11 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 sharedPreferences,
                 "toolbar_show_undo_redo",
                 true
+            ).apply { register() }
+            morePageOrder = ManagedPreference.PString(
+                sharedPreferences,
+                "more_page_order",
+                ""
             ).apply { register() }
         }
 

@@ -112,29 +112,34 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     @Composable
     private fun MorePageContent() {
         val layout by bar.toolbarLayout.collectAsState()
+        val order by toolbarEdit.orderDraftOrCommitted.collectAsState()
         val editing by toolbarEdit.editing.collectAsState()
         val showUndoRedo by toolbarEdit.showUndoRedo.collectAsState()
         val actions by _actions.collectAsState()
         val splitKeyboardEnabled = prefs.keyboard.splitKeyboard.preferenceState()
         val showResetConfirm by _showResetConfirm.collectAsState()
 
-        val pool = MorePageModel.poolCells(layout.pool) { bar.isButtonUsable(it) }
-        val fixed = MorePageModel.fixedCells(
-            editing = editing,
-            showEditorInfo = editorInfoInspector.getValue(),
-            actions = actions,
-            iconOf = { drawableFromActionIcon(it) },
+        // 引擎项由广播更新，不进顺序偏好；[MorePageModel.arrange] 会把它们恒排在末尾
+        val cells = MorePageModel.arrange(
+            cells = MorePageModel.allCells(
+                pool = layout.pool,
+                usable = { bar.isButtonUsable(it) },
+                editing = editing,
+                showEditorInfo = editorInfoInspector.getValue(),
+                actions = actions,
+                iconOf = { drawableFromActionIcon(it) },
+            ),
+            order = order,
         )
 
         MorePageGrid(
-            poolCells = pool,
-            fixedCells = fixed,
+            cells = cells,
             splitKeyboardEnabled = splitKeyboardEnabled,
             editing = editing,
             showUndoRedo = showUndoRedo,
             // 非编辑态不注入拖动状态：避免普通浏览时误触改动布局
             drag = if (editing) toolbarEdit.drag else null,
-            onDropButton = { button, target -> toolbarEdit.applyDrop(button, target) },
+            onDropCell = { id, target -> toolbarEdit.applyDrop(id, target) },
             onMoveableClick = { bar.onToolbarButtonClick(it) },
             onFcitxClick = ::activateAction,
             onFcitxMenuAction = ::activateAction,
