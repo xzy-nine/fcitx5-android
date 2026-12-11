@@ -67,7 +67,6 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.input.bar.LongPressDelayProvider
 import org.fcitx.fcitx5.android.input.bar.inputFeedback
-import org.fcitx.fcitx5.android.input.ui.AppDialog
 import org.fcitx.fcitx5.android.input.ui.rememberAppSnackbar
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -169,10 +168,6 @@ fun ClipboardListContent(
     entries: LazyPagingItems<ClipboardEntry>,
     maskSensitive: Boolean,
     callbacks: ClipboardCallbacks,
-    showDeleteAllDialog: Boolean,
-    deleteAllLabel: String,
-    onConfirmDeleteAll: () -> Unit,
-    onCancelDeleteAll: () -> Unit,
     pendingDeleteIds: List<Int>,
     onUndoDelete: () -> Unit,
     onRetry: () -> Unit,
@@ -199,29 +194,6 @@ fun ClipboardListContent(
                 onRetry,
                 onLongPress,
             )
-        }
-        // 始终组合、只切 show：条件包裹会跳过隐藏动画
-        AppDialog(
-            show = showDeleteAllDialog,
-            title = deleteAllLabel,
-            onDismissRequest = onCancelDeleteAll,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = onCancelDeleteAll,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.delete),
-                    onClick = onConfirmDeleteAll,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
         }
         // 撤销入口：每次删除都重新弹一条 Snackbar，动作即撤销。
         // key 用数量而非「是否为空」：连续删除时计数要立刻刷新，而不是等上一条播完。

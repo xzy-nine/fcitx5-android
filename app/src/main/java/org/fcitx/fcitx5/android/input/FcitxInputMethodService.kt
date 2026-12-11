@@ -331,9 +331,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                                 modifier = Modifier.fillMaxSize(),
                             )
                             ColdStartTrace.markOnce("overlay:toolbarDrag")
-                            // 重置布局确认层：入口在顶栏、目标是布局草稿。
-                            // 挂在这里才能盖住顶栏与任意窗口。
-                            ResetLayoutConfirmHost(iv.toolbarEdit)
+                            GlobalLayerHost(
+                                toolbarEdit = iv.toolbarEdit,
+                                clipboardDeleteAll = iv.clipboardDeleteAll,
+                            )
                             // 输入法选择层与「缺少输入法」提示：同为根组合的 miuix 弹层
                             org.fcitx.fcitx5.android.input.dialog.InputMethodPickerOverlay(
                                 component = iv.inputMethodPicker,

@@ -90,8 +90,7 @@ class ToolbarEditComponent :
     /**
      * 重置布局的确认请求。
      *
-     * 入口在顶栏（编辑时占用「更多」位），确认层挂在 IME 根组合 —— 两者不在同一棵子树，
-     * 用这一条状态衔接。确认层由根组合承载，因此弹出的对话框能盖住顶栏与任意窗口。
+     * 入口在顶栏（编辑时占用「更多」位），确认层挂在 IME 全局层（见 `GlobalLayerHost`）。
      */
     val resetLayoutRequest = MutableStateFlow(false)
 

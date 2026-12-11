@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -65,6 +66,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
+    private val deleteAll: ClipboardDeleteAllComponent by manager.must()
 
     @Keep
     private val clipboardEnabledListener = ManagedPreference.OnChangeListener<Boolean> { _, it ->
@@ -80,15 +82,11 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
     private val clipboardMaskSensitive by prefs.clipboardMaskSensitive
 
     private val _uiState = MutableStateFlow<ClipboardStateMachine.State>(Normal)
-    private val _showDeleteAllDialog = MutableStateFlow(false)
-    private val _deleteAllLabel = MutableStateFlow("")
     private val _pendingDeleteIds = MutableStateFlow<List<Int>>(emptyList())
 
     /** 分页数据流：单例复用 [ClipboardManager.entriesPager]，不可在本窗口重复构造。 */
     private val pagedEntries: Flow<PagingData<ClipboardEntry>> = ClipboardManager.entriesPager
 
-    // 删除全部确认：skipPinned 由点击时 haveUnpinned() 决定
-    private var deleteAllSkipPinned = true
     private var clearUndoJob: Job? = null
 
     private lateinit var stateMachine: EventStateMachine<
@@ -114,8 +112,6 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
     @Composable
     private fun ClipboardContent() {
         val uiState by _uiState.collectAsState()
-        val showDeleteAllDialog by _showDeleteAllDialog.collectAsState()
-        val deleteAllLabel by _deleteAllLabel.collectAsState()
         val pendingDeleteIds by _pendingDeleteIds.collectAsState()
 
         val pagingItems = pagedEntries.collectAsLazyPagingItems()
@@ -163,16 +159,6 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
             entries = pagingItems,
             maskSensitive = clipboardMaskSensitive,
             callbacks = callbacks,
-            showDeleteAllDialog = showDeleteAllDialog,
-            deleteAllLabel = deleteAllLabel,
-            onConfirmDeleteAll = {
-                service.lifecycleScope.launch {
-                    val ids = ClipboardManager.deleteAll(deleteAllSkipPinned)
-                    onDeleted(ids.toList())
-                }
-                _showDeleteAllDialog.value = false
-            },
-            onCancelDeleteAll = { _showDeleteAllDialog.value = false },
             pendingDeleteIds = pendingDeleteIds,
             onUndoDelete = ::undoDelete,
             onRetry = { pagingItems.retry() },
@@ -251,12 +237,13 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
             onClick = {
                 service.lifecycleScope.launch {
                     val skipPinned = ClipboardManager.haveUnpinned()
-                    deleteAllSkipPinned = skipPinned
-                    _deleteAllLabel.value = context.getString(
-                        if (skipPinned) R.string.delete_all_except_pinned
-                        else R.string.delete_all_pinned_items
+                    deleteAll.show(
+                        title = context.getString(
+                            if (skipPinned) R.string.delete_all_except_pinned
+                            else R.string.delete_all_pinned_items
+                        ),
+                        skipPinned = skipPinned,
                     )
-                    _showDeleteAllDialog.value = true
                 }
             },
             iconRes = R.drawable.ic_baseline_delete_sweep_24,
@@ -282,11 +269,16 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
         // 每次挂载都从第一页重查，避免复用 cachedIn 缓存中的过期页
         invalidatePaging()
         clipboardEnabledPref.registerOnChangeListener(clipboardEnabledListener)
+        deleteAll.onDeleted = { ids ->
+            onDeleted(ids)
+            invalidatePaging()
+        }
     }
 
     override fun onDetached() {
         clipboardEnabledPref.unregisterOnChangeListener(clipboardEnabledListener)
-        _showDeleteAllDialog.value = false
+        deleteAll.onDeleted = null
+        deleteAll.dismiss()
         // 窗口销毁即撤销窗口结束：已软删除的条目做物理清理
         clearUndoJob?.cancel()
         if (_pendingDeleteIds.value.isNotEmpty()) {

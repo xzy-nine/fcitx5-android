@@ -147,6 +147,9 @@ class InputView(
     // 候选操作菜单覆盖层（Compose 调用方长按候选词时在 IME 内弹出的悬浮菜单）：
     // 根组合（createComposeInputView）经 OverlayContent 渲染，故需对外可见
     internal val candidateActionMenu = ComposeCandidateActionMenu()
+    // 剪贴板「删除全部」确认会话：剪贴板窗口只覆盖键盘区，确认层由根组合渲染，故需对外可见
+    internal val clipboardDeleteAll =
+        org.fcitx.fcitx5.android.input.clipboard.ClipboardDeleteAllComponent()
     // 键盘调音覆盖层（custom 特色：拖拽调键盘高度/边距/间隙，模糊键盘背景）：
     // 根组合（createComposeInputView）经 OverlayContent 渲染，故需对外可见
     internal val keyboardTune = KeyboardTuneCompose({ keyboardTuneMetrics() }) { setKeyboardTuneBlur(false) }
@@ -289,6 +292,7 @@ class InputView(
         scope += inputMethodPicker
         scope += composeCandidate
         scope += candidateActionMenu
+        scope += clipboardDeleteAll
         scope += keyboardTune
         // custom: 语音输入会话组件（面板/工具栏/空格长按都通过它）
         scope += voiceInput
