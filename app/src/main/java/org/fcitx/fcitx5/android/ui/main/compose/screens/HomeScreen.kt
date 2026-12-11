@@ -76,20 +76,6 @@ fun HomeScreen(
                     modifier = Modifier.size(24.dp),
                 )
             }
-            IconButton(onClick = { onNavigate(AppRoute.Developer) }) {
-                Icon(
-                    MiuixIcons.Info,
-                    contentDescription = stringResource(R.string.developer),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            IconButton(onClick = { onNavigate(AppRoute.About) }) {
-                Icon(
-                    MiuixIcons.MoreCircle,
-                    contentDescription = stringResource(R.string.about),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
         },
     ) {
         item {
@@ -145,6 +131,8 @@ private val homeFcitxItems = listOf(
         RawConfigHostType.GlobalConfig)),
     HomeDestination(R.string.input_methods, MiuixIcons.Translate, AppRoute.InputMethodList),
     HomeDestination(R.string.addons, MiuixIcons.Merge, AppRoute.AddonList),
+    HomeDestination(R.string.developer, MiuixIcons.Info, AppRoute.Developer),
+    HomeDestination(R.string.about, MiuixIcons.MoreCircle, AppRoute.About),
 )
 
 private val homePhysicalKeyboardItems = listOf(
