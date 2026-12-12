@@ -24,7 +24,11 @@ class FloatingCandidatesHost(
     val state = ComposeFloatingCandidates(
         fcitx,
         onCandidateAction = { idx, text, anchor -> showActionMenu(idx, text, anchor) },
+        onRectChanged = { service.requestInsetsRecompute() },
     )
+
+    /** 候选窗在 IME 窗口中的矩形；供服务扩展 touchableRegion。 */
+    fun windowRect(): Rect? = state.windowRect()
 
     private val anchorPosition = FloatArray(4)
 
@@ -34,6 +38,10 @@ class FloatingCandidatesHost(
 
     fun refresh() {
         state.refresh()
+    }
+
+    fun setBottomInsets(insets: Int) {
+        state.setBottomInsets(insets)
     }
 
     /**

@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
 import android.util.LruCache
@@ -86,6 +87,7 @@ import org.fcitx.fcitx5.android.input.handwriting.StylusHandwritingController
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 import org.fcitx.fcitx5.android.utils.alpha
+import org.fcitx.fcitx5.android.utils.getNavBarBottomInset
 import org.fcitx.fcitx5.android.utils.forceShowSelf
 import org.fcitx.fcitx5.android.utils.inputMethodManager
 import org.fcitx.fcitx5.android.utils.isTypeNull
@@ -191,7 +193,15 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      * 否则区域停在旧值（此时可见区高度为 0 ⇒ 整个 IME 窗口不可触摸，点击全给应用）。
      */
     internal fun requestInsetsRecompute() {
-        runCatching { window?.window?.decorView?.requestApplyInsets() }
+        runCatching {
+            window?.window?.decorView?.let { decor ->
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    decor.requestApplyInsets()
+                } else {
+                    decor.post { decor.requestApplyInsets() }
+                }
+            }
+        }
     }
 
     // custom: 触控笔手写会话（Android 13+ 触控笔手写协议；识别管线与手写键盘布局共用）
@@ -945,7 +955,16 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             outInsets.apply {
                 contentTopInsets = h
                 visibleTopInsets = h
-                touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
+                // 物理键盘模式可见区只剩底部一条；浮动候选绘制在光标附近，需把
+                // touchableRegion 扩到候选矩形，点击与长按才能到达 Compose 覆盖层。
+                val rect = floatingCandidates.windowRect()
+                if (rect == null) {
+                    touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
+                } else {
+                    touchableRegion.set(0, h, decorView.width, decorView.height)
+                    touchableRegion.union(rect)
+                    touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+                }
             }
         }
     }
@@ -1144,6 +1163,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             if (currentInputConnection?.monitorCursorAnchor() != true) {
                 if (!decorLocationUpdated) {
                     updateDecorLocation()
+                }
+                // 导航栏 Full 背景时，左下角锚点须避开系统导航栏。
+                window.window?.decorView?.rootWindowInsets?.let { insets ->
+                    floatingCandidates.setBottomInsets(getNavBarBottomInset(insets))
                 }
                 // anchor floating candidates to bottom-left corner in case InputConnection does not
                 // support monitoring CursorAnchorInfo
@@ -1466,6 +1489,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
+        // 候选操作菜单是覆盖层状态，不随 View 树卸载而清除；离开输入框时清掉，
+        // 避免下次进入时残留上一次的菜单。
+        inputView.value?.candidateActionMenu?.dismiss()
         // custom: 收起语音面板覆盖层并释放麦克风（IME 隐藏时不能继续录音）
         inputView.value?.voiceInput?.closePanel()
         // custom: 输入视图结束 → 收起触控笔工具箱

@@ -5,8 +5,13 @@
 
 package org.fcitx.fcitx5.android.input.candidates.floating
 
+import android.graphics.Rect
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +88,8 @@ data class FloatingCandidatesUiState(
  */
 class ComposeFloatingCandidates(
     private val fcitx: FcitxConnection,
-    private val onCandidateAction: (Int, String, android.graphics.Rect) -> Unit,
+    private val onCandidateAction: (Int, String, Rect) -> Unit,
+    private val onRectChanged: () -> Unit,
 ) : UniqueComponent<ComposeFloatingCandidates>(),
     Dependent,
     ManagedHandler by managedHandler() {
@@ -109,6 +116,13 @@ class ComposeFloatingCandidates(
     private var contentWidth = 0
     private var contentHeight = 0
     private var offsetSetter: ((IntOffset) -> Unit)? = null
+
+    /** 候选窗在 IME 窗口中的矩形；服务据此扩展触摸区域。null 表示当前不可见。 */
+    @Volatile
+    private var candidatesRect: Rect? = null
+
+    /** 供服务读取当前候选窗矩形，扩展 IME 的 touchableRegion。 */
+    fun windowRect(): Rect? = candidatesRect
 
     var handleEvents: Boolean = false
         set(value) {
@@ -169,7 +183,10 @@ class ComposeFloatingCandidates(
     private fun updateOffset() {
         val setter = offsetSetter ?: return
         val (parentWidth, parentHeight) = parentSize
-        if (contentWidth == 0 || contentHeight == 0 || parentWidth <= 0f || parentHeight <= 0f) return
+        if (contentWidth == 0 || contentHeight == 0 || parentWidth <= 0f || parentHeight <= 0f) {
+            updateRect(null)
+            return
+        }
         val (horizontal, bottom, top) = anchorPosition
         val x = horizontal.roundToInt().coerceIn(0, maxOf(0, parentWidth.roundToInt() - contentWidth))
         val bottomLimit = parentHeight - bottomInsets
@@ -179,12 +196,15 @@ class ComposeFloatingCandidates(
         } else {
             bottom
         }
-        setter(
-            IntOffset(
-                x,
-                y.roundToInt().coerceIn(0, maxOf(0, parentHeight.roundToInt() - contentHeight)),
-            )
-        )
+        val offsetY = y.roundToInt().coerceIn(0, maxOf(0, parentHeight.roundToInt() - contentHeight))
+        setter(IntOffset(x, offsetY))
+        updateRect(Rect(x, offsetY, x + contentWidth, offsetY + contentHeight))
+    }
+
+    private fun updateRect(rect: Rect?) {
+        if (candidatesRect == rect) return
+        candidatesRect = rect
+        onRectChanged()
     }
 
     @Composable
@@ -194,7 +214,10 @@ class ComposeFloatingCandidates(
             state.paged.candidates.isNotEmpty() ||
             state.inputPanel.auxUp.isNotEmpty() ||
             state.inputPanel.auxDown.isNotEmpty()
-        if (!visible) return
+        if (!visible) {
+            updateRect(null)
+            return
+        }
 
         var offset by remember { mutableStateOf(IntOffset.Zero) }
         offsetSetter = { offset = it }
@@ -342,6 +365,7 @@ private fun PagedCandidatesContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CandidateItem(
     candidate: CandidateWord,
@@ -354,12 +378,31 @@ private fun CandidateItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = MiuixTheme.colorScheme
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    // 本 item 左上角在窗口坐标系中的位置，与按压点相加得到长按的窗口绝对坐标。
+    val itemOrigin = remember { mutableStateOf(Offset.Zero) }
+    // 最近一次按压点（本 item 局部坐标）。
+    val pressOffset = remember { mutableStateOf(Offset.Zero) }
+    val interactionSource = remember { MutableInteractionSource() }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Press) {
+                pressOffset.value = interaction.pressPosition
+            }
+        }
+    }
     Row(
         modifier = modifier
-            .onGloballyPositioned { coordinates -> origin = coordinates.positionInWindow() }
+            .onGloballyPositioned { coordinates ->
+                val position = coordinates.positionInWindow()
+                if (position != itemOrigin.value) itemOrigin.value = position
+            }
             .background(if (active) colors.primary else Color.Transparent)
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = { onCandidateLongClick(itemOrigin.value + pressOffset.value) },
+            )
             .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {

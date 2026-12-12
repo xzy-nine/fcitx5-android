@@ -8,7 +8,12 @@ package org.fcitx.fcitx5.android.utils
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
+import android.view.WindowInsets
+import androidx.core.view.WindowInsetsCompat
+import org.fcitx.fcitx5.android.data.theme.ThemeManager
+import org.fcitx.fcitx5.android.data.theme.ThemePrefs
 import splitties.dimensions.dp
+import kotlin.math.max
 
 private const val FALLBACK_NAVBAR_HEIGHT = 48
 
@@ -25,4 +30,22 @@ fun Context.navbarFrameHeight(): Int {
     } catch (e: Resources.NotFoundException) {
         dp(FALLBACK_NAVBAR_HEIGHT)
     }
+}
+
+/** 导航栏使用 Full 背景时，视图需要为系统导航栏预留的底部空间。 */
+fun Context.getNavBarBottomInset(windowInsets: WindowInsets): Int {
+    if (ThemeManager.prefs.navbarBackground.getValue() != ThemePrefs.NavbarBackground.Full) {
+        return 0
+    }
+    val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
+    val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+    val mandatory = insets.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures())
+    var insetsBottom = max(navBars.bottom, mandatory.bottom)
+    if (insetsBottom <= 0) {
+        val gesturesBottom = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).bottom
+        if (gesturesBottom > 0) {
+            insetsBottom = max(gesturesBottom, navbarFrameHeight())
+        }
+    }
+    return insetsBottom
 }
