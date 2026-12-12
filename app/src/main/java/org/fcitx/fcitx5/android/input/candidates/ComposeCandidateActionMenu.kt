@@ -74,20 +74,6 @@ class ComposeCandidateActionMenu :
     // 菜单显示期间订阅 Fcitx 事件，候选内容变化即关闭菜单。
     private var watchJob: Job? = null
 
-    @Composable
-    fun OverlayContent(modifier: Modifier = Modifier) {
-        val state by _state.collectAsState()
-        val current = state ?: return
-        CandidateActionMenuPopup(
-            state = current,
-            onActionClick = { action ->
-                triggerAction(action)
-                dismiss()
-            },
-            onDismiss = ::dismiss,
-        )
-    }
-
     fun show(idx: Int, text: String, anchor: Rect) {
         val version = ++requestVersion
         service.lifecycleScope.launch {
@@ -122,10 +108,25 @@ class ComposeCandidateActionMenu :
         _state.value = null
     }
 
-    private fun triggerAction(action: CandidateAction) {
+    fun triggerAction(action: CandidateAction) {
         val idx = _state.value?.idx ?: return
         fcitx.runIfReady { triggerCandidateAction(idx, action.id) }
     }
+}
+
+/** 候选操作菜单的全局层渲染，由 GlobalLayerHost 调用。 */
+@Composable
+fun ComposeCandidateActionMenu.OverlayContent() {
+    val menuState by state.collectAsState()
+    val current = menuState ?: return
+    CandidateActionMenuPopup(
+        state = current,
+        onActionClick = { action ->
+            triggerAction(action)
+            dismiss()
+        },
+        onDismiss = ::dismiss,
+    )
 }
 
 /** 菜单弹层：外壳走 AppListPopup，标题用文本行，动作行用 AppPopupRow。 */

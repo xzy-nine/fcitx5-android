@@ -53,6 +53,7 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     private val windowManager: InputWindowManager by manager.must()
     private val bar: ComposeKawaiiBarComponent by manager.must()
     private val toolbarEdit: ToolbarEditComponent by manager.must()
+    private val actionMenu: StatusAreaMenuComponent by manager.must()
 
     private val prefs = AppPrefs.getInstance()
 
@@ -84,7 +85,7 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     /**
      * 窗口内容。
      *
-     * 不在这里包 miuix Scaffold：弹层宿主由 IME 根组合统一提供（见
+     * 本窗口不包 miuix Scaffold，弹层宿主由 IME 根组合提供（见
      * FcitxInputMethodService.createComposeInputView），本窗口与顶栏、剪贴板窗口
      * 共用同一个 MiuixPopupHost，任何一处弹出的 Overlay 都能盖住整个 IME。
      */
@@ -125,13 +126,14 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
             onMoveableClick = { bar.onToolbarButtonClick(it) },
             onFcitxClick = ::activateAction,
             onFcitxMenuAction = ::activateAction,
+            menuComponent = actionMenu,
             onReloadConfig = ::onReloadConfig,
             onSettings = { AppUtil.launchMain(context) },
             onEditorInfo = { windowManager.attachWindow(EditorInfoWindow()) },
         )
     }
 
-    /** 引擎项的图标映射沿用 [StatusAreaEntry.fromAction] 的口径，避免两处图标不一致。 */
+    /** 引擎项的图标映射沿用 [StatusAreaEntry.fromAction] 的口径。 */
     private fun drawableFromActionIcon(action: Action): Int =
         StatusAreaEntry.fromAction(action).icon
 
@@ -141,6 +143,7 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     }
 
     override fun onAttached() {
+        actionMenu.onActionClick = ::activateAction
         fcitx.launchOnReady {
             val data = it.statusArea()
             service.lifecycleScope.launch {
@@ -150,6 +153,7 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
     }
 
     override fun onDetached() {
-        // 子菜单由 Compose 弹层随 Composition 一并销毁，无需手动关闭
+        actionMenu.onActionClick = null
+        actionMenu.dismiss()
     }
 }

@@ -67,6 +67,31 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
     private val deleteAll: ClipboardDeleteAllComponent by manager.must()
+    private val actionMenu: ClipboardActionMenuComponent by manager.must()
+
+    private val callbacks by lazy {
+        ClipboardCallbacks(
+            onPaste = { entry -> onPaste(entry.text) },
+            onPasteText = { text -> onPaste(text) },
+            onPin = { id -> service.lifecycleScope.launch { ClipboardManager.pin(id) } },
+            onUnpin = { id -> service.lifecycleScope.launch { ClipboardManager.unpin(id) } },
+            onEdit = { id ->
+                windowManager.attachWindow(ClipboardEditWindow(id, returnToClipboard = true))
+            },
+            onShare = { entry ->
+                val target = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, entry.text)
+                }
+                val chooser = Intent.createChooser(target, null).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                service.startActivity(chooser)
+            },
+            onDelete = ::onDelete,
+            onEnableListening = { clipboardEnabledPref.setValue(true) },
+        )
+    }
 
     @Keep
     private val clipboardEnabledListener = ManagedPreference.OnChangeListener<Boolean> { _, it ->
@@ -102,7 +127,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
      *
      * 长按操作菜单用 miuix Overlay 系列弹层（OverlayListPopup），其宿主 MiuixPopupHost
      * 由 IME 根组合统一提供（见 FcitxInputMethodService.createComposeInputView），
-     * 因此这里不再包 Scaffold：包了就是另一个孤立宿主，弹层盖不住顶栏与键盘。
+     * 本窗口不包 Scaffold，弹层宿主由 IME 根组合提供。
      */
     @Composable
     override fun Content() {
@@ -116,8 +141,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
 
         val pagingItems = pagedEntries.collectAsLazyPagingItems()
 
-        // 列表是否为空由分页加载状态推导（替代原先直接读 Flow 列表）：
-        // 首屏加载完成且无数据才算空，避免加载中误显示"复制内容后会自动出现"。
+        // 列表是否为空由分页加载状态推导：首屏加载完成且无数据才算空。
         val loadState = pagingItems.loadState
         val isEmpty = loadState.refresh is LoadState.NotLoading &&
                 loadState.append.endOfPaginationReached &&
@@ -128,37 +152,12 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
             }
         }
 
-        // callbacks 必须 remember：它是 data class，成员是 lambda（equals 按引用比较），
-        // 每次重组新建实例都会让下游（列表、每张卡片）收到「变化」的参数而无法 skip。
-        val callbacks = remember(service, windowManager) {
-            ClipboardCallbacks(
-                onPaste = { entry -> onPaste(entry.text) },
-                onPasteText = { text -> onPaste(text) },
-                onPin = { id -> service.lifecycleScope.launch { ClipboardManager.pin(id) } },
-                onUnpin = { id -> service.lifecycleScope.launch { ClipboardManager.unpin(id) } },
-                onEdit = { id ->
-                    windowManager.attachWindow(ClipboardEditWindow(id, returnToClipboard = true))
-                },
-                onShare = { entry ->
-                    val target = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, entry.text)
-                    }
-                    val chooser = Intent.createChooser(target, null).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    service.startActivity(chooser)
-                },
-                onDelete = ::onDelete,
-                onEnableListening = { clipboardEnabledPref.setValue(true) },
-            )
-        }
-
         ClipboardListContent(
             state = uiState,
             entries = pagingItems,
             maskSensitive = clipboardMaskSensitive,
             callbacks = callbacks,
+            menuComponent = actionMenu,
             pendingDeleteIds = pendingDeleteIds,
             onUndoDelete = ::undoDelete,
             onRetry = { pagingItems.retry() },
@@ -174,8 +173,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
      * 触发分页失效重查。
      *
      * Room 的 `PagingSource` 虽自带表变更检测，但软删除（`deleted=1`）与撤销
-     * 会在同一帧内连续改动，显式失效可让列表立即重排，避免已删除条目在分页
-     * 边界处短暂残留。
+     * 会在同一帧内连续改动，显式失效可让列表立即重排。
      */
     private fun invalidatePaging() {
         ClipboardManager.invalidatePagingSource()
@@ -197,7 +195,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
     private fun onDeleted(ids: Collection<Int>) {
         if (ids.isEmpty()) return
         _pendingDeleteIds.value = _pendingDeleteIds.value + ids
-        // 立即重排分页，避免软删除条目在分页边界处短暂残留
+        // 立即重排分页。
         invalidatePaging()
         restartClearUndoJob()
     }
@@ -216,8 +214,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
     /**
      * 撤销窗口到期后清理软删除记录。
      *
-     * 每次新的删除都会重置计时，与旧实现「连续删除时后一个 Snackbar 取代前一个、前一批 id 累积」
-     * 的语义一致：窗口内撤销会一并恢复全部待撤销条目，窗口结束则全部物理删除。
+     * 每次新的删除都会重置计时；窗口内撤销恢复全部待撤销条目，窗口结束则全部物理删除。
      */
     private fun restartClearUndoJob() {
         clearUndoJob?.cancel()
@@ -266,19 +263,23 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
             _uiState.value = it
         }
         _uiState.value = initialState
-        // 每次挂载都从第一页重查，避免复用 cachedIn 缓存中的过期页
+        // 每次挂载都从第一页重查。
         invalidatePaging()
         clipboardEnabledPref.registerOnChangeListener(clipboardEnabledListener)
         deleteAll.onDeleted = { ids ->
             onDeleted(ids)
             invalidatePaging()
         }
+        actionMenu.callbacks = callbacks
     }
 
     override fun onDetached() {
         clipboardEnabledPref.unregisterOnChangeListener(clipboardEnabledListener)
         deleteAll.onDeleted = null
         deleteAll.dismiss()
+        actionMenu.callbacks = null
+        actionMenu.dismiss()
+        actionMenu.onDismissFinished()
         // 窗口销毁即撤销窗口结束：已软删除的条目做物理清理
         clearUndoJob?.cancel()
         if (_pendingDeleteIds.value.isNotEmpty()) {
@@ -292,7 +293,7 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
     }
 
     private companion object {
-        /** 撤销窗口时长，与旧实现 Snackbar.LENGTH_LONG 的量级一致 */
+        /** 撤销窗口时长。 */
         const val UNDO_WINDOW_MS = 4000L
     }
 }

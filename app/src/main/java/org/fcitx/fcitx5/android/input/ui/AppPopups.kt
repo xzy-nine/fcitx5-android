@@ -45,6 +45,7 @@ object AppPopups {
  * @param title 标题；null 表示无标题。
  * @param summary 正文；null 表示无正文。
  * @param onDismissRequest 请求关闭（点外部或返回）。
+ * @param renderInRootScaffold 是否在根 Scaffold 渲染。
  * @param content 主体内容，通常是若干按钮。
  */
 @Composable
@@ -53,6 +54,7 @@ fun AppDialog(
     title: String?,
     summary: String? = null,
     onDismissRequest: () -> Unit,
+    renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     OverlayDialog(
@@ -62,6 +64,7 @@ fun AppDialog(
         onDismissRequest = onDismissRequest,
         outsideMargin = AppPopups.DefaultOutsideMargin,
         insideMargin = AppPopups.DefaultInsideMargin,
+        renderInRootScaffold = renderInRootScaffold,
         content = content,
     )
 }
@@ -76,6 +79,7 @@ fun AppDialog(
  * @param positionProvider 锚点定位策略；调用方自行决定对齐方式。
  * @param onDismissRequest 请求关闭。
  * @param enableWindowDim 是否压暗背景。
+ * @param renderInRootScaffold 是否在根 Scaffold 渲染。
  * @param content 列表内容，通常是一串 [AppPopupRow]。
  */
 @Composable
@@ -85,6 +89,7 @@ fun AppListPopup(
     onDismissRequest: () -> Unit,
     alignment: PopupPositionProvider.Align = PopupPositionProvider.Align.TopStart,
     enableWindowDim: Boolean = true,
+    renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     OverlayListPopup(
@@ -93,6 +98,7 @@ fun AppListPopup(
         alignment = alignment,
         enableWindowDim = enableWindowDim,
         onDismissRequest = onDismissRequest,
+        renderInRootScaffold = renderInRootScaffold,
     ) {
         ListPopupColumn { content() }
     }
@@ -144,7 +150,7 @@ fun AppPopupPanel(
     exitTransition: ExitTransition? = null,
     enableWindowDim: Boolean = true,
     enableBackHandler: Boolean = true,
-    renderInRootScaffold: Boolean = false,
+    renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     // 关闭请求统一走 visible 回写：弹层据此播退出动画，而不是被父级直接移出组合

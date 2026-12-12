@@ -15,7 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.bar.ToolbarEditComponent
+import org.fcitx.fcitx5.android.input.candidates.ComposeCandidateActionMenu
+import org.fcitx.fcitx5.android.input.candidates.OverlayContent
+import org.fcitx.fcitx5.android.input.clipboard.ClipboardActionMenuComponent
+import org.fcitx.fcitx5.android.input.clipboard.ClipboardActionMenuOverlay
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardDeleteAllComponent
+import org.fcitx.fcitx5.android.input.status.StatusAreaMenuComponent
+import org.fcitx.fcitx5.android.input.status.StatusAreaMenuOverlay
 import org.fcitx.fcitx5.android.input.ui.AppDialog
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -29,7 +35,13 @@ import top.yukonga.miuix.kmp.basic.TextButton
 fun GlobalLayerHost(
     toolbarEdit: ToolbarEditComponent,
     clipboardDeleteAll: ClipboardDeleteAllComponent,
+    candidateActionMenu: ComposeCandidateActionMenu,
+    clipboardActionMenu: ClipboardActionMenuComponent,
+    statusAreaMenu: StatusAreaMenuComponent,
 ) {
+    candidateActionMenu.OverlayContent()
+    ClipboardActionMenuOverlay(component = clipboardActionMenu)
+    StatusAreaMenuOverlay(component = statusAreaMenu)
     val resetLayout by toolbarEdit.resetLayoutRequest.collectAsState()
     AppDialog(
         show = resetLayout,

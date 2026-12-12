@@ -100,8 +100,8 @@ data class ClipboardCallbacks(
 )
 
 // 条目渲染数据缓存：同时缓存摘录正文与实体 chips，首次异步计算，之后滚动复用，
-// 避免主线程反复分词/截断导致的卡顿。
-// key 含 text，保证条目被编辑后旧缓存自然失效（不会显示过期内容）；
+// 分词/截断在 IO 线程执行。
+// key 含 text，条目编辑后缓存自然失效。
 // 使用有上限的 LRU，并由互斥锁保护跨线程读写（分词在 IO 线程完成）。
 private class CardData(val display: String, val chips: List<ClipboardTextAnalyzer.Entity>)
 private val EMPTY_CARD_DATA = CardData("", emptyList())
@@ -138,8 +138,7 @@ private fun rememberCardData(
             value = cached
         } else {
             val masked = entry.sensitive && maskSensitive
-            // 分词/截断在 IO 线程执行，避免主线程卡顿
-            value = withContext(Dispatchers.IO) {
+                value = withContext(Dispatchers.IO) {
                 CardData(
                     display = excerptClipboardText(entry.text, mask = masked),
                     chips = if (masked) emptyList() else ClipboardTextAnalyzer.analyze(entry.text),
@@ -150,14 +149,11 @@ private fun rememberCardData(
     }.value
 }
 
-/** 剪切板长按菜单状态：目标条目 + 长按点（Compose 根坐标） */
-private data class ClipboardMenuState(val entry: ClipboardEntry, val anchorOffset: Offset)
-
 /**
  * 分页占位项的 LazyList key。
  *
  * [LazyPagingItems] 允许某位置的条目暂时为 null，此时无法用 `entry.id` 作 key。
- * 用独立类型包裹下标，保证与真实条目的 `Int` id 永不相撞（`Int` 与 [IndexKey] 不 equals）。
+ * 用独立类型包裹下标，与真实条目的 `Int` id 不相撞。
  */
 private data class IndexKey(val index: Int)
 
@@ -168,20 +164,14 @@ fun ClipboardListContent(
     entries: LazyPagingItems<ClipboardEntry>,
     maskSensitive: Boolean,
     callbacks: ClipboardCallbacks,
+    menuComponent: ClipboardActionMenuComponent,
     pendingDeleteIds: List<Int>,
     onUndoDelete: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 长按菜单状态提到这一层，并以 lambda 形式延迟读取（见 [ClipboardActionMenuHost]）。
-    // 列表只拿到稳定的 onLongPress 回调，因此长按不再触发列表 / 卡片的整体重组。
-    val menuState = remember { mutableStateOf<ClipboardMenuState?>(null) }
-    val menuVisible = remember { mutableStateOf(false) }
-    val onLongPress = remember(menuState, menuVisible) {
-        { entry: ClipboardEntry, offset: Offset ->
-            menuState.value = ClipboardMenuState(entry, offset)
-            menuVisible.value = true
-        }
+    val onLongPress = remember(menuComponent) {
+        { entry: ClipboardEntry, offset: Offset -> menuComponent.show(entry, offset) }
     }
     Box(modifier = modifier.fillMaxSize()) {
         when (state) {
@@ -203,7 +193,7 @@ fun ClipboardListContent(
         val undoLabel = stringResource(R.string.undo)
         LaunchedEffect(pendingDeleteIds.size) {
             if (pendingDeleteIds.isEmpty() || snackbar == null) return@LaunchedEffect
-            // 先收掉上一条，避免排队
+            // 先收掉上一条。
             snackbar.newestSnackbarData()?.dismiss()
             val result = snackbar.showSnackbar(
                 message = undoMessage,
@@ -212,47 +202,8 @@ fun ClipboardListContent(
             )
             if (result == SnackbarResult.ActionPerformed) onUndoDelete()
         }
-        // 菜单宿主与列表平级：自身读取状态 → 重组范围收敛到弹层，不触碰列表。
-        ClipboardActionMenuHost(
-            state = { menuState.value },
-            visible = { menuVisible.value },
-            callbacks = callbacks,
-            onDismissRequest = { menuVisible.value = false },
-            onDismissFinished = { menuState.value = null },
-        )
     }
 }
-
-/**
- * 长按菜单宿主。
- *
- * 状态以 lambda 传入（延迟读取），因此只有本 composable 会因菜单状态变化而重组，
- * [ClipboardEntryList] 与各卡片完全不受影响。
- *
- * 注意：本 composable **不得引入额外的布局节点**。`ListPopupLayout` 的锚点取自其内部
- * `Spacer` 的**父布局**坐标（即窗口根），若这里包一层 wrapContent 容器，锚点会退化，
- * `PopupPositionProvider` 里的窗口坐标换算随之出错。
- */
-@Composable
-private fun ClipboardActionMenuHost(
-    state: () -> ClipboardMenuState?,
-    visible: () -> Boolean,
-    callbacks: ClipboardCallbacks,
-    onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
-) {
-    val current = state() ?: return
-    ClipboardActionMenu(
-        entry = current.entry,
-        callbacks = callbacks,
-        anchorOffset = current.anchorOffset,
-        show = visible(),
-        onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
-    )
-}
-
-
 
 @Composable
 private fun ClipboardEntryList(
@@ -262,8 +213,7 @@ private fun ClipboardEntryList(
     onRetry: () -> Unit,
     onLongPress: (ClipboardEntry, Offset) -> Unit,
 ) {
-    // 长按阈值统一走偏好（AppPrefs.keyboard.longPressDelay），不再依赖各 ROM 不一的
-    // 系统 ViewConfiguration.getLongPressTimeout()。
+    // 长按阈值走偏好（AppPrefs.keyboard.longPressDelay）。
     LongPressDelayProvider {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -274,7 +224,7 @@ private fun ClipboardEntryList(
                 count = entries.itemCount,
                 key = { index -> entries.peek(index)?.id ?: IndexKey(index) }) { index ->
                 // 分页下条目可能因刷新暂时为 null（占位/被移除），跳过以免 NPE。
-                // 此时 key 退化为 IndexKey，与任何真实条目 id（Int）都不会相等。
+                // key 退化为 IndexKey。
                 val entry = entries[index] ?: return@items
                 ClipboardEntryCard(
                     entry = entry,
@@ -346,14 +296,14 @@ private fun ClipboardEntryCard(
     val chips = cardData.chips
     val containerCoords = remember { mutableStateOf<LayoutCoordinates?>(null) }
     // 回调在卡片内部 remember：对外参数保持稳定（entry / Boolean / 稳定的 callbacks /
-    // 稳定的 onLongPress），卡片因此可被 skip，不再因列表重组而全量重跑。
+    // 稳定的 onLongPress），卡片可被 skip。
     val onPaste = remember(entry, callbacks) { { callbacks.onPaste(entry) } }
     val onChipClick = remember(callbacks) { { text: String -> callbacks.onPasteText(text) } }
     val onLongPressAction = remember(entry, onLongPress) {
         { offset: Offset -> onLongPress(entry, offset) }
     }
     // pointerInput 的 key 只有 entry.id，回调必须走 rememberUpdatedState 取最新值，
-    // 否则 callbacks / onLongPress 变化后手势仍会调用旧闭包。
+    // callbacks / onLongPress 变化时同步更新手势闭包。
     val currentOnPaste by rememberUpdatedState(onPaste)
     val currentOnLongPressAction by rememberUpdatedState(onLongPressAction)
     // 无障碍标签：onClick/customAction 的语义 lambda 非 Composable，需先取出字符串
@@ -366,8 +316,8 @@ private fun ClipboardEntryCard(
             detectTapGestures(
                 onTap = { currentOnPaste() },
                 onLongPress = { offset ->
-                    val rootOffset = containerCoords.value?.localToRoot(offset) ?: offset
-                    currentOnLongPressAction(rootOffset)
+                    val windowOffset = containerCoords.value?.localToWindow(offset) ?: offset
+                    currentOnLongPressAction(windowOffset)
                 },
             )
         }
@@ -396,9 +346,7 @@ private fun ClipboardEntryCard(
             cornerRadius = 12.dp,
             insideMargin = PaddingValues(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceVariant),
-            // 按压反馈交给 miuix 组件自带的 Sink（按下轻微缩小），不再手写压暗。
-            // 不传 onClick/onLongPress，避免 miuix 内部的 combinedClickable 抢占手势，
-            // 从而保留 tapHandler 提供的「长按点坐标」用于菜单锚定。
+            // 按压反馈由 miuix 的 Sink 提供；手势由 tapHandler 处理。
             pressFeedbackType = PressFeedbackType.Sink,
         ) {
             Text(
@@ -502,20 +450,13 @@ private fun AddMoreUi() {
     }
 }
 
-/**
- * 长按操作菜单：miuix Overlay 系列弹层（`OverlayListPopup`）。
- * 宿主 `MiuixPopupHost` 由窗口根部的 miuix `Scaffold` 提供（见 `ClipboardWindow.Content`）。
- * 定位以长按点为菜单左上角（外扩 8dp），越界则收回窗口内。
- */
+/** 剪切板长按菜单的全局层渲染，由 GlobalLayerHost 调用。 */
 @Composable
-private fun ClipboardActionMenu(
-    entry: ClipboardEntry,
-    callbacks: ClipboardCallbacks,
-    anchorOffset: Offset,
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
-) {
+fun ClipboardActionMenuOverlay(component: ClipboardActionMenuComponent) {
+    val current = component.state ?: return
+    val callbacks = component.callbacks ?: return
+    val entry = current.entry
+    val anchorOffset = current.anchor
     val pinned = entry.pinned
     val positionProvider = remember(anchorOffset) {
         object : PopupPositionProvider {
@@ -532,10 +473,8 @@ private fun ClipboardActionMenu(
                 val maxY = (windowBounds.bottom - popupContentSize.height - popupMargin.bottom)
                     .coerceAtLeast(windowBounds.top)
                 return IntOffset(
-                    x = (anchorBounds.left + anchorOffset.x.toInt() + popupMargin.left)
-                        .coerceIn(windowBounds.left, maxX),
-                    y = (anchorBounds.top + anchorOffset.y.toInt() + popupMargin.top)
-                        .coerceIn(windowBounds.top, maxY),
+                    x = (anchorOffset.x.toInt() + popupMargin.left).coerceIn(windowBounds.left, maxX),
+                    y = (anchorOffset.y.toInt() + popupMargin.top).coerceIn(windowBounds.top, maxY),
                 )
             }
 
@@ -544,12 +483,12 @@ private fun ClipboardActionMenu(
     }
     val optionSize = 4
     OverlayListPopup(
-        show = show,
+        show = component.visible,
         popupPositionProvider = positionProvider,
         alignment = PopupPositionProvider.Align.TopStart,
         enableWindowDim = true,
-        onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
+        onDismissRequest = { component.dismiss() },
+        onDismissFinished = { component.onDismissFinished() },
     ) {
         ListPopupColumn {
             ActionMenuItem(
@@ -557,7 +496,7 @@ private fun ClipboardActionMenu(
                 text = if (pinned) stringResource(R.string.unpin) else stringResource(R.string.pin),
                 optionSize = optionSize,
                 index = 0,
-                onDismiss = onDismissRequest,
+                onDismiss = { component.dismiss() },
             ) {
                 if (pinned) callbacks.onUnpin(entry.id) else callbacks.onPin(entry.id)
             }
@@ -566,21 +505,21 @@ private fun ClipboardActionMenu(
                 text = stringResource(R.string.edit),
                 optionSize = optionSize,
                 index = 1,
-                onDismiss = onDismissRequest,
+                onDismiss = { component.dismiss() },
             ) { callbacks.onEdit(entry.id) }
             ActionMenuItem(
                 iconResId = R.drawable.ic_baseline_share_24,
                 text = stringResource(R.string.share),
                 optionSize = optionSize,
                 index = 2,
-                onDismiss = onDismissRequest,
+                onDismiss = { component.dismiss() },
             ) { callbacks.onShare(entry) }
             ActionMenuItem(
                 iconResId = R.drawable.ic_baseline_delete_24,
                 text = stringResource(R.string.delete),
                 optionSize = optionSize,
                 index = 3,
-                onDismiss = onDismissRequest,
+                onDismiss = { component.dismiss() },
             ) { callbacks.onDelete(entry.id) }
         }
     }

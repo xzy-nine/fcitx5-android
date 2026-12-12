@@ -336,8 +336,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                         if (iv != null) {
                             iv.popup.PopupOverlayContent(Modifier.fillMaxSize())
                             ColdStartTrace.markOnce("overlay:popup")
-                            iv.candidateActionMenu.OverlayContent(Modifier.fillMaxSize())
-                            ColdStartTrace.markOnce("overlay:candidateMenu")
                             floatingCandidates.state.OverlayContent(Modifier.fillMaxSize())
                             ColdStartTrace.markOnce("overlay:floatingCandidates")
                             // Custom: 键盘调校浮层（Compose IME 覆盖层）
@@ -354,6 +352,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                             GlobalLayerHost(
                                 toolbarEdit = iv.toolbarEdit,
                                 clipboardDeleteAll = iv.clipboardDeleteAll,
+                                candidateActionMenu = iv.candidateActionMenu,
+                                clipboardActionMenu = iv.clipboardActionMenu,
+                                statusAreaMenu = iv.statusAreaMenu,
                             )
                             // 输入法选择层与「缺少输入法」提示：同为根组合的 miuix 弹层
                             org.fcitx.fcitx5.android.input.dialog.InputMethodPickerOverlay(

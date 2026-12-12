@@ -106,6 +106,7 @@ fun MorePageGrid(
     onMoveableClick: (ToolbarButton) -> Unit,
     onFcitxClick: (Action) -> Unit,
     onFcitxMenuAction: (Action) -> Unit,
+    menuComponent: StatusAreaMenuComponent,
     onReloadConfig: () -> Unit,
     onSettings: () -> Unit,
     onEditorInfo: () -> Unit,
@@ -133,7 +134,6 @@ fun MorePageGrid(
         val rootHeightPx = constraints.maxHeight
         // 记录每个格子相对根节点的位置，作为子菜单锚点（boundsInRoot 已含滚动偏移）
         val cellBounds = remember { mutableStateMapOf<String, Rect>() }
-        var menu by remember { mutableStateOf<StatusMenuState?>(null) }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
@@ -183,11 +183,11 @@ fun MorePageGrid(
                             is MorePageCell.Movable -> onMoveableClick(cell.button)
                             is MorePageCell.Fcitx -> {
                                 if (!cell.action.menu.isNullOrEmpty()) {
-                                    menu = cellBounds[cell.id]?.let {
-                                        StatusMenuState(cell.action.menu, it)
+                                    cellBounds[cell.id]?.let {
+                                        menuComponent.show(cell.action.menu, it, rootWidthPx, rootHeightPx)
                                     }
                                 } else {
-                                    menu = null
+                                    menuComponent.dismiss()
                                     onFcitxClick(cell.action)
                                 }
                             }
@@ -200,23 +200,8 @@ fun MorePageGrid(
             }
         }
 
-        menu?.let { state ->
-            StatusAreaMenu(
-                menu = state.menu,
-                anchor = state.anchor,
-                rootWidth = rootWidthPx,
-                rootHeight = rootHeightPx,
-                onDismiss = { menu = null },
-                onActionClick = { action ->
-                    menu = null
-                    onFcitxMenuAction(action)
-                },
-            )
-        }
     }
 }
-
-private class StatusMenuState(val menu: Array<Action>, val anchor: Rect)
 
 /**
  * 网格里的一格。
@@ -346,21 +331,19 @@ private fun cellLabel(cell: MorePageCell): String = when (cell) {
     MorePageCell.EditorInfo -> stringResource(R.string.more_page_editor_info)
 }
 
-/**
- * fcitx 子菜单：锚定在触发格子下方的列表弹层。
- *
- * 不用 Android PopupMenu（IME 浮窗内会抛 BadTokenException），也不用 miuix Window* 弹层
- * （底层是系统 Dialog，同样必崩）。外壳经 [AppListPopup] 统一，行经 [AppPopupRow] 统一。
- */
+/** 状态栏子菜单的全局层渲染，由 GlobalLayerHost 调用。 */
 @Composable
-private fun StatusAreaMenu(
-    menu: Array<Action>,
-    anchor: Rect,
-    rootWidth: Int,
-    rootHeight: Int,
-    onDismiss: () -> Unit,
-    onActionClick: (Action) -> Unit,
-) {
+fun StatusAreaMenuOverlay(component: StatusAreaMenuComponent) {
+    val current = component.state ?: return
+    val menu = current.menu
+    val anchor = current.anchor
+    val rootWidth = current.width
+    val rootHeight = current.height
+    val onDismiss = { component.dismiss() }
+    val onActionClick = { action: Action ->
+        component.dismiss()
+        component.onActionClick?.invoke(action)
+    }
     // 锚点：优先挂在触发格子下方，越界时翻到上方
     val provider = remember(anchor, rootWidth, rootHeight) {
         object : PopupPositionProvider {
