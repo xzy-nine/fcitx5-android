@@ -5,7 +5,8 @@
 package org.fcitx.fcitx5.android.input.bar
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -38,9 +39,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -167,7 +166,6 @@ fun ComposeToolbar(
         val trailingRowVisible = isIdle ||
             (barState == KawaiiBarStateMachine.State.Title &&
                 (callbacks.morePageVisible || callbacks.voicePageVisible))
-        val hostView = androidx.compose.ui.platform.LocalView.current
         Box(
             modifier = modifier
                 .fillMaxWidth()
@@ -187,7 +185,7 @@ fun ComposeToolbar(
             )
             // Idle 态用滑入/滑出 + 淡入/淡出（与 IdleContent 内部子态展开收起动画一致），
             // 候选栏消失时工具栏从左滑入，候选栏出现时工具栏向左滑出。
-            AnimatedVisibility(
+            CapturedAnimatedVisibility(
                 visible = isIdle,
                 enter = slideInHorizontally(animationSpec = androidx.compose.animation.core.tween(200)) { -it } +
                     fadeIn(animationSpec = androidx.compose.animation.core.tween(200)),
@@ -196,21 +194,6 @@ fun ComposeToolbar(
                 // 退出动画期间（旧段仍在树上）不得再接收触摸，否则与新生效的段争命中
                 modifier = Modifier.activeZIndex(isIdle),
             ) {
-                // 滑动收尾兜底：位移在动画期间作用于布局，命中区域随之同步；但收官那一帧若先于
-                // 终值布局落地，屏幕会停在动画中途 —— 整行残留一个位移量、行首按钮被推出可视区，
-                // 而命中已按终值布局判定，于是「看着的位置」与「点到的位置」错开，且不会自愈。
-                // 补画只在**滑动由运行转为停止**的那一个沿触发，且要等终值帧先自行提交一帧；
-                // 动画进行中与首次进入组合都不插手，以免干扰滑动本身的节奏。
-                LaunchedEffect(Unit) {
-                    var wasRunning = false
-                    snapshotFlow { transition.isRunning }.collect { running ->
-                        if (wasRunning && !running) {
-                            withFrameNanos { }
-                            hostView.invalidate()
-                        }
-                        wasRunning = running
-                    }
-                }
                 IdleContent(
                     subState = idleSubState,
                     callbacks = callbacks,
@@ -226,7 +209,7 @@ fun ComposeToolbar(
                     clipboardContent = clipboardContent,
                 )
             }
-            AnimatedVisibility(
+            CapturedAnimatedVisibility(
                 visible = barState == KawaiiBarStateMachine.State.Title,
                 enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(200)),
                 exit = fadeOut(animationSpec = androidx.compose.animation.core.tween(150)),
@@ -260,7 +243,7 @@ fun ComposeToolbar(
             // 不跟随可停靠行滚动 —— 「更多」因此恒在最右；也不跟随 Idle 的滑入/滑出，仅淡入/淡出。
             // zIndex 抬到内容段之上：它与可停靠行在右侧是重叠的（行靠 padding 避让），
             // 必须由固定元素赢得命中，否则「更多 / 收起键盘」会点不动。
-            AnimatedVisibility(
+            CapturedAnimatedVisibility(
                 visible = trailingRowVisible,
                 enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(200)),
                 exit = fadeOut(animationSpec = androidx.compose.animation.core.tween(150)),
@@ -283,7 +266,7 @@ private fun trailingInset(slots: Int): Dp = LocalToolbarHeight.current * slots
 /**
  * 让**当前生效**的内容段在命中测试中胜出。
  *
- * 顶栏的三段内容是并排的 `AnimatedVisibility`：切换时旧段要播 150ms 淡出，这期间两段
+ * 顶栏的三段内容是并排的可见性动画：切换时旧段要播淡出，这期间两段
  * 同时存在于组合树中、**同时可被命中**。而 Idle 的菜单键与覆盖层页/标题页的返回键占据
  * 完全相同的矩形，声明在后的 Title 段又画在上层 —— 于是退出动画期间「看着是菜单键、
  * 点下去命中返回键」。
@@ -291,6 +274,30 @@ private fun trailingInset(slots: Int): Dp = LocalToolbarHeight.current * slots
  * 修法是把生效段的 `zIndex` 抬到淡出段之上：Compose 的 z 序同时决定绘制与命中顺序，
  * 因此按下的那一刻命中的就是**看得见的那一个**。不用消费事件，避免连带吞掉新段的点击。
  */
+/**
+ * 基于 [AnimatedContent] 的可见性动画：任意时刻都有一个目标分支，切换中断后不会停留在空内容。
+ */
+@Composable
+private fun CapturedAnimatedVisibility(
+    visible: Boolean,
+    enter: EnterTransition = fadeIn(),
+    exit: ExitTransition = fadeOut(),
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    AnimatedContent(
+        targetState = visible,
+        transitionSpec = {
+            if (targetState) enter togetherWith ExitTransition.None
+            else EnterTransition.None togetherWith exit
+        },
+        modifier = modifier,
+        label = "capturedVisibility",
+    ) { shown ->
+        if (shown) content()
+    }
+}
+
 private fun Modifier.activeZIndex(active: Boolean): Modifier =
     this.zIndex(if (active) 1f else 0f)
 
@@ -402,7 +409,7 @@ private fun MorePageBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 返回键在编辑期间收起：用横向位移+挤压，直接不渲染会让右侧按钮整排跳位
-        AnimatedVisibility(
+        CapturedAnimatedVisibility(
             visible = !callbacks.editing,
             enter = expandHorizontally(
                 animationSpec = tween(220),
@@ -508,7 +515,7 @@ private fun FixedTrailingRow(
         if (callbacks.morePageVisible) {
             // 只有编辑时才有这个按钮（对勾=退出编辑）；进入编辑由长按触发。
             // 用与「重置布局」同一套横向位移，两个固定位在切换时不会同时跳。
-            AnimatedVisibility(
+            CapturedAnimatedVisibility(
                 visible = callbacks.editing,
                 enter = expandHorizontally(
                     animationSpec = tween(220),
