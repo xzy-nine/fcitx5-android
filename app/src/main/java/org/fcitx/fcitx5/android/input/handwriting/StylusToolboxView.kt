@@ -29,7 +29,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 import kotlin.math.roundToInt
 
-/** 工具箱按钮（「收起」已移除，改由手指点击/点非书写区关闭）。 */
+/** 工具箱按钮。 */
 enum class StylusToolboxAction {
     Undo,
     Redo,
@@ -115,12 +115,9 @@ class StylusToolboxWindow(private val context: Context) {
         isShown && cardRectOnScreen().contains(screenX.toInt(), screenY.toInt())
 
     /**
-     * 把触控笔事件转成卡片本地坐标后派发给工具箱（返回是否被消费）。
-     *
-     * 手写会话期间系统把所有触控笔事件直接投递给
-     * `InputMethodService.onStylusHandwritingMotionEvent`，不再走窗口触摸分发，
-     * 因此触控笔点工具箱不会触发按钮点击，而是被当成笔画。这里按坐标判断笔落在卡片上，
-     * 再把事件转派给卡片视图，于是工具栏按钮对触控笔同样可用，且手写只发生在工具栏以外。
+     * 把触控笔事件转成卡片本地坐标后派发给卡片视图，返回是否被消费。
+     * 手写会话期间系统把触控笔事件投递给 `InputMethodService.onStylusHandwritingMotionEvent`，
+     * 事件不经过窗口触摸分发。
      */
     fun dispatchStylusEvent(event: MotionEvent): Boolean {
         val cardView = card ?: return false

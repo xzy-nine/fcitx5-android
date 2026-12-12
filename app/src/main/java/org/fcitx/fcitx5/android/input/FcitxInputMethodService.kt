@@ -189,8 +189,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      * 请求重算 IME insets。
      *
      * 触控笔模式下 `onComputeInsets` 把 `touchableRegion` 收窄到工具箱卡片矩形；
-     * 该分支取决于 [stylusUiActive] 与工具箱是否已挂载，二者变化后**必须**重算，
-     * 否则区域停在旧值（此时可见区高度为 0 ⇒ 整个 IME 窗口不可触摸，点击全给应用）。
+     * 该分支取决于 [stylusUiActive] 与工具箱是否已挂载，二者变化后须重算。
      */
     internal fun requestInsetsRecompute() {
         runCatching {
@@ -341,7 +340,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                             ColdStartTrace.markOnce("overlay:candidateMenu")
                             floatingCandidates.state.OverlayContent(Modifier.fillMaxSize())
                             ColdStartTrace.markOnce("overlay:floatingCandidates")
-                            // Custom: 键盘调校浮层（Compose IME 覆盖层，已迁出 keyboardView 子 View）
+                            // Custom: 键盘调校浮层（Compose IME 覆盖层）
                             iv.keyboardTune.OverlayContent(Modifier.fillMaxSize())
                             ColdStartTrace.markOnce("overlay:keyboardTune")
                             // Custom: 工具栏布局拖动浮层（幽灵图标 + 目标槽高亮）。
@@ -685,18 +684,15 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     /**
      * custom: 手写「替换式上屏」原语。
      *
-     * 手写识别是高频替换上屏（每次落笔都可能重写屏上活动字），因此：
-     * - 先**只读**校验光标前文本是否等于 [expected]，对不上就什么都不做 ——
-     *   用户中途移动光标/退格后旧文本已失效，此时必须放弃本次替换而不是误删内容；
-     * - 命中时在同一 batchEdit 里删除旧文本并提交新文本，随后把本服务的 selection
-     *   预测同步到新光标位置（否则下一次 `onUpdateSelection` 会给出错位的光标）。
+     * 手写识别的高频替换上屏契约：
+     * - 先只读校验光标前文本等于 [expected]，不符则不修改内容；
+     * - 命中时在同一 batchEdit 里删除旧文本并提交新文本，同步 selection 预测到新光标位置。
      *
      * 需在主线程调用，返回是否完成替换。
      */
     internal fun replaceBeforeCursor(expected: String, replacement: String): Boolean {
         val ic = currentInputConnection ?: return false
-        // 手写与 fcitx 预编辑互斥：先结束可能存在的 composing（含编辑器侧的下划线 span），
-        // 避免替换/提交落在预编辑区间内
+        // 手写与 fcitx 预编辑互斥，先结束可能存在的 composing。
         if (composing.isNotEmpty()) finishComposing()
         val before = runCatching {
             ic.getTextBeforeCursor(expected.length, 0)?.toString()
@@ -724,8 +720,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      */
     internal fun deleteBeforeCursor(count: Int) {
         if (count <= 0) return
-        // handleBackspaceKey 内部已按场景选择「模拟按键」或「deleteSurroundingText」，
-        // 这里直接复用它，避免重复删除
+        // 复用 handleBackspaceKey 的场景分支。
         repeat(count) { handleBackspaceKey() }
     }
 
@@ -934,14 +929,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         if (inputDeviceMgr.isVirtualKeyboard) {
             inputView.value?.keyboardView?.getLocationInWindow(inputViewLocation)
             outInsets.apply {
-                // keyboardView 顶部 = 键盘体圆角顶（顶部延伸带顶），其下依次是预编辑栏与工具栏；
-                // 这里把这两段「键盘体向上多长出来的、但不算入 IME 可见区」的高度加回去，
-                // 于是 contentTopInsets 恒等于**工具栏顶**：
-                //  - 预编辑栏高度可变（贴合内容）→ 顶部已含，补偿后抵消，insets 不随打字变化；
-                //  - 顶部延伸带（`IME_TOP_EXTENSION_DP` = 5dp，见 InputView.topExtensionPx）
-                //    恒定存在 → 补偿掉，使 app 内容区与改动前逐像素一致，圆角带只覆盖在
-                //    app 可视区之上遮住空隙。（不补偿的话 app 会跟着往上缩一截，
-                //    就变成「算入」而非「遮盖」。）
+                // contentTopInsets 取工具栏顶：keyboardView 顶部加上预编辑栏与顶部延伸带高度，
+                // 抵消这两段不计入 IME 可见区的部分。
                 val topPx = inputViewLocation[1] +
                         (inputView.value?.composePreedit?.heightPx?.value ?: 0) +
                         (inputView.value?.topExtensionPx ?: 0)
@@ -955,8 +944,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             outInsets.apply {
                 contentTopInsets = h
                 visibleTopInsets = h
-                // 物理键盘模式可见区只剩底部一条；浮动候选绘制在光标附近，需把
-                // touchableRegion 扩到候选矩形，点击与长按才能到达 Compose 覆盖层。
                 val rect = floatingCandidates.windowRect()
                 if (rect == null) {
                     touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
@@ -1022,18 +1009,14 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     override fun onUpdateEditorToolType(toolType: Int) {
         super.onUpdateEditorToolType(toolType)
         inputDeviceMgr.evaluateOnUpdateEditorToolType(toolType, this)
-        // custom: **触控笔 UI 的进入时机**：检测到触控笔（TOOL_TYPE_STYLUS）就切到
-        // 触控笔界面（撤下键盘、只留浮动工具箱），而不是等系统手写会话开始：
-        // 键盘必须在触控笔事件到达前撤下，否则两者会同时生效。
+        // custom: 检测到触控笔即切入触控笔 UI（撤下键盘、只留浮动工具箱）。
         when (toolType) {
             MotionEvent.TOOL_TYPE_STYLUS -> stylusHandwriting.onToolStylus()
             MotionEvent.TOOL_TYPE_FINGER -> stylusHandwriting.onToolFinger()
         }
     }
 
-    // custom: 触控笔手写协议（Android 13+，官方要求重写 onStartStylusHandwriting 即视为支持、
-    // 无需 Manifest 声明）：预热 / 进入会话（返回 boolean，false = 本次 no-op）/
-    // 接收触控笔事件（重写以不依赖墨迹窗口可见时机）/ 会话结束
+    // custom: 触控笔手写协议（Android 13+）：预热、进入会话、接收事件、会话结束。
     @RequiresApi(33)
     override fun onPrepareStylusHandwriting() {
         stylusHandwriting.prepare()
@@ -1215,7 +1198,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
     }
 
-    /** 上次打印过的触控笔模式触摸区域（避免每帧刷屏）。 */
+    /** 上次打印过的触控笔模式触摸区域。 */
     private var stylusRegionLogged: android.graphics.Rect? = null
 
     override fun onUpdateCursorAnchorInfo(info: CursorAnchorInfo) {
@@ -1489,8 +1472,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
-        // 候选操作菜单是覆盖层状态，不随 View 树卸载而清除；离开输入框时清掉，
-        // 避免下次进入时残留上一次的菜单。
         inputView.value?.candidateActionMenu?.dismiss()
         // custom: 收起语音面板覆盖层并释放麦克风（IME 隐藏时不能继续录音）
         inputView.value?.voiceInput?.closePanel()
@@ -1511,7 +1492,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             focusOutIn()
         }
         hideStatusIcon()
-        // 弹层都在 IME 根组合里，随 InputView 结束而收起，无需在这里显式关闭
+        // 弹层随 InputView 结束而收起。
         inputView.value?.inputMethodPicker?.dismiss()
     }
 
@@ -1544,12 +1525,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
         prefs.candidates.unregisterOnChangeListener(floatingCandidatesPrefListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
-        // custom: 释放手写识别后端（系统引擎 / 谷歌数字墨水，避免 IME 重建时残留会话）
+        // custom: 释放手写识别后端。
         inputView.value?.handwritingInput?.release()
         // custom: 释放触控笔手写会话（结束会话、隐藏工具箱、释放识别后端与协程）
         stylusHandwriting.release()
-        // custom: IME 被回收时可能不经 onFinishInputView，复位键盘可见态，
-        // 否则自动同步会一直以为键盘在用而永久跳过
+        // custom: 复位键盘可见态。
         AutoDictSync.setKeyboardVisible(false)
         super.onDestroy()
         // Fcitx might be used in super.onDestroy()

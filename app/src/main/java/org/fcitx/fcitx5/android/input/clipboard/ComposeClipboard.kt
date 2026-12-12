@@ -504,21 +504,8 @@ private fun AddMoreUi() {
 
 /**
  * 长按操作菜单：miuix Overlay 系列弹层（`OverlayListPopup`）。
- *
- * 该弹层不依赖系统 Dialog（内部只用 `AnimatedVisibility` + `Box` + `zIndex`），
- * 因此可在 IME 浮窗内使用；但它的宿主 `MiuixPopupHost` 必须由窗口根部的 miuix
- * `Scaffold` 提供（见 `ClipboardWindow.Content`）。
- *
- * 自带能力：窗口外点击 / 返回手势关闭、`ListPopupContent` 的 `surfaceContainer` 背景 +
- * 16dp 圆角 + clip-reveal 入场动画。
- *
- * **`enableWindowDim = false`**：miuix 在压暗模式下会额外组合一层
- * `AnimatedVisibility { Box(fillMaxSize().pointerInput{consume 全部事件}.background(windowDimming)) }`，
- * 即一块覆盖整个 IME 窗口的半透明层 + 全窗事件吞噬器，随 300ms 入场动画逐帧整窗重绘。
- * IME 本身已是浮层，压暗没有意义；而 `ListPopupLayout` 的 KDoc 明确「outside-tap dismiss
- * 与 enableWindowDim 无关」，因此关掉压暗**不损失**点击外部关闭。
- *
- * 定位沿用旧行为：以长按点为菜单左上角（外扩 8dp），越界则收回窗口内。
+ * 宿主 `MiuixPopupHost` 由窗口根部的 miuix `Scaffold` 提供（见 `ClipboardWindow.Content`）。
+ * 定位以长按点为菜单左上角（外扩 8dp），越界则收回窗口内。
  */
 @Composable
 private fun ClipboardActionMenu(
@@ -530,9 +517,6 @@ private fun ClipboardActionMenu(
     onDismissFinished: () -> Unit,
 ) {
     val pinned = entry.pinned
-    // anchorOffset 是 Compose 根坐标，而 PopupPositionProvider 要求窗口坐标。
-    // 弹层的父级是铺满整个窗口的容器，其 anchorBounds 左上角即「根原点在窗口中的位置」，
-    // 用它做一次换算即可，无需额外依赖 View 层级。
     val positionProvider = remember(anchorOffset) {
         object : PopupPositionProvider {
             override fun calculatePosition(
@@ -563,9 +547,7 @@ private fun ClipboardActionMenu(
         show = show,
         popupPositionProvider = positionProvider,
         alignment = PopupPositionProvider.Align.TopStart,
-        // 关掉全窗压暗层（见上方 KDoc）：省掉一整层覆盖 IME 窗口的逐帧动画绘制，
-        // 同时保留「点击窗口外关闭」。
-        enableWindowDim = false,
+        enableWindowDim = true,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {

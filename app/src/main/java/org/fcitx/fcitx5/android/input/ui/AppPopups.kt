@@ -25,7 +25,7 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
 /**
  * IME 内弹层的统一入口。
  *
- * 所有弹层都经由这里创建，调用方不再直接引用 miuix 的 `Overlay*` 组件。
+ * 调用方经由这里创建 IME 内的弹层。
  */
 object AppPopups {
 
@@ -39,7 +39,7 @@ object AppPopups {
 /**
  * 模态弹层。
  *
- * 替代裸用 `OverlayDialog`：集中边距，标题与正文之外的内容由 [content] 提供。
+ * 集中管理边距，标题与正文之外的内容由 [content] 提供。
  *
  * @param show 是否显示。**始终组合、只切本参数** —— 按状态条件包裹组件会让隐藏动画被跳过。
  * @param title 标题；null 表示无标题。
@@ -70,12 +70,12 @@ fun AppDialog(
  * 锚点式列表弹层。
  *
  * 用于「点某个格子后在它附近弹出选项列表」的形态。内容以 [ListPopupColumn] 承载，
- * 每行用 [AppPopupRow] 渲染，保证行高与配色一致。
+ * 每行用 [AppPopupRow] 渲染。
  *
  * @param show 是否显示。
  * @param positionProvider 锚点定位策略；调用方自行决定对齐方式。
  * @param onDismissRequest 请求关闭。
- * @param enableWindowDim 是否压暗背景；IME 内部层叠较多，默认关闭。
+ * @param enableWindowDim 是否压暗背景。
  * @param content 列表内容，通常是一串 [AppPopupRow]。
  */
 @Composable
@@ -84,7 +84,7 @@ fun AppListPopup(
     positionProvider: PopupPositionProvider,
     onDismissRequest: () -> Unit,
     alignment: PopupPositionProvider.Align = PopupPositionProvider.Align.TopStart,
-    enableWindowDim: Boolean = false,
+    enableWindowDim: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     OverlayListPopup(
@@ -123,16 +123,16 @@ fun AppPopupRow(
 /**
  * 自绘弹层。
  *
- * 给「内容形态不接近 miuix 现成组件」的场景：外壳仍然走 miuix 的弹层机制
+ * 用于内容形态不接近 miuix 现成组件的场景，外壳走 miuix 弹层机制。
  * （进出场动画、压暗、返回键、宿主归属），内容完全自绘。
  *
  * [renderInRootScaffold] 决定渲进根 Scaffold 还是当前 Scaffold：同一棵组合内有多层弹层时，
- * 让低层弹层留在本地宿主、高层进根宿主，可避免低层盖住高层。
+ * 低层弹层留在本地宿主，高层进根宿主。
  *
  * @param visible 显示状态（需要可变，弹层内部会回写）。
  * @param enterTransition 进入动画；null 用 miuix 默认。
  * @param exitTransition 退出动画；null 用 miuix 默认。
- * @param enableWindowDim 是否压暗。
+ * @param enableWindowDim 是否压暗；默认开启，保留 miuix 弹层的阴影与层次。
  * @param renderInRootScaffold 是否渲进根 Scaffold。
  * @param content 自绘内容。
  */
@@ -142,7 +142,7 @@ fun AppPopupPanel(
     onDismissRequest: () -> Unit,
     enterTransition: EnterTransition? = null,
     exitTransition: ExitTransition? = null,
-    enableWindowDim: Boolean = false,
+    enableWindowDim: Boolean = true,
     enableBackHandler: Boolean = true,
     renderInRootScaffold: Boolean = false,
     content: @Composable () -> Unit,
@@ -163,7 +163,7 @@ fun AppPopupPanel(
 /**
  * 供自绘弹层复用的内边距。
  *
- * 与 [AppPopups] 的边距保持同一口径，避免自绘内容与标准弹层在视觉上对不齐。
+ * 与 [AppPopups] 的边距保持同一口径。
  */
 @Composable
 fun AppPopupContentPadding(): PaddingValues = PaddingValues(
@@ -197,7 +197,7 @@ fun AppSnackbarHost(
 /**
  * 取当前组合树的 Snackbar 宿主状态；未提供时返回 null。
  *
- * 调用方据此决定是否要弹 Snackbar，避免在没有宿主的环境里空转。
+ * 调用方据此决定是否要弹 Snackbar。
  */
 @Composable
 fun rememberAppSnackbar(): SnackbarHostState? = LocalAppSnackbarHost.current

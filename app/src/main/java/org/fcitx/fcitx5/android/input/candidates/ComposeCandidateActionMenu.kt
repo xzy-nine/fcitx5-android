@@ -7,6 +7,8 @@ package org.fcitx.fcitx5.android.input.candidates
 
 import android.graphics.Rect
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,10 +68,10 @@ class ComposeCandidateActionMenu :
     private val _state = MutableStateFlow<CandidateActionMenuState?>(null)
     val state: StateFlow<CandidateActionMenuState?> = _state.asStateFlow()
 
-    // 请求版本号：show()/dismiss() 每次自增，防止异步 fcitx 请求回来时覆盖最新状态。
+    // 请求版本号：show()/dismiss() 每次自增。
     private var requestVersion = 0L
 
-    // 菜单显示期间订阅 Fcitx 事件；候选内容变化即关闭菜单，避免离开候选后菜单还在。
+    // 菜单显示期间订阅 Fcitx 事件，候选内容变化即关闭菜单。
     private var watchJob: Job? = null
 
     @Composable
@@ -102,11 +104,10 @@ class ComposeCandidateActionMenu :
         }
     }
 
-    /** 订阅事件：候选面板或分页数据变化说明已离开触发长按的候选，关闭菜单。 */
+    /** 候选面板或分页数据变化时关闭菜单。 */
     private fun watchCandidates(version: Long) {
         watchJob?.cancel()
         watchJob = service.lifecycleScope.launch {
-            // 等待第一个候选变化事件；dismiss/新请求会取消本协程。
             fcitx.peek { eventFlow }.first {
                 it is FcitxEvent.InputPanelEvent || it is FcitxEvent.PagedCandidateEvent
             }
@@ -173,6 +174,9 @@ private fun CandidateActionMenuPopup(
             text = state.title,
             color = MiuixTheme.colorScheme.primary,
             maxLines = 1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         )
         if (state.actions.isNotEmpty()) {
             HorizontalDivider()

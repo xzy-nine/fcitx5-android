@@ -378,9 +378,9 @@ private fun CandidateItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = MiuixTheme.colorScheme
-    // 本 item 左上角在窗口坐标系中的位置，与按压点相加得到长按的窗口绝对坐标。
+    // item 左上角在窗口坐标系中的位置。
     val itemOrigin = remember { mutableStateOf(Offset.Zero) }
-    // 最近一次按压点（本 item 局部坐标）。
+    // 最近一次按压点在 item 局部坐标系中的位置。
     val pressOffset = remember { mutableStateOf(Offset.Zero) }
     val interactionSource = remember { MutableInteractionSource() }
     LaunchedEffect(interactionSource) {
