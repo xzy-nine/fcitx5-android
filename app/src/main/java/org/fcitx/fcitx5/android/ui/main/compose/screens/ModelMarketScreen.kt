@@ -421,14 +421,7 @@ private fun ModelRow(
     selectedModelId: String,
 ) {
     val context = LocalContext.current
-    // isDownloaded 是同步磁盘遍历：用 revision 缓存，下载进度触发的频繁重组不再反复扫盘
-    val revision by category.revision.collectAsState()
-    val downloaded = remember(revision, downloadingId, model.id) {
-        category.isDownloaded(context, model)
-    }
-    val isTarget = downloadingId == model.id
-    val inUse = model.id == selectedModelId
-    val failed = isTarget && downloadState is MarketDownloadState.Error
+    val status = rememberModelStatus(category, model, downloadState, downloadingId, selectedModelId)
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
@@ -436,20 +429,8 @@ private fun ModelRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(text = model.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                text = listOfNotNull(
-                    model.description.takeIf { it.isNotBlank() },
-                    stringResource(
-                        if (downloaded) R.string.market_model_state_ready
-                        else R.string.market_model_state_missing
-                    ),
-                ).joinToString(" · "),
-                color = if (downloaded) MiuixTheme.colorScheme.primary
-                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (isTarget) {
+            ModelStateLine(model, status.downloaded, includeSize = false)
+            if (status.isTarget) {
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
@@ -469,31 +450,13 @@ private fun ModelRow(
         }
         when {
             // 未下载：只有下载/取消/重试，不能「使用」
-            !downloaded -> TextButton(
-                text = stringResource(
-                    when {
-                        failed -> R.string.market_model_retry_download
-                        isTarget -> R.string.market_model_cancel_download
-                        else -> R.string.market_model_download
-                    }
-                ),
-                onClick = {
-                    if (isTarget && !failed) category.cancelDownload()
-                    else category.downloadModel(context, model)
-                },
-            )
-            inUse -> Text(
+            !status.downloaded -> DownloadButton(category, model, status)
+            status.inUse -> Text(
                 text = stringResource(R.string.market_model_in_use),
                 color = MiuixTheme.colorScheme.primary,
             )
             else -> {
-                IconButton(onClick = { category.deleteModel(context, model) }) {
-                    Icon(
-                        imageVector = MiuixIcons.Delete,
-                        contentDescription = stringResource(R.string.market_model_delete),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                DeleteModelButton { category.deleteModel(context, model) }
                 TextButton(
                     text = stringResource(R.string.market_model_select),
                     onClick = { category.selectModel(context, model) },
@@ -501,6 +464,84 @@ private fun ModelRow(
             }
         }
     }
+}
+
+@Composable
+private fun DownloadButton(category: MarketCategory, model: MarketModel, status: ModelStatus) {
+    val context = LocalContext.current
+    TextButton(
+        text = stringResource(
+            when {
+                status.failed -> R.string.market_model_retry_download
+                status.isTarget -> R.string.market_model_cancel_download
+                else -> R.string.market_model_download
+            }
+        ),
+        onClick = {
+            if (status.isTarget && !status.failed) category.cancelDownload()
+            else category.downloadModel(context, model)
+        },
+    )
+}
+
+@Composable
+private fun ModelStateLine(model: MarketModel, downloaded: Boolean, includeSize: Boolean) {
+    Text(
+        text = listOfNotNull(
+            model.description.takeIf { it.isNotBlank() },
+            model.size.takeIf { includeSize && it.isNotBlank() },
+            stringResource(
+                if (downloaded) R.string.market_model_state_ready
+                else R.string.market_model_state_missing
+            ),
+        ).joinToString(" · "),
+        color = if (downloaded) MiuixTheme.colorScheme.primary
+        else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun DeleteModelButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = MiuixIcons.Delete,
+            contentDescription = stringResource(R.string.market_model_delete),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** 模型在当前分组下的展示状态；两种卡片共用同一套判定。 */
+private data class ModelStatus(
+    val downloaded: Boolean,
+    val isTarget: Boolean,
+    val inUse: Boolean,
+    val failed: Boolean,
+)
+
+/** isDownloaded 是同步磁盘遍历：用 revision 缓存，进度触发的重组不反复扫盘。 */
+@Composable
+private fun rememberModelStatus(
+    category: MarketCategory,
+    model: MarketModel,
+    downloadState: MarketDownloadState,
+    downloadingId: String?,
+    selectedModelId: String,
+): ModelStatus {
+    val context = LocalContext.current
+    val revision by category.revision.collectAsState()
+    val downloaded = remember(revision, downloadingId, model.id) {
+        category.isDownloaded(context, model)
+    }
+    val isTarget = downloadingId == model.id
+    return ModelStatus(
+        downloaded = downloaded,
+        isTarget = isTarget,
+        inUse = model.id == selectedModelId,
+        failed = isTarget && downloadState is MarketDownloadState.Error,
+    )
 }
 
 /** 下载进度文案（两种卡片共用，避免两处文案漂移）。 */
@@ -531,14 +572,7 @@ private fun ModelCard(
     selectedModelId: String,
 ) {
     val context = LocalContext.current
-    // isDownloaded 是同步磁盘遍历：用 revision 缓存，进度条触发的频繁重组不反复扫盘
-    val revision by category.revision.collectAsState()
-    val downloaded = remember(revision, downloadingId, model.id) {
-        category.isDownloaded(context, model)
-    }
-    val isTarget = downloadingId == model.id
-    val inUse = model.id == selectedModelId
-    val failed = isTarget && downloadState is MarketDownloadState.Error
+    val status = rememberModelStatus(category, model, downloadState, downloadingId, selectedModelId)
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
@@ -552,20 +586,9 @@ private fun ModelCard(
         ) {
             Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
                 Text(text = model.name)
-                Text(
-                    text = listOfNotNull(
-                        model.description.takeIf { it.isNotBlank() },
-                        model.size.takeIf { it.isNotBlank() },
-                        stringResource(
-                            if (downloaded) R.string.market_model_state_ready
-                            else R.string.market_model_state_missing
-                        ),
-                    ).joinToString(" · "),
-                    color = if (downloaded) MiuixTheme.colorScheme.primary
-                    else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
+                ModelStateLine(model, status.downloaded, includeSize = true)
 
-                if (isTarget) {
+                if (status.isTarget) {
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
@@ -585,36 +608,15 @@ private fun ModelCard(
 
             when {
                 // 未下载：只有下载/取消/重试，不能「使用」
-                !downloaded -> TextButton(
-                    text = stringResource(
-                        when {
-                            failed -> R.string.market_model_retry_download
-                            isTarget -> R.string.market_model_cancel_download
-                            else -> R.string.market_model_download
-                        }
-                    ),
-                    onClick = {
-                        when {
-                            failed -> category.downloadModel(context, model)
-                            isTarget -> category.cancelDownload()
-                            else -> category.downloadModel(context, model)
-                        }
-                    },
-                )
+                !status.downloaded -> DownloadButton(category, model, status)
                 // 已下载且在用：不再给动作，只显示状态
-                inUse -> Text(
+                status.inUse -> Text(
                     text = stringResource(R.string.market_model_in_use),
                     color = MiuixTheme.colorScheme.primary,
                 )
                 // 已下载且未在用：删除 + 使用
                 else -> {
-                    IconButton(onClick = { category.deleteModel(context, model) }) {
-                        Icon(
-                            imageVector = MiuixIcons.Delete,
-                            contentDescription = stringResource(R.string.market_model_delete),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    DeleteModelButton { category.deleteModel(context, model) }
                     TextButton(
                         text = stringResource(R.string.market_model_select),
                         onClick = { category.selectModel(context, model) },

@@ -78,7 +78,7 @@ import org.fcitx.fcitx5.android.input.keyboard.LayoutSwitchKey
 import org.fcitx.fcitx5.android.input.keyboard.ReturnKey
 import org.fcitx.fcitx5.android.input.keyboard.SpaceKey
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
-import org.fcitx.fcitx5.android.input.keyboard.spaceAndBackspaceGestureListener
+import org.fcitx.fcitx5.android.input.keyboard.rememberSpaceAndBackspaceGestureListener
 import org.fcitx.fcitx5.android.input.keyboard.spaceAndBackspaceSwipeSpec
 import org.fcitx.fcitx5.android.input.keyboard.rememberKeyboardVisuals
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
@@ -439,15 +439,7 @@ fun HandwritingKeyboardLayout(
                 else -> listenerState.value
             }
             val swipeSpec = def.spaceAndBackspaceSwipeSpec(spaceSwipeMoveCursor)
-            val gestureListener = remember(def, hapticOnRepeat) {
-                def.spaceAndBackspaceGestureListener(
-                    view = view,
-                    onAction = { action ->
-                        listenerState.value?.onKeyAction(action, KeyActionListener.Source.Keyboard)
-                    },
-                    hapticOnRepeat = hapticOnRepeat,
-                )
-            }
+            val gestureListener = rememberSpaceAndBackspaceGestureListener(def, view, listenerState, hapticOnRepeat)
             ComposeKey(
                 def = def,
                 keyId = keyId,

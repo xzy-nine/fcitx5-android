@@ -9,19 +9,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
 import org.fcitx.fcitx5.android.BuildConfig
-import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.broadcast.BroadcastBackupFilter
 import org.fcitx.fcitx5.android.utils.Const
 import org.fcitx.fcitx5.android.utils.appContext
-import org.fcitx.fcitx5.android.utils.errorRuntime
-import org.fcitx.fcitx5.android.utils.extract
 import org.fcitx.fcitx5.android.utils.versionCodeCompat
-import org.fcitx.fcitx5.android.utils.withTempDir
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 object UserDataManager {
@@ -59,7 +54,6 @@ object UserDataManager {
     private val sharedPrefsDir get() = UserDataDirectories.sharedPrefs
     private val dataBasesDir get() = UserDataDirectories.databases
     private val externalDir get() = UserDataDirectories.external
-    private val recentlyUsedDir get() = UserDataDirectories.recentlyUsed
 
     @OptIn(ExperimentalSerializationApi::class)
     fun export(dest: OutputStream, timestamp: Long = System.currentTimeMillis()) = runCatching {
@@ -88,25 +82,10 @@ object UserDataManager {
     }
 
     fun import(src: InputStream) = runCatching {
-        ZipInputStream(src).use { zipStream ->
-            withTempDir { tempDir ->
-                val extracted = zipStream.extract(tempDir)
-                val metadataFile = extracted.find { it.name == "metadata.json" }
-                    ?: errorRuntime(R.string.exception_user_data_metadata)
-                val metadata = json.decodeFromString<Metadata>(metadataFile.readText())
-                if (metadata.packageName != BuildConfig.APPLICATION_ID)
-                    errorRuntime(R.string.exception_user_data_package_name_mismatch)
-                UserDataDirectories.copy(File(tempDir, "shared_prefs"), sharedPrefsDir)
-                // custom: 忽略备份 zip 内携带的广播“已配对应用”库（配对密钥在本机 Keystore，
-                // 不可迁移），只丢弃不解入，本机已有的有效配对保持不变
-                val tempDatabases = File(tempDir, "databases")
-                BroadcastBackupFilter.deleteBroadcastDatabaseFiles(tempDatabases)
-                UserDataDirectories.copy(tempDatabases, dataBasesDir)
-                UserDataDirectories.copy(File(tempDir, "external"), externalDir)
-                // keep importing recently_used for backwords compatibility
-                UserDataDirectories.copy(File(tempDir, "recently_used"), recentlyUsedDir)
-                metadata
-            }
-        }
+        UserDataDirectories.importZip(
+            src,
+            decode = { json.decodeFromString<Metadata>(it) },
+            verify = { it.packageName == BuildConfig.APPLICATION_ID },
+        )
     }
 }

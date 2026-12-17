@@ -213,6 +213,23 @@ fun rememberActiveTheme(): Theme {
  * 纵向/横向边距按屏幕方向二选一。传入原语而非 `ThemePrefs`，
  * 避免本函数依赖 Android 的 `SharedPreferences`。
  */
+/** 从主题偏好读取全部键视觉参数并构建 [ToolbarVisuals] 之外的键盘视觉。 */
+fun buildKeyboardVisualsFromPrefs(theme: Theme, landscape: Boolean): KeyboardVisuals {
+    val prefs = ThemeManager.prefs
+    return buildKeyboardVisuals(
+        theme = theme,
+        landscape = landscape,
+        bordered = prefs.keyBorder.getValue(),
+        borderStroke = prefs.keyBorderStroke.getValue(),
+        rippled = prefs.keyRippleEffect.getValue(),
+        keyRadius = prefs.keyRadius.getValue(),
+        keyHorizontalMargin = prefs.keyHorizontalMargin.getValue(),
+        keyHorizontalMarginLandscape = prefs.keyHorizontalMarginLandscape.getValue(),
+        keyVerticalMargin = prefs.keyVerticalMargin.getValue(),
+        keyVerticalMarginLandscape = prefs.keyVerticalMarginLandscape.getValue(),
+    )
+}
+
 fun buildKeyboardVisuals(
     theme: Theme,
     landscape: Boolean,
@@ -259,18 +276,6 @@ fun rememberKeyboardVisuals(): KeyboardVisuals {
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val theme = rememberActiveTheme()
     return remember(theme, landscape) {
-        val prefs = ThemeManager.prefs
-        buildKeyboardVisuals(
-            theme = theme,
-            landscape = landscape,
-            bordered = prefs.keyBorder.getValue(),
-            borderStroke = prefs.keyBorderStroke.getValue(),
-            rippled = prefs.keyRippleEffect.getValue(),
-            keyRadius = prefs.keyRadius.getValue(),
-            keyHorizontalMargin = prefs.keyHorizontalMargin.getValue(),
-            keyHorizontalMarginLandscape = prefs.keyHorizontalMarginLandscape.getValue(),
-            keyVerticalMargin = prefs.keyVerticalMargin.getValue(),
-            keyVerticalMarginLandscape = prefs.keyVerticalMarginLandscape.getValue(),
-        )
+        buildKeyboardVisualsFromPrefs(theme, landscape)
     }
 }

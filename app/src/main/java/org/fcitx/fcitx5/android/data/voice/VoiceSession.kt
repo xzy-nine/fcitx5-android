@@ -213,14 +213,7 @@ class VoiceSession(
                 return@launch
             }
             val started = client().start(spec, object : VoiceAsrClient.Callback {
-                override fun onPartial(text: String) {
-                    if (seq != sessionSeq.get() || text.isEmpty() || text == lastPartial) return
-                    lastPartial = text
-                    _state.value = _state.value.copy(recognizedText = text)
-                    mainHandler.post {
-                        if (seq == sessionSeq.get()) callbacks.onPartialText(text)
-                    }
-                }
+                override fun onPartial(text: String) = handlePartial(seq, text)
 
                 override fun onError(message: String) {
                     if (seq != sessionSeq.get()) return
@@ -245,6 +238,16 @@ class VoiceSession(
             }
         }
         return true
+    }
+
+    /** 本地与在线识别共用的中间结果处理：按会话序号丢弃过期回调并去重。 */
+    private fun handlePartial(seq: Int, text: String) {
+        if (seq != sessionSeq.get() || text.isEmpty() || text == lastPartial) return
+        lastPartial = text
+        _state.value = _state.value.copy(recognizedText = text)
+        mainHandler.post {
+            if (seq == sessionSeq.get()) callbacks.onPartialText(text)
+        }
     }
 
     /**
@@ -443,14 +446,7 @@ class VoiceSession(
         }
 
         val callback = object : OnlineAsrCallback {
-            override fun onPartial(text: String) {
-                if (seq != sessionSeq.get() || text.isEmpty() || text == lastPartial) return
-                lastPartial = text
-                _state.value = _state.value.copy(recognizedText = text)
-                mainHandler.post {
-                    if (seq == sessionSeq.get()) callbacks.onPartialText(text)
-                }
-            }
+            override fun onPartial(text: String) = handlePartial(seq, text)
 
             override fun onFinal(text: String) {
                 if (seq != sessionSeq.get() || sessionFinished) return

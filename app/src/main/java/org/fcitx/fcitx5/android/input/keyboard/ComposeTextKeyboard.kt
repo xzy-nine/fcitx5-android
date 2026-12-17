@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import org.fcitx.fcitx5.android.R
@@ -493,6 +494,23 @@ internal fun KeyDef.spaceAndBackspaceSwipeSpec(
  *
  * @param view 仅用于 `InputFeedbacks.hapticFeedback`（重复振动）
  */
+/** 记住一个空格与退格的滑行监听，动作派发给当前按键监听状态。 */
+@Composable
+internal fun rememberSpaceAndBackspaceGestureListener(
+    def: KeyDef,
+    view: View,
+    listenerState: State<KeyActionListener?>,
+    hapticOnRepeat: Boolean,
+) = remember(def, hapticOnRepeat) {
+    def.spaceAndBackspaceGestureListener(
+        view = view,
+        onAction = { action ->
+            listenerState.value?.onKeyAction(action, KeyActionListener.Source.Keyboard)
+        },
+        hapticOnRepeat = hapticOnRepeat,
+    )
+}
+
 internal fun KeyDef.spaceAndBackspaceGestureListener(
     view: View,
     onAction: (KeyAction) -> Unit,

@@ -33,7 +33,7 @@ import org.fcitx.fcitx5.android.input.keyboard.ComposeKey
 import org.fcitx.fcitx5.android.input.keyboard.ComposeKeyboardRows
 import org.fcitx.fcitx5.android.input.keyboard.KeyInsets
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayout
-import org.fcitx.fcitx5.android.input.keyboard.buildKeyboardVisuals
+import org.fcitx.fcitx5.android.input.keyboard.buildKeyboardVisualsFromPrefs
 import org.fcitx.fcitx5.android.input.keyboard.gapRatioFromBlankPercent
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
 
@@ -74,18 +74,7 @@ fun ThemePreviewContent(
         prefs.keyHorizontalMargin.getValue(),
         prefs.keyVerticalMargin.getValue(),
     ) {
-        buildKeyboardVisuals(
-            theme = theme,
-            landscape = false,
-            bordered = prefs.keyBorder.getValue(),
-            borderStroke = prefs.keyBorderStroke.getValue(),
-            rippled = prefs.keyRippleEffect.getValue(),
-            keyRadius = prefs.keyRadius.getValue(),
-            keyHorizontalMargin = prefs.keyHorizontalMargin.getValue(),
-            keyHorizontalMarginLandscape = prefs.keyHorizontalMarginLandscape.getValue(),
-            keyVerticalMargin = prefs.keyVerticalMargin.getValue(),
-            keyVerticalMarginLandscape = prefs.keyVerticalMarginLandscape.getValue(),
-        )
+        buildKeyboardVisualsFromPrefs(theme, landscape = false)
     }
     val split = keyboardPrefs.splitKeyboard.preferenceState()
     val blankRatio = keyboardPrefs.splitKeyboardBlankRatio.preferenceState()

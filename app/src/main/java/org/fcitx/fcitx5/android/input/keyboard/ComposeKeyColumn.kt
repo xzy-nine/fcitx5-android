@@ -62,15 +62,7 @@ fun ComposeKeyColumn(
                 val swipeSpec = remember(def, spaceSwipeMoveCursor) {
                     def.spaceAndBackspaceSwipeSpec(spaceSwipeMoveCursor)
                 }
-                val gestureListener = remember(def, hapticOnRepeat) {
-                    def.spaceAndBackspaceGestureListener(
-                        view = view,
-                        onAction = { action ->
-                            listenerState.value?.onKeyAction(action, KeyActionListener.Source.Keyboard)
-                        },
-                        hapticOnRepeat = hapticOnRepeat,
-                    )
-                }
+                val gestureListener = rememberSpaceAndBackspaceGestureListener(def, view, listenerState, hapticOnRepeat)
                 ComposeKey(
                     def = def,
                     keyId = keyIdBase + index,

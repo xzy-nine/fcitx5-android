@@ -26,6 +26,26 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 
 /**
+ * IME 浮层 ComposeView 的公共宿主：强制 LTR、按 View 树生命周期释放组合，
+ * 并在键盘主题明度对应的 MiuixTheme 内渲染 [content]。
+ */
+fun ComposeView.applyImeComposition(content: @Composable () -> Unit): ComposeView = apply {
+    layoutDirection = View.LAYOUT_DIRECTION_LTR
+    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    setContent {
+        val theme = rememberActiveTheme()
+        val mode = if (Color(theme.keyboardColor).luminance() > 0.5f) {
+            ColorSchemeMode.Light
+        } else {
+            ColorSchemeMode.Dark
+        }
+        MiuixTheme(controller = remember(mode) { ThemeController(mode) }) {
+            content()
+        }
+    }
+}
+
+/**
  * 为 [ComposeWindow] 创建统一的 View 宿主（ComposeView + MiuixTheme + 弹层宿主）。
  *
  * **弹层宿主必须在这里**：miuix 的 `OverlayDialog` / `OverlayListPopup` 通过
@@ -47,29 +67,17 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 fun createComposeWindowView(
     context: Context,
     content: @Composable () -> Unit,
-): ComposeView = ComposeView(context).apply {
-    layoutDirection = View.LAYOUT_DIRECTION_LTR
-    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-    setContent {
-        val theme = rememberActiveTheme()
-        val mode = if (Color(theme.keyboardColor).luminance() > 0.5f) {
-            ColorSchemeMode.Light
-        } else {
-            ColorSchemeMode.Dark
-        }
-        MiuixTheme(controller = remember(mode) { ThemeController(mode) }) {
-            val snackbarHostState = remember { SnackbarHostState() }
-            CompositionLocalProvider(LocalAppSnackbarHost provides snackbarHostState) {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    containerColor = Color.Transparent,
-                    contentWindowInsets = WindowInsets(0),
-                    snackbarHost = { AppSnackbarHost(snackbarHostState) },
-                ) {
-                    // insets 已清零，padding 恒为 0；调用方内容本就自己铺满窗口
-                    content()
-                }
-            }
+): ComposeView = ComposeView(context).applyImeComposition {
+    val snackbarHostState = remember { SnackbarHostState() }
+    CompositionLocalProvider(LocalAppSnackbarHost provides snackbarHostState) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0),
+            snackbarHost = { AppSnackbarHost(snackbarHostState) },
+        ) {
+            // insets 已清零，padding 恒为 0；调用方内容本就自己铺满窗口
+            content()
         }
     }
 }

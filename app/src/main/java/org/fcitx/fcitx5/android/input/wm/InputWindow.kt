@@ -52,9 +52,8 @@ sealed class InputWindow : Dependent {
 
     final override fun handle(scopeEvent: ScopeEvent) = manager.handle(scopeEvent)
 
-    abstract class SimpleInputWindow<T : SimpleInputWindow<T>> : IUniqueComponent<T>,
-        InputWindow() {
-
+    /** 窗口的唯一组件身份实现；两个窗口基类共用，避免各自的默认方法重复。 */
+    abstract class UniqueWindow<T : UniqueWindow<T>> : IUniqueComponent<T>, InputWindow() {
         override val type: KClass<out IUniqueComponent<*>> by lazy { defaultType() }
 
         override fun equals(other: Any?): Boolean = defaultEquals(other)
@@ -64,8 +63,9 @@ sealed class InputWindow : Dependent {
         override fun toString(): String = javaClass.name
     }
 
-    abstract class ExtendedInputWindow<T : ExtendedInputWindow<T>> : IUniqueComponent<T>,
-        InputWindow() {
+    abstract class SimpleInputWindow<T : SimpleInputWindow<T>> : UniqueWindow<T>()
+
+    abstract class ExtendedInputWindow<T : ExtendedInputWindow<T>> : UniqueWindow<T>() {
 
         open val showTitle: Boolean = true
 
@@ -78,14 +78,5 @@ sealed class InputWindow : Dependent {
          * 扩展件因此与工具栏共用同一套色源与高度。
          */
         open fun barExtension(): (@Composable () -> Unit)? = null
-
-        override val type: KClass<out IUniqueComponent<*>> by lazy { defaultType() }
-
-        override fun equals(other: Any?): Boolean = defaultEquals(other)
-
-        override fun hashCode(): Int = defaultHashCode()
-
-        override fun toString(): String = javaClass.name
-
     }
 }

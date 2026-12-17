@@ -180,23 +180,22 @@ class ComposeCandidateComponent :
     }
 
     private fun loadMoreIfNeeded() {
-        if (loadingMore || noMoreData) return
+        if (activeStateForLoadMore() != null) loadMore()
+    }
+
+    /** 加载更多候选的前置检查：返回当前 Active 状态，不满足条件时返回 null。 */
+    private fun activeStateForLoadMore(): CandidateBarState.Active? {
+        if (loadingMore || noMoreData) return null
         val currentState = _state.value
-        if (currentState !is CandidateBarState.Active) return
+        if (currentState !is CandidateBarState.Active) return null
         // 手写候选不在引擎候选表里，没有「下一批」可取
-        if (org.fcitx.fcitx5.android.input.handwriting.HandwritingCandidateFeed.isActive) return
-        if (currentState.total >= 0 && currentState.candidates.size >= currentState.total) return
-        loadMore()
+        if (org.fcitx.fcitx5.android.input.handwriting.HandwritingCandidateFeed.isActive) return null
+        if (currentState.total >= 0 && currentState.candidates.size >= currentState.total) return null
+        return currentState
     }
 
     private fun loadMore() {
-        if (loadingMore || noMoreData) return
-        val currentState = _state.value
-        if (currentState !is CandidateBarState.Active) return
-        // 手写候选不在引擎候选表里，没有「下一批」可取
-        if (org.fcitx.fcitx5.android.input.handwriting.HandwritingCandidateFeed.isActive) return
-        if (currentState.total >= 0 && currentState.candidates.size >= currentState.total) return
-
+        val currentState = activeStateForLoadMore() ?: return
         loadingMore = true
         val generation = _candidateGeneration
         val currentOffset = currentState.candidates.size

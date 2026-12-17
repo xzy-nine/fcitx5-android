@@ -114,22 +114,38 @@ const LAYERS = [
   { id: 'p6', title: '子模块测试代码' },
 ] as const
 
-/** 判断一行是否只有 import、package 或 use 声明。 */
-function isDeclarationLine(line: string): boolean {
-  return /^(?:import |package |use |#include |extern crate |mod )/.test(line)
+/** 判断一组源码行去掉空行、注释与注解后，是否只剩 import、package 或 use 声明。 */
+function isDeclarationsOnly(lines: readonly string[]): boolean {
+  const payload = lines
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !/^(?:\/\/|\/\*|\*|@|#(?!include))/.test(line))
+  return payload.length > 0 && payload.every((line) => /^(?:import |package |use |#include |extern crate |mod )/.test(line))
+}
+
+/**
+ * 判断克隆某一侧是否只覆盖声明行。
+ *
+ * jscpd 的字节区间对齐到词元，片段末尾常带上一段截断的下一行（如 `private` 或 KDoc 开头），
+ * 直接按片段文本判定会把纯 import 块误判为逻辑重复。按行号回读源码完整行再判定：
+ * 行数取自片段，内容取自源码，使截断行还原为它原本的注释或声明。
+ */
+function isImportOnlySide(sourceId: string, fragment: string, startLine: number): boolean {
+  let text: string
+  try {
+    text = readFileSync(sourceId, 'utf8')
+  } catch {
+    return isDeclarationsOnly(fragment.split(/\r?\n/))
+  }
+  const count = fragment.replace(/\r\n?/g, '\n').split('\n').length
+  return isDeclarationsOnly(text.split(/\r?\n/).slice(startLine - 1, startLine - 1 + count))
 }
 
 /** 判断两侧片段是否都只由声明构成。 */
 function isImportOnly(clone: Clone): boolean {
-  const declarations = (fragment: string): boolean => {
-    const lines = (fragment ?? '')
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '' && !/^(?:\/\/|\/\*|\*|@|#(?!include))/.test(line))
-    return lines.length > 0 && lines.every(isDeclarationLine)
-  }
-  return declarations(clone.duplicationA.fragment) && declarations(clone.duplicationB.fragment)
+  return (
+    isImportOnlySide(clone.duplicationA.sourceId, clone.duplicationA.fragment ?? '', clone.duplicationA.start.line) &&
+    isImportOnlySide(clone.duplicationB.sourceId, clone.duplicationB.fragment ?? '', clone.duplicationB.start.line)
+  )
 }
 
 /** 判断路径是否属于测试源码。 */

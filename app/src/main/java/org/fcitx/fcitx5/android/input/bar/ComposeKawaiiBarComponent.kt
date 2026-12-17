@@ -27,8 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +64,6 @@ import org.fcitx.fcitx5.android.input.dependency.context
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.dependency.inputView
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
-import org.fcitx.fcitx5.android.input.keyboard.rememberActiveTheme
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
 import org.fcitx.fcitx5.android.input.status.StatusAreaWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
@@ -343,19 +340,7 @@ class ComposeKawaiiBarComponent :
      * 不恒用 miuix onSurface —— miuix 主题明度与键盘主题可能不一致，会造成前景与底色反差不足）。
      */
     @Composable
-    private fun getVisuals(): ToolbarVisuals {
-        val theme = rememberActiveTheme()
-        val keyboardIsLight = Color(theme.keyboardColor).luminance() > 0.5f
-        val scrim = if (keyboardIsLight) Color.Black else Color.White
-        // 前景色随键盘明度取黑/白，确保与「键盘底色 + scrim」叠加后的工具栏底色对比足够
-        val foreground = if (keyboardIsLight) Color.Black else Color.White
-        return ToolbarVisuals(
-            // < 10%：只做「与键盘区分」的暗示，不遮挡背后的主题/背景图
-            barColor = scrim.copy(alpha = 0.08f),
-            iconColor = foreground,
-            textColor = foreground,
-        )
-    }
+    private fun getVisuals(): ToolbarVisuals = rememberToolbarVisuals()
 
     private fun createCallbacks(): ToolbarCallbacks {
         return ToolbarCallbacks(

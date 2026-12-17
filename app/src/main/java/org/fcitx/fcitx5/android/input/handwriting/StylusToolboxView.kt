@@ -19,14 +19,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import org.fcitx.fcitx5.android.input.keyboard.rememberActiveTheme
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
+import org.fcitx.fcitx5.android.input.wm.applyImeComposition
 import kotlin.math.roundToInt
 
 /** 工具箱按钮。 */
@@ -142,34 +136,20 @@ class StylusToolboxWindow(private val context: Context) {
     fun show(host: ViewGroup) {
         if (isShown) return
         val ctx = context
-        val composeCard = ComposeView(ctx).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val theme = rememberActiveTheme()
-                val mode = if (Color(theme.keyboardColor).luminance() > 0.5f) {
-                    ColorSchemeMode.Light
-                } else {
-                    ColorSchemeMode.Dark
-                }
-                MiuixTheme(controller = androidx.compose.runtime.remember(mode) {
-                    ThemeController(mode)
-                }) {
-                    StylusToolboxCard(
-                        candidates = candidatesState.value,
-                        engineLabel = engineLabelState.value,
-                        onAction = { action -> actionState.value(action) },
-                        onPick = { index -> pickState.value(index) },
-                        onHandleDragStart = { handlePressedState.value = true },
-                        onHandleDrag = { delta -> onHandleDrag(delta) },
-                        onHandleDragEnd = {
-                            handlePressedState.value = false
-                            savePosition()
-                        },
-                        handlePressed = handlePressedState.value,
-                    )
-                }
-            }
+        val composeCard = ComposeView(ctx).applyImeComposition {
+            StylusToolboxCard(
+                candidates = candidatesState.value,
+                engineLabel = engineLabelState.value,
+                onAction = { action -> actionState.value(action) },
+                onPick = { index -> pickState.value(index) },
+                onHandleDragStart = { handlePressedState.value = true },
+                onHandleDrag = { delta -> onHandleDrag(delta) },
+                onHandleDragEnd = {
+                    handlePressedState.value = false
+                    savePosition()
+                },
+                handlePressed = handlePressedState.value,
+            )
         }
         card = composeCard
         val container = FrameLayout(ctx).apply {

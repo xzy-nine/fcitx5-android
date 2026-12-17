@@ -6,15 +6,9 @@ package org.fcitx.fcitx5.android.data
 
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.BuildConfig
-import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.data.broadcast.BroadcastBackupFilter
-import org.fcitx.fcitx5.android.utils.errorRuntime
-import org.fcitx.fcitx5.android.utils.extract
-import org.fcitx.fcitx5.android.utils.withTempDir
 import timber.log.Timber
 import java.io.File
 import java.io.InputStream
-import java.util.zip.ZipInputStream
 
 /**
  * 用户数据导入兼容层（custom 分支专用）。
@@ -48,39 +42,17 @@ object UserDataImportCompat {
     private val legacyDebugPackageName: String
         get() = "$basePackageName.debug"
 
-    private val sharedPrefsDir get() = UserDataDirectories.sharedPrefs
-    private val dataBasesDir get() = UserDataDirectories.databases
-    private val externalDir get() = UserDataDirectories.external
-    private val recentlyUsedDir get() = UserDataDirectories.recentlyUsed
-
     /**
      * 导入用户数据 zip。与 [UserDataManager.import] 行为一致，但兼容历史 debug 包名。
      * 返回 zip 内的元数据（含导出时间）。
      */
     fun import(src: InputStream): Result<UserDataManager.Metadata> = runCatching {
-        ZipInputStream(src).use { zipStream ->
-            withTempDir { tempDir ->
-                val extracted = zipStream.extract(tempDir)
-                val metadataFile = extracted.find { it.name == "metadata.json" }
-                    ?: errorRuntime(R.string.exception_user_data_metadata)
-                val metadata = json.decodeFromString<UserDataManager.Metadata>(
-                    metadataFile.readText()
-                )
-                if (metadata.packageName.removeSuffix(".debug") != basePackageName)
-                    errorRuntime(R.string.exception_user_data_package_name_mismatch)
-                migrateLegacySharedPrefs(File(tempDir, "shared_prefs"))
-                UserDataDirectories.copy(File(tempDir, "shared_prefs"), sharedPrefsDir)
-                // custom: 忽略备份 zip 内携带的广播“已配对应用”库（配对密钥在本机 Keystore，
-                // 不可迁移），只丢弃不解入，本机已有的有效配对保持不变
-                val tempDatabases = File(tempDir, "databases")
-                BroadcastBackupFilter.deleteBroadcastDatabaseFiles(tempDatabases)
-                UserDataDirectories.copy(tempDatabases, dataBasesDir)
-                UserDataDirectories.copy(File(tempDir, "external"), externalDir)
-                // keep importing recently_used for backwards compatibility
-                UserDataDirectories.copy(File(tempDir, "recently_used"), recentlyUsedDir)
-                metadata
-            }
-        }
+        UserDataDirectories.importZip(
+            src,
+            decode = { json.decodeFromString<UserDataManager.Metadata>(it) },
+            verify = { it.packageName.removeSuffix(".debug") == basePackageName },
+            beforeCopy = { tempDir -> migrateLegacySharedPrefs(File(tempDir, "shared_prefs")) },
+        )
     }
 
     /**
