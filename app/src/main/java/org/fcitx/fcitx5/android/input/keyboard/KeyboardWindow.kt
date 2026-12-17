@@ -44,17 +44,13 @@ import org.fcitx.fcitx5.android.ui.main.SymbolSliderEditActivity
 import org.mechdancer.dependency.manager.must
 
 /**
- * 键盘窗口（`Docs/KeyboardComposePlan.md` 批次 C3）。
+ * 键盘窗口。
  *
- * 由 View 改为 [ComposeWindow]：
- *
- * - 视图由 `InputWindowManager` 的统一 ComposeView 宿主承载（D1），essential 窗口的
- *   Composition 被缓存、不 dispose（键盘正需要这个缓存）；
- * - 布局切换不再 `addView/removeView`，而是写 [currentLayout] 这个 Compose 状态（D2）；
- * - 键盘尺寸上报走 `Modifier.onSizeChanged`（D3，首次布局即上报一次）；
- * - 布局切换通知工具栏时机不变（D4）；
- * - 按键/弹层出口原样透传（D5/D6），按键 id 由 [ComposeKey] 依布局位置自造；
- * - 窗口生命周期回调改为写状态层（D12），不再 mutate View。
+ * - 视图由 `InputWindowManager` 的统一 ComposeView 宿主承载，essential 窗口的 Composition 被缓存；
+ * - 布局切换写 [currentLayout] 这个 Compose 状态；
+ * - 键盘尺寸由 `Modifier.onSizeChanged` 上报，首次布局即上报一次；
+ * - 按键与弹层出口透传，按键 id 由 [ComposeKey] 依布局位置生成；
+ * - 窗口生命周期回调写状态层。
  */
 class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), EssentialWindow,
     ComposeWindow, InputBroadcastReceiver {
@@ -219,7 +215,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
     }
 
     // -----------------------------------------------------------------------
-    // 布局切换（D2：保留 postpone 语义 —— Picker 依赖它先切内部布局再 attach 窗口）
+    // 布局切换保留 postpone 语义：Picker 依赖它先切内部布局再 attach 窗口
     // -----------------------------------------------------------------------
 
     fun switchLayout(to: String) {

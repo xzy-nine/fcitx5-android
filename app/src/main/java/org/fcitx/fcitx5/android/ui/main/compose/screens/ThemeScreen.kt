@@ -5,13 +5,11 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import android.view.ViewOutlineProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -32,33 +29,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.ui.main.compose.settings.ManagedPrefsScreen
+import org.fcitx.fcitx5.android.input.keyboard.preferenceState
 import org.fcitx.fcitx5.android.ui.main.settings.theme.CustomThemeActivity
-import org.fcitx.fcitx5.android.ui.main.settings.theme.KeyboardPreviewUi
-import org.fcitx.fcitx5.android.ui.main.settings.theme.NewThemeEntryUi
-import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeThumbnailUi
+import org.fcitx.fcitx5.android.ui.main.settings.theme.NewThemeEntry
+import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemePreviewContent
+import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeThumbnail
+import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeThumbnailState
 import org.fcitx.fcitx5.android.utils.importErrorDialog
 import org.fcitx.fcitx5.android.utils.queryFileName
 import org.fcitx.fcitx5.android.utils.toast
@@ -75,16 +71,12 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.UUID
 
 /**
- * Compose renderer for the theme page (replaces ThemeFragment + ThemeListFragment + ThemeSettingsFragment).
- * The keyboard preview is kept as a View (AndroidView wrapping KeyboardPreviewUi); the theme list and
- * the config section are rendered with Compose.
+ * 主题页的 Compose 实现：主题预览、主题列表与配置区均由 Compose 渲染。
  */
 @Composable
 fun ThemeScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    var previewHeightPx by remember { mutableIntStateOf(0) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val pagerState = rememberPagerState { 2 }
     var themes by remember { mutableStateOf(ThemeManager.getAllThemes()) }
@@ -213,43 +205,23 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
     ) {
         item {
             Column(Modifier.fillParentMaxSize()) {
-                // keyboard preview kept as a View. Rebuild on orientation change so the measured
-                // height follows the active keyboard-height percent, and use the full measured size
-                // (no extra 0.5 scaling, which shrank the preview to ~20% of the screen height).
-                // 预览宽度取本页实测宽度：分栏时它与屏幕宽度不同，用屏幕宽度换算的键盘高度会让
-                // 预览被横向压扁、纵向裁掉。
-                val orientation = LocalConfiguration.current.orientation
-                BoxWithConstraints(
+                val keyboardPrefs = remember { AppPrefs.getInstance().keyboard }
+                val keyboardHeightPercent = keyboardPrefs.keyboardHeightPercent.preferenceState()
+                val toolbarHeightPercent = keyboardPrefs.toolbarHeight.preferenceState()
+                val previewHeight =
+                    (LocalConfiguration.current.screenHeightDp *
+                            (keyboardHeightPercent + toolbarHeightPercent) / 100f).dp
+                Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(with(density) { previewHeightPx.toDp() })
+                        .height(previewHeight)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.TopCenter,
+                        .background(MiuixTheme.colorScheme.surfaceContainerHighest)
                 ) {
-                    val previewWidthPx = constraints.maxWidth
-                    val preview = remember(orientation, previewWidthPx) {
-                        KeyboardPreviewUi(context, activeTheme).also { ui ->
-                            ui.containerWidthPx = previewWidthPx
-                            ui.onSizeMeasured = { _, h -> previewHeightPx = h }
-                            ui.recalculateSize()
-                        }
-                    }
-                    // key on the orientation so AndroidView re-runs its factory when the device
-                    // rotates: the factory is only executed once per composition slot, otherwise the
-                    // old preview (with the previous keyboard-height percent) stays mounted
-                    key(orientation, previewWidthPx) {
-                        AndroidView(
-                            factory = {
-                                preview.root.apply {
-                                    outlineProvider = ViewOutlineProvider.BOUNDS
-                                    elevation = with(density) { 4.dp.toPx() }
-                                }
-                            },
-                            update = { preview.setTheme(activeTheme) },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                    ThemePreviewContent(
+                        theme = activeTheme,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
                 TabRow(
                     tabs = listOf(
@@ -286,16 +258,16 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 item {
-                                    NewThemeEntryView(onClick = { showNewDialog = true })
+                                    NewThemeEntry(onClick = { showNewDialog = true })
                                 }
                                 items(themes, key = { it.name }) { theme ->
                                     val state = when {
-                                        theme.name == activeTheme.name -> ThemeThumbnailUi.State.Selected
-                                        lightName == theme.name -> ThemeThumbnailUi.State.LightMode
-                                        darkName == theme.name -> ThemeThumbnailUi.State.DarkMode
-                                        else -> ThemeThumbnailUi.State.Normal
+                                        theme.name == activeTheme.name -> ThemeThumbnailState.Selected
+                                        lightName == theme.name -> ThemeThumbnailState.LightMode
+                                        darkName == theme.name -> ThemeThumbnailState.DarkMode
+                                        else -> ThemeThumbnailState.Normal
                                     }
-                                    ThemeThumbnailView(
+                                    ThemeThumbnail(
                                         theme = theme,
                                         state = state,
                                         onClick = { selectTheme(theme) },
@@ -491,38 +463,4 @@ private fun FollowSystemThemeConfirmDialog(
             )
         }
     }
-}
-
-@Composable
-private fun NewThemeEntryView(onClick: () -> Unit) {
-    val context = LocalContext.current
-    val ui = remember { NewThemeEntryUi(context) }
-    AndroidView(
-        factory = { ui.root },
-        update = { root -> root.setOnClickListener { onClick() } },
-        modifier = Modifier.size(128.dp, 92.dp),
-    )
-}
-
-@Composable
-private fun ThemeThumbnailView(
-    theme: Theme,
-    state: ThemeThumbnailUi.State,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onEdit: () -> Unit,
-) {
-    val context = LocalContext.current
-    val ui = remember(context) { ThemeThumbnailUi(context) }
-    AndroidView(
-        factory = { ui.root },
-        update = {
-            ui.setTheme(theme)
-            ui.setChecked(state)
-            ui.root.setOnClickListener { onClick() }
-            ui.root.setOnLongClickListener { onLongClick(); true }
-            ui.editButton.setOnClickListener { onEdit() }
-        },
-        modifier = Modifier.size(128.dp, 92.dp),
-    )
 }

@@ -33,7 +33,7 @@ import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 
 /**
- * 数字键盘的状态层（`Docs/KeyboardComposePlan.md` 批次 C2）。
+ * 数字键盘的状态层。
  *
  * 由窗口持有（跨重组、跨布局切换存活）；符号集来自 [RecentlyUsed] 数据源。
  *
@@ -86,7 +86,7 @@ class NumberKeyboardState {
 }
 
 /**
- * Compose 版数字键盘（批次 C2；横屏分体的历史符号面板为 C5）。
+ * 数字键盘的 Compose 渲染，包含横屏分体的历史符号面板。
  *
  * 两种布局：
  *

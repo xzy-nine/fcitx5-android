@@ -190,7 +190,7 @@ fun TextEditingContent(
 }
 
 /**
- * 方向键按钮：长按连续触发（复刻旧 `CustomGestureView(repeatEnabled = true)`）。
+ * 方向键按钮：长按连续触发。
  *
  * 单击与重复均由 [repeatableClick] 统一派发，因此 miuix 按钮自身的 `onClick` 传空实现，
  * 避免短按被派发两次。

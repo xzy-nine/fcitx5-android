@@ -94,7 +94,7 @@ fun ComposeRecentSymbolsPanel(
     }
 }
 
-/** 空态占位提示（View: `emptyHint` TextView，居中）。 */
+/** 空态占位提示，居中显示。 */
 @Composable
 private fun EmptyHint() {
     val visuals = rememberKeyboardVisuals()
@@ -105,7 +105,7 @@ private fun EmptyHint() {
         modifier = Modifier.fillMaxWidth(),
         style = TextStyle(
             fontSize = with(density) { EmptyHintTextSize.dp.toSp() },
-            // View: (altKeyTextColor and 0x00FFFFFF) or (0x80 shl 24) → 半透明
+            // 空态提示用半透明的替代键文字色
             color = visuals.altKeyTextColor.copy(alpha = 0.5f),
             textAlign = TextAlign.Center,
         ),
@@ -116,7 +116,7 @@ private fun EmptyHint() {
 // 子按钮外观
 // ---------------------------------------------------------------------------
 
-/** 「!?#」布局切换按钮（View: `SWITCH_TEXT_SIZE` + BOLD + AltForeground）。 */
+/** 「!?#」布局切换按钮。 */
 private fun layoutSwitchCellDef() = KeyDef(
     KeyDef.Appearance.Text(
         displayText = "!?#",
@@ -128,7 +128,7 @@ private fun layoutSwitchCellDef() = KeyDef(
     null,
 )
 
-/** 历史符号格子（View: `TEXT_SIZE` + 键面由 `mainText.text` 逐格写入）。 */
+/** 历史符号格子。 */
 private fun symbolCellDef(symbol: String) = KeyDef(
     KeyDef.Appearance.Text(
         displayText = symbol,
@@ -140,19 +140,19 @@ private fun symbolCellDef(symbol: String) = KeyDef(
     null,
 )
 
-/** 历史符号网格列数（View: `COLUMN_COUNT`）。 */
+/** 历史符号网格列数。 */
 private const val Columns = 4
 
-/** 格子高度系数（View: `CELL_HEIGHT_FACTOR`，扁矩形紧凑排列）。 */
+/** 格子高度系数，扁矩形紧凑排列。 */
 private const val CellHeightFactor = 0.6f
 
-/** 符号字号（View: `TEXT_SIZE`，与数字键一致）。 */
+/** 符号字号，与数字键一致。 */
 private const val SymbolTextSize = 26f
 
-/** 「!?#」按钮字号（View: `SWITCH_TEXT_SIZE`，适配窄列）。 */
+/** 「!?#」按钮字号，适配窄列。 */
 private const val SwitchTextSize = 12f
 
-/** 空态提示字号（View: `setTextSize(COMPLEX_UNIT_DIP, 14f)`）。 */
+/** 空态提示字号。 */
 private const val EmptyHintTextSize = 14f
 
 /** 键 id 基址：与数字键盘各行的 id 段（0/100/200/300）错开。 */

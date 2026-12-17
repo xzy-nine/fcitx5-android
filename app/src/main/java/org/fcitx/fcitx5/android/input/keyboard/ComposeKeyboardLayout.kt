@@ -23,18 +23,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 
 /**
- * 键盘行列 → Compose 布局（`Docs/KeyboardComposePlan.md` 批次 C / D10）。
+ * 键盘行列 → Compose 布局。
  *
- * 宽度语义逐条：
+ * 宽度语义：
  *
- * | View | 这里 |
- * |---|---|
- * | `matchConstraintPercentWidth = percent` | `Modifier.width(rowWidth * percent)` |
- * | `percent == 0f` 的键「占满剩余空间」 | `Modifier.weight(1f)` |
- * | 首尾键 `CHAIN_PACKED` + `horizontalBias = 0.5` | `Arrangement.Center` |
- * | 行高 `matchConstraintPercentHeight = 1/rowCount` | 每行 `Modifier.weight(1f)` |
- * | `layoutMarginLeft/Right`（expandKeypressArea） | [KeyInsets] 的单侧内缩 |
- * | 分体键盘 `leftInGroup/gapInGroup/rightInGroup` | 组内 `weight` 分配 |
+ * - `KeyDef.appearance.percentWidth` 决定键宽；
+ * - `percentWidth == 0f` 的键占满剩余空间（`Modifier.weight(1f)`）；
+ * - 首尾键居中排布，每行按剩余高度等分；
+ * - `expandKeypressArea` 偏好通过 [KeyInsets] 给首尾键加单侧内缩；
+ * - 分体模式按组分配 `weight`。
  *
  * **恒为 LTR**：键行按绝对左右排布，在 RTL 语言下不镜像；Compose 的 `Row` 默认跟随
  * `LocalLayoutDirection`，故每行显式固定 LTR。
@@ -55,14 +52,14 @@ typealias ComposeKeySlot = @Composable (
     modifier: Modifier,
 ) -> Unit
 
-/** 键 id 的行内步长：行内最多几十个键，足够避免跨行撞号（D6）。 */
+/** 键 id 的行内步长：行内最多几十个键，足够避免跨行撞号。 */
 private const val KeyIdRowStride = 100
 
 /**
- * 一行键（对应 `BaseKeyboard.createKeyRow`）。
+ * 一行键。
  *
  * @param widthScale 分体键盘把半行重新归一化到组内宽度，整行传 1f
- * @param allowExpand 分体键盘的半行不参与「扩展触摸区」（View 传 false）
+ * @param allowExpand 分体键盘的半行不参与「扩展触摸区」
  */
 @Composable
 fun ComposeKeyRow(
@@ -71,10 +68,10 @@ fun ComposeKeyRow(
     widthScale: Float = 1f,
     allowExpand: Boolean = true,
     keyIdBase: Int = 0,
+    visuals: KeyboardVisuals = rememberKeyboardVisuals(),
     key: ComposeKeySlot,
 ) {
     if (row.isEmpty()) return
-    val visuals = rememberKeyboardVisuals()
     val expandKeypressArea =
         remember { AppPrefs.getInstance().keyboard.expandKeypressArea.getValue() }
     // 缓存契约见文件头「row 的实例稳定性」：只有调用方保证 row 实例稳定，这里才会命中
@@ -126,7 +123,7 @@ fun ComposeKeyRow(
 }
 
 /**
- * 分体键盘的一行（对应 `BaseKeyboard.createSplitRowWithGap` / `createSpaceSplitRow`）。
+ * 分体键盘的一行。
  *
  * 含空格行：空格键独立占中间剩余宽度，左右两半各按 `1 - gapRatio` 收缩；
  * 非空格行：整组居中占 [groupPercent]，组内左右半 + 缝隙按比例分配。
@@ -138,10 +135,10 @@ fun ComposeSplitKeyRow(
     groupPercent: Float,
     modifier: Modifier = Modifier,
     keyIdBase: Int = 0,
+    visuals: KeyboardVisuals = rememberKeyboardVisuals(),
     key: ComposeKeySlot,
 ) {
     if (row.isEmpty()) return
-    val visuals = rememberKeyboardVisuals()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier = modifier) {
@@ -149,7 +146,10 @@ fun ComposeSplitKeyRow(
             if (rowContainsSpaceKey(row)) {
                 val spec = remember(row, gapRatio) { computeSpaceSplitSpec(row, gapRatio) }
                 if (spec == null) {
-                    ComposeKeyRow(row, Modifier.fillMaxSize(), keyIdBase = keyIdBase, key = key)
+                    ComposeKeyRow(
+                        row, Modifier.fillMaxSize(), keyIdBase = keyIdBase,
+                        visuals = visuals, key = key,
+                    )
                     return@BoxWithConstraints
                 }
                 Row(
@@ -163,6 +163,7 @@ fun ComposeSplitKeyRow(
                             widthScale = spec.leftScale,
                             allowExpand = false,
                             keyIdBase = keyIdBase,
+                            visuals = visuals,
                             key = key,
                         )
                     }
@@ -182,6 +183,7 @@ fun ComposeSplitKeyRow(
                             widthScale = spec.rightScale,
                             allowExpand = false,
                             keyIdBase = keyIdBase + spec.leftRow.size + 1,
+                            visuals = visuals,
                             key = key,
                         )
                     }
@@ -205,6 +207,7 @@ fun ComposeSplitKeyRow(
                             widthScale = spec.leftScale,
                             allowExpand = false,
                             keyIdBase = keyIdBase,
+                            visuals = visuals,
                             key = key,
                         )
                     }
@@ -222,6 +225,7 @@ fun ComposeSplitKeyRow(
                             widthScale = spec.rightScale,
                             allowExpand = false,
                             keyIdBase = keyIdBase + spec.leftRow.size,
+                            visuals = visuals,
                             key = key,
                         )
                     }
@@ -243,6 +247,7 @@ fun ComposeKeyboardRows(
     modifier: Modifier = Modifier,
     split: Boolean = false,
     gapRatio: Float = 0f,
+    visuals: KeyboardVisuals = rememberKeyboardVisuals(),
     key: ComposeKeySlot,
 ) {
     val groupPercents = remember(rows, split, gapRatio) {
@@ -260,6 +265,7 @@ fun ComposeKeyboardRows(
                     groupPercent = groupPercents.getOrNull(rowIndex) ?: 1f,
                     modifier = rowModifier,
                     keyIdBase = rowIndex * KeyIdRowStride,
+                    visuals = visuals,
                     key = key,
                 )
             } else {
@@ -267,6 +273,7 @@ fun ComposeKeyboardRows(
                     row = row,
                     modifier = rowModifier,
                     keyIdBase = rowIndex * KeyIdRowStride,
+                    visuals = visuals,
                     key = key,
                 )
             }
@@ -281,7 +288,7 @@ fun ComposeKeyboardRows(
  * **同样**吃 `expandKeypressArea`。
  *
  * 注意 [KeyInsets.layoutStart] / [KeyInsets.layoutEnd] 只记录 `expandKeypressArea` 那一份，
- * 供 [ComposeKey] 把键面内容也放进 `appearanceView`（见 `KeyView.onLayout`）。
+ * 供 [ComposeKey] 将键面内容放进同一内缩坐标系。
  */
 private fun keyInsets(
     visuals: KeyboardVisuals,

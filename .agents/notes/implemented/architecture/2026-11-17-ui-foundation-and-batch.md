@@ -16,7 +16,7 @@ Status: implemented
 
 **颜色桥**：Compose 迁移件读 `MiuixTheme.colorScheme`；View 侧与主键盘键面经 `keyboard/KeyboardVisuals.kt` 读 fcitx `Theme`。
 
-**布局命名**：键位名收敛到 `KeyboardLayoutNames`，`TextKeyboard.Name` 委托给它。
+**布局命名**：键位名收敛到 `KeyboardLayoutNames`。
 
 **冷启动**：`input/ColdStartTrace.kt` 分阶段计时，`input/ReflectionPrewarm.kt` 做 kotlin-reflect 描述符预热。
 

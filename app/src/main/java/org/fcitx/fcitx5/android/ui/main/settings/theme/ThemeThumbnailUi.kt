@@ -1,139 +1,133 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2025 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.ui.main.settings.theme
 
-import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.ShapeDrawable
-import android.graphics.drawable.shapes.OvalShape
 import android.os.Build
-import android.view.View
-import android.view.ViewOutlineProvider
-import android.widget.ImageView
-import androidx.core.view.isVisible
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
-import org.fcitx.fcitx5.android.utils.rippleDrawable
-import splitties.dimensions.dp
-import splitties.views.backgroundColor
-import splitties.views.dsl.constraintlayout.bottomOfParent
-import splitties.views.dsl.constraintlayout.centerHorizontally
-import splitties.views.dsl.constraintlayout.centerInParent
-import splitties.views.dsl.constraintlayout.constraintLayout
-import splitties.views.dsl.constraintlayout.endOfParent
-import splitties.views.dsl.constraintlayout.lParams
-import splitties.views.dsl.constraintlayout.rightOfParent
-import splitties.views.dsl.constraintlayout.startOfParent
-import splitties.views.dsl.constraintlayout.topOfParent
-import splitties.views.dsl.core.Ui
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.imageView
-import splitties.views.dsl.core.matchParent
-import splitties.views.dsl.core.view
-import splitties.views.imageDrawable
-import splitties.views.imageResource
-import splitties.views.setPaddingDp
+import top.yukonga.miuix.kmp.basic.Icon
 
-class ThemeThumbnailUi(override val ctx: Context) : Ui {
+enum class ThemeThumbnailState { Normal, Selected, LightMode, DarkMode }
 
-    enum class State { Normal, Selected, LightMode, DarkMode }
-
-    val bkg = imageView {
-        scaleType = ImageView.ScaleType.CENTER_CROP
-    }
-
-    val bar = view(::View)
-
-    val spaceBar = view(::View)
-
-    val returnKey = view(::View)
-
-    val checkMark = imageView {
-        scaleType = ImageView.ScaleType.FIT_CENTER
-    }
-
-    val editButton = imageView {
-        setPaddingDp(16, 4, 4, 16)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-        imageResource = R.drawable.ic_baseline_edit_24
-    }
-
-    val dynamicIcon = imageView {
-        setPaddingDp(5, 5, 5, 5)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-        imageResource = R.drawable.ic_baseline_auto_awesome_24
-    }
-
-    override val root = constraintLayout {
-        outlineProvider = ViewOutlineProvider.BOUNDS
-        elevation = dp(2f)
-        add(bkg, lParams(matchParent, matchParent))
-        add(bar, lParams(matchParent, dp(14)))
-        add(spaceBar, lParams(height = dp(10)) {
-            centerHorizontally()
-            bottomOfParent(dp(6))
-            matchConstraintPercentWidth = 0.5f
-        })
-        add(returnKey, lParams(dp(14), dp(14)) {
-            rightOfParent(dp(4))
-            bottomOfParent(dp(4))
-        })
-        add(checkMark, lParams(dp(60), dp(60)) {
-            centerInParent()
-        })
-        add(editButton, lParams(dp(44), dp(44)) {
-            topOfParent()
-            endOfParent()
-        })
-        add(dynamicIcon, lParams(dp(32), dp(32)) {
-            topOfParent()
-            startOfParent()
-        })
-    }
-
-    fun setTheme(theme: Theme) {
-        root.apply {
-            foreground = rippleDrawable(theme.keyPressHighlightColor)
+/**
+ * 主题缩略图：用主题背景与键面色块拼贴，选中态以图标标记。
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ThemeThumbnail(
+    theme: Theme,
+    state: ThemeThumbnailState,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val foreground = Color(theme.altKeyTextColor)
+    val backgroundImage = remember(theme) { theme.backgroundDrawable().toPreviewImageBitmap() }
+    Box(
+        modifier
+            .size(128.dp, 92.dp)
+            .shadow(2.dp, shape)
+            .clip(shape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    ) {
+        Image(
+            bitmap = backgroundImage,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Column(Modifier.fillMaxSize()) {
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(14.dp)
+                    .background(Color(theme.barColor))
+            )
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp)) {
+                Spacer(
+                    Modifier
+                        .weight(1f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color(theme.spaceBarColor))
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Spacer(
+                Modifier
+                    .align(Alignment.End)
+                    .padding(end = 4.dp, bottom = 4.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(Color(theme.accentKeyBackgroundColor))
+            )
         }
-        bkg.imageDrawable = theme.backgroundDrawable()
-        bar.backgroundColor = theme.barColor
-        spaceBar.background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = ctx.dp(2f)
-            setColor(theme.spaceBarColor)
+        if (state != ThemeThumbnailState.Normal) {
+            val icon = when (state) {
+                ThemeThumbnailState.Selected -> R.drawable.ic_baseline_check_24
+                ThemeThumbnailState.LightMode -> R.drawable.ic_baseline_light_mode_24
+                ThemeThumbnailState.DarkMode -> R.drawable.ic_baseline_dark_mode_24
+                ThemeThumbnailState.Normal -> R.drawable.ic_baseline_check_24
+            }
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = foreground,
+                modifier = Modifier.align(Alignment.Center).size(60.dp),
+            )
         }
-        returnKey.background = ShapeDrawable(OvalShape()).apply {
-            paint.color = theme.accentKeyBackgroundColor
+        if (theme is Theme.Custom) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(44.dp)
+                    .combinedClickable(onClick = onEdit)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_baseline_edit_24),
+                    contentDescription = null,
+                    tint = foreground,
+                    modifier = Modifier.align(Alignment.Center).size(24.dp),
+                )
+            }
         }
-        val foregroundTint = ColorStateList.valueOf(theme.altKeyTextColor)
-        editButton.apply {
-            visibility = if (theme is Theme.Custom) View.VISIBLE else View.GONE
-            background = rippleDrawable(theme.keyPressHighlightColor)
-            imageTintList = foregroundTint
-        }
-        dynamicIcon.apply {
-            visibility =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && theme is Theme.Monet) View.VISIBLE else View.GONE
-            imageTintList = foregroundTint
-        }
-        checkMark.imageTintList = foregroundTint
-    }
-
-    fun setChecked(checked: Boolean) {
-        checkMark.isVisible = checked
-        checkMark.imageResource = R.drawable.ic_baseline_check_24
-    }
-
-    fun setChecked(state: State) {
-        checkMark.isVisible = state != State.Normal
-        checkMark.imageResource = when (state) {
-            State.Normal -> 0
-            State.Selected -> R.drawable.ic_baseline_check_24
-            State.LightMode -> R.drawable.ic_baseline_light_mode_24
-            State.DarkMode -> R.drawable.ic_baseline_dark_mode_24
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && theme is Theme.Monet) {
+            Icon(
+                painter = painterResource(R.drawable.ic_baseline_auto_awesome_24),
+                contentDescription = null,
+                tint = foreground,
+                modifier = Modifier.align(Alignment.TopStart).padding(5.dp).size(22.dp),
+            )
         }
     }
 }

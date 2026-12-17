@@ -17,13 +17,13 @@ View 到 Compose 的迁移按窗口单元分批落地，每批都把旧 View 实
 保留的 View 分两类：
 
 - 系统 API 或原生绘制强制：保留窗口本体的 `PickerWindow`、`StylusInkView`、`InlineSuggestionsUi`。
-- 主题预览链路：`KeyboardPreviewUi` 实例化 View 版 `TextKeyboard` 画预览，因此 `TextKeyboard`、`BaseKeyboard`、`KeyView`、`SymbolSliderKeyView` 与 `KeyboardTuneOverlay.kt` 中的 `TuneMetrics` 一并保留。预览本身仍是 `AndroidView` 包装。
+- 主题预览链路：主题页预览现由 [ComposeThemePreview](2026-12-12-theme-preview-compose.md) 绘制；`KeyboardPreviewUi` 只作为自定义主题编辑页的 `ComposeView` 宿主。View 键盘链已删除，`KeyboardTuneOverlay.kt` 中的 `TuneMetrics` 随 `KeyboardTuneCompose` 保留。
 
 ## Alternatives considered
 
 **只删 custom 私有文件，上游断线文件继续保留。** 遗留断线代码仍在仓库里，读者仍要逐文件确认是否在用，规则也无法用「文件是否有调用方」机械判定。
 
-**把主题预览也迁到 Compose。** 需要按主题逐项复刻 View 键盘的绘制，收益仅是删除一个 `AndroidView` 包装点，回归面覆盖所有内置与自定义主题，与本次的清理目标不成比例。
+**把主题预览也迁到 Compose。** 需要按主题逐项复刻 View 键盘的绘制，收益仅是删除一个 `AndroidView` 包装点，回归面覆盖所有内置与自定义主题，与本次的清理目标不成比例。后续由[主题预览链迁移到 Compose](2026-12-12-theme-preview-compose.md) 部分取代。
 
 **一次性重写全部界面。** 与上游文件全面冲突，失去按窗口单元回归的能力。
 
@@ -33,7 +33,7 @@ View 到 Compose 的迁移按窗口单元分批落地，每批都把旧 View 实
 
 上游改动这些已删文件时不会产生合并冲突：custom 侧按 Compose 现状接入，缺失的 View 文件不再需要「顺手迁移」。反过来，若上游改动仍需 custom 保留同名符号（例如 `KeyboardLayoutNames` 的布局名、`NumberKeyboardRows` 的行数据、`PickerDensity` 的密度规格），这些符号已由 custom 侧的独立文件持有，与上游 View 类脱钩。
 
-主题预览是唯一仍实例化 View 键盘的路径，它使 `TextKeyboard` 及其基类链继续参与编译；迁移预览时要同步处理这条链。
+主题预览已迁到 Compose，View 键盘链不再参与编译，见[主题预览链迁移到 Compose](2026-12-12-theme-preview-compose.md)。
 
 ## 必需验证
 

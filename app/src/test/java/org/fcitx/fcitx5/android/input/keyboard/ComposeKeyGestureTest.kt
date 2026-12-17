@@ -10,10 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [SwipeAccumulator] 的取模累加语义必须与 View 侧 `CustomGestureView.consumeSwipe` 逐字一致，
- * 否则同一手势在 View / Compose 两套实现下会滑出不同的格数。
- */
+/** [SwipeAccumulator] 的取模累加语义：不足一格的位移留到下一次，余量按方向保留。 */
 class ComposeKeyGestureTest {
 
     @Test
@@ -75,7 +72,7 @@ class ComposeKeyGestureTest {
         assertEquals(0, acc.totalY)
     }
 
-    /** 等价于 `CustomGestureView.pointInView`，含 `touchSlop` 边界。 */
+    /** 触点边界判定包含 `touchSlop` 容差。 */
     @Test
     fun pointInKeyBoundsIncludesTouchSlop() {
         val w = 100f

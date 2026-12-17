@@ -34,7 +34,7 @@ Status: implemented
 
 代价是扩展件必须在工具栏的组合作用域内调用，不能持有跨窗口的长生命周期状态；当前三个扩展都是无状态按钮，不构成限制。
 
-`CustomGestureView` 的唯一外部使用者随之消失，它现在只作为 `KeyView` 的基类存在于主题预览链路中。
+`CustomGestureView` 与主题预览 View 键盘链已删除，见[主题预览链迁移到 Compose](../simplification/2026-12-12-theme-preview-compose.md)。
 
 ## Testing
 

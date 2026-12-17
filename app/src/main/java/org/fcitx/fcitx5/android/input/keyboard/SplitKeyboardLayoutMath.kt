@@ -7,10 +7,7 @@ package org.fcitx.fcitx5.android.input.keyboard
 import org.fcitx.fcitx5.android.R
 import kotlin.math.absoluteValue
 
-/**
- * Stateless math helpers for split keyboard layout, kept out of [BaseKeyboard] to minimize
- * merge conflicts with upstream changes in that file.
- */
+/** 分体键盘布局的无状态计算。 */
 
 /**
  * 是否是空格键。

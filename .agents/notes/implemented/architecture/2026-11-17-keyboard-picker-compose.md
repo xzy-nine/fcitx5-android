@@ -8,11 +8,11 @@ Status: implemented
 
 ## Decision
 
-主键盘由 `ComposeTextKeyboard` 承担，行数据从 `TextKeyboard` 复用；Picker 迁到 `ComposePickerPage` 与 `ComposePickerSplitUi`；数字键盘迁到 `ComposeNumberKeyboard`，历史符号在 `ComposeRecentSymbols`，符号滑块是同文件的 `ComposeSymbolSlider`。
+主键盘由 `ComposeTextKeyboard` 承担，行数据在 `TextKeyboardLayout.kt`；Picker 迁到 `ComposePickerPage` 与 `ComposePickerSplitUi`；数字键盘迁到 `ComposeNumberKeyboard`，历史符号在 `ComposeRecentSymbols`，符号滑块是同文件的 `ComposeSymbolSlider`。
 
 接线链路：
 
-- 布局名常量收敛到 `KeyboardLayoutNames`；`TextKeyboard.Name` 委托给它。
+- 布局名常量收敛到 `KeyboardLayoutNames`。
 - 数字键盘行数据 `NumberKeyboardRows.kt` 为单一实例 val。
 - 分体布局为左 45% 历史符号、右 45% 符号滑块或 9 宫格，中间 10% 分隔。
 - Picker 中栏用 `LazyVerticalGrid` 铺 `PickerGridLayout` 槽位，密度由 `PickerDensity.columnCount` 封顶。
@@ -20,7 +20,7 @@ Status: implemented
 
 `NumberKeyboard`、`RecentSymbolsView`、`PickerPageUi`、`PickerPagesAdapter`、`PickerLayout` 及 Picker 标签栏与分页指示已删除，见 [移除断线 View 代码](../simplification/2026-12-02-remove-disconnected-view-code.md)。
 
-仍在用的 View：`keyboard/TextKeyboard.kt` 被设置页 `KeyboardPreviewUi` 实例化，`Layout` 同时被 `ComposeTextKeyboard` 读取；`keyboard/BaseKeyboard.kt`、`KeyView.kt`、`SymbolSliderKeyView.kt` 是其基类链；`keyboard/CustomGestureView.kt` 被 `ToolButton` 依赖。
+文本键盘键位与 Caps 状态由 `TextKeyboardLayout.kt` 持有；View 键盘链已删除，见[主题预览链迁移到 Compose](../simplification/2026-12-12-theme-preview-compose.md)。
 
 ## Alternatives considered
 
@@ -31,5 +31,5 @@ Status: implemented
 ## Consequences
 
 - 键位定义只改 `KeyboardLayoutNames` 与 `NumberKeyboardRows`。
-- `TextKeyboard` 因其基类链被主题预览使用，不能当作断线文件清理。
+- 文本键盘行数据归 Compose 侧 `TextKeyboardLayout`，不再依赖 View 预览。
 - Picker 密度变化要同时验证展开候选与 Picker 两侧。

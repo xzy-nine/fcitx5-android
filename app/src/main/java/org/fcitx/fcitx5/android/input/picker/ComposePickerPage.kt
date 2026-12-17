@@ -29,23 +29,15 @@ import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import kotlin.math.min
 
 /**
- * Picker 的单页符号网格（`PickerPageUi` 的 Compose 版，批次 D-1）。
+ * Picker 的单页符号网格。
  *
- * 外观与行为项：
+ * 按 `density.columnCount` 列 × `rowCount` 行排布，行高均分；末行左侧为符号格子，右侧 15% 为退格键。
+ * 空格位用 `ComposeKey(enabled = false)` 占位。单元格复用 [ComposeKey] 绘制与反馈。
+ * 长按、预览与滑行弹层通过 `def.popup` 交给 [ComposeKey] 处理；点按派发
+ * `CommitAction(policy.transform(item))`。`density.autoScale` 打开时 by [ComposeKey] 缩放长文本。
+ * 退格使用 `Behavior.Press + Behavior.Repeat`。
  *
- * | View | 这里 |
- * |---|---|
- * | `density.columnCount` 列 × `rowCount` 行，行高均分 | `Column` + 每行 `weight(1f)`，行内 `width = 行宽/列数` |
- * | 末行 `CHAIN_PACKED`、`backspace` 占 15% 贴右下 | 末行 = `weight(0.85f)` 的居中格子区 + `weight(0.15f)` 的退格 |
- * | 空位 `isEnabled = false`、文字置空 | `ComposeKey(enabled = false)` + 空文本（半透明、无动作） |
- * | 单元格 = `TextKeyView`，`border = if (bordered) On else Off` | 复用 [ComposeKey]，外观/反馈一致 |
- * | 长按 → `policy.popup(item)` 弹层；按下 → `PreviewAction(raw)`；滑行 → `ChangeFocus`/`Trigger` | `def.popup = [Preview(raw), keyboard]`，**由 [ComposeKey] 原生活势逻辑覆盖** |
- * | 点按 → `CommitAction(policy.transform(item))` | `Behavior.Press(CommitAction(transform(item)))`，键面也显示 transform 后的值 |
- * | `density.autoScale`（按比例缩放） | `ComposeKey(autoScale = true)` |
- * | 退格：`repeatEnabled` + 点击发 BackSpace | `Behavior.Press + Behavior.Repeat` |
- *
- * `policy == null`（第 0 页「最近使用」）时不挂任何弹层，对应 adapter 里把 `popupActionListener`
- * 置 null 的那条路径。
+ * `policy == null`（第 0 页「最近使用」）时不挂任何弹层。
  *
  * @param keyIdBase 页内键 id 基址（同一 Picker 的多页要错开，见 `PopupComponent` 按 Int id 索引）
  */
@@ -214,7 +206,7 @@ internal fun cellDef(
     )
 }
 
-/** 退格格（View: `ImageKeyView` + `repeatEnabled`）。 */
+/** 退格格：图标键，长按连续触发。 */
 private fun backspaceCellDef(border: Border): KeyDef = KeyDef(
     KeyDef.Appearance.Image(
         src = R.drawable.ic_baseline_backspace_24,

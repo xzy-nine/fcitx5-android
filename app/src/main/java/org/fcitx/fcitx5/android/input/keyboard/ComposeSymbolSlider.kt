@@ -42,7 +42,7 @@ fun ComposeSymbolSlider(
     modifier: Modifier = Modifier,
 ) {
     val visuals = rememberKeyboardVisuals()
-    // View: 滑块区背景用 IME 主背景色（只有子按钮保留按键底色）
+    // 滑块区背景用 IME 主背景色，只有子按钮保留按键底色
     Box(modifier = modifier.background(visuals.backgroundColor)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val cellHeight = (maxHeight / visibleCount.coerceAtLeast(1)) * 0.9f
@@ -81,7 +81,7 @@ fun ComposeSymbolSlider(
 }
 
 // ---------------------------------------------------------------------------
-// 子按钮外观（对应 SymbolSliderKeyView.makeSymbolButton / makeEditButton）
+// 符号子按钮与编辑按钮的外观
 // ---------------------------------------------------------------------------
 
 private fun symbolCellDef(symbol: String) = KeyDef(

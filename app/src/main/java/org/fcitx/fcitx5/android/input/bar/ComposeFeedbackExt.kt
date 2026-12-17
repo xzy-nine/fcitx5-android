@@ -70,7 +70,7 @@ fun Modifier.inputFeedback(
             awaitFirstDown(requireUnconsumed = false)
             InputFeedbacks.hapticFeedback(view, longPress = longPress)
             InputFeedbacks.soundEffect(soundEffect)
-            // 等待松开，触发 keyUp 反馈（与 CustomGestureView ACTION_UP 一致）
+            // 等待松开后触发 keyUp 反馈
             do {
                 val event = awaitPointerEvent()
             } while (event.changes.any { it.pressed })
@@ -82,7 +82,7 @@ fun Modifier.inputFeedback(
 /**
  * 长按重复触发的点击修饰符。
  *
- * 语义与旧 `CustomGestureView(repeatEnabled = true)` 一致：
+ * 长按重复行为：
  * - 按下即有反馈（haptic + sound）；
  * - 松手早于长按阈值 → 触发一次 [onClick]；
  * - 持续按住超过 [AppPrefs.keyboard.longPressDelay] → 开始自动重复，间隔 [RepeatInterval]，
@@ -146,7 +146,7 @@ fun Modifier.repeatableClick(
                         break
                     }
                     change.consume()
-                    // 进入重复后不再因移出而取消，与 CustomGestureView 一致
+                    // 进入重复后不再因移出而取消
                     if (!repeated.get()) {
                         val p = change.position
                         val out = p.x < -touchSlop || p.y < -touchSlop ||
@@ -170,5 +170,5 @@ fun Modifier.repeatableClick(
     }
 }
 
-/** 长按重复触发的间隔，与旧 [org.fcitx.fcitx5.android.input.keyboard.CustomGestureView] 保持一致 */
+/** 长按重复触发的间隔。 */
 private const val RepeatInterval = 50L

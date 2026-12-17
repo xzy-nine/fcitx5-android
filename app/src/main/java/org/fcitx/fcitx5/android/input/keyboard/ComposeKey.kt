@@ -73,25 +73,18 @@ import top.yukonga.miuix.kmp.basic.Icon
 import kotlin.math.min
 
 /**
- * Compose 版按键原语（`Docs/KeyboardComposePlan.md` 批次 B）。
+ * Compose 按键原语。
  *
- * **手势模型**：每键一个 `pointerInput`（§4.1）。多指并发不需要任何额外代码 ——
- * 不同手指的 DOWN 命中不同的键节点，各自独立跑手势协程；语义为「DOWN 固定目标 +
- * 移出本键即取消、不换键」（§4.4）。
+ * **手势模型**：每键一个 `pointerInput`。多指并发不需要额外代码：不同手指的 DOWN 命中不同键节点，
+ * 各自独立跑手势协程；语义为「DOWN 固定目标 + 移出本键即取消、不换键」。
  *
- * 语义来源：`CustomGestureView.onTouchEvent` + `BaseKeyboard.createKeyView` 的
- * `setOnClickListener / setOnLongClickListener / onRepeatListener / onGestureListener /
- * onDoubleTapListener` 拟合（D5/D6/D8）。
- *
- * **字号**：按 dp 计（`COMPLEX_UNIT_DIP` 口径），即**不随系统字号缩放**，
- * 且按键文本**不自动缩放、溢出裁切**（只有 Picker / 气泡小键盘 / 候选才按比例缩放）。
- * 故此处用 `dp.toSp()` 抵消 fontScale，
- * 也不做 shrink-to-fit。
+ * **字号**：按 dp 计（`COMPLEX_UNIT_DIP` 口径），即不随系统字号缩放；按键文本不自动缩放、溢出裁切
+ * （Picker / 气泡小键盘 / 候选才按比例缩放）。此处用 `dp.toSp()` 抵消 fontScale，不做 shrink-to-fit。
  */
 @Composable
 fun ComposeKey(
     def: KeyDef,
-    /** 稳定 Int id（D6）：同一键在重组前后必须不变，供 [PopupAction] 索引。 */
+    /** 稳定 Int id：同一键在重组前后必须不变，供 [PopupAction] 索引。 */
     keyId: Int,
     modifier: Modifier = Modifier,
     visuals: KeyboardVisuals = rememberKeyboardVisuals(),
@@ -115,7 +108,7 @@ fun ComposeKey(
     autoScale: Boolean = false,
     onSwipeGesture: ComposeKeyGestureListener? = null,
     /**
-     * 取消世代（§4.3 的 epoch 自增广播）：容器层区域手势（数字行收起、`spaceSwipeMoveCursor`）
+     * 取消世代：容器层区域手势（数字行收起、`spaceSwipeMoveCursor`）
      * 生效时递增。键的手势节点随之重启 → 当前手势被取消，**不会**在松手时补发 Press。
      *
      * 语义等价于容器抢占后子节点收到取消事件。没有它，容器滑动手势会同时上屏一个字符。
@@ -126,8 +119,7 @@ fun ComposeKey(
     val scope = rememberCoroutineScope()
     val interactionSource = remember { MutableInteractionSource() }
     // 按下态只为「视觉高亮」服务：读点在 draw 阶段（drawBehind），写点在手势协程，
-    // 因此不会引起重组。§4.2 的 miuix `pressable + SinkFeedback` 路线需要再挂一个手势节点
-    // 与键自身的 pointerInput 争同一指针，这里自绘高亮（不做缩放）。
+    // 因此不会引起重组。按下高亮由 drawBehind 自绘，不额外挂手势节点争用同一指针。
     val pressed = remember { mutableStateOf(false) }
     val windowBounds = remember { BoundsHolder() }
     val doubleTapState = remember { DoubleTapState() }
@@ -149,7 +141,7 @@ fun ComposeKey(
         buildKeyGestureSpec(def, swipeSpec)
     }
     val appearance = def.appearance
-    // View: KeyView.setEnabled(false) → appearanceView.alpha = styledFloat(disabledAlpha)
+    // 禁用态按系统 disabledAlpha 降低不透明度
     val context = LocalContext.current
     val disabledAlpha = remember(context) { context.styledFloat(android.R.attr.disabledAlpha) }
 
@@ -185,7 +177,7 @@ fun ComposeKey(
                 awaitEachGesture { runKeyGesture(env) }
             }
             .onGloballyPositioned { coordinates ->
-                // 只在布局后取一次窗口坐标（D7）：气泡锚点，按下那一刻再读
+                // 布局后记录窗口坐标作为气泡锚点，按下那一刻再读
                 // 位置未变则不重新分配 Rect —— onGloballyPositioned 每次布局都会回调，
                 // 而键位绝大多数情况下并没有移动
                 val r = coordinates.boundsInWindow()
@@ -204,8 +196,7 @@ fun ComposeKey(
         contentAlignment = Alignment.Center,
     ) {
         // 视觉层：手感区 = 整格（pointerInput 在 padding 之前）
-        // 内层结构逐层对应 View `KeyView`：`appearanceView`（按 layoutMargin 整体内缩，
-        // 键面与键面内容都以它为坐标原点）→ 背景 drawable（再按主题边距内缩）。
+        // 内层按 layoutMargin 整体内缩，键面与内容共用该坐标原点；背景再按主题边距内缩。
         val specialShape = visuals.usesSpecialKeyShape(def)
         val effectiveInsets = insets
             ?: if (specialShape) KeyInsets.Zero else visuals.defaultInsets(appearance.margin)
@@ -342,7 +333,7 @@ private fun AltTextKeyContent(
                 color = altTextColor,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    // View: topMargin = vMargin, rightMargin = hMargin + dp(4)
+                    // 右上副文本按主题边距内缩
                     .padding(top = insets.top, end = insets.end + 4.dp),
             )
         }
@@ -353,7 +344,7 @@ private fun AltTextKeyContent(
             verticalArrangement = Arrangement.Center,
         ) {
             KeyText(appearance, appearance.displayText, textColor)
-            // View: altText 贴底、bottomMargin = vMargin + dp(2)
+            // 副文本贴底并留出主题边距
             AltText(
                 text = appearance.altText,
                 color = altTextColor,
@@ -432,7 +423,7 @@ private fun KeyText(
 }
 
 // ---------------------------------------------------------------------------
-// 键的皮肤（对应 KeyView 的 Drawable 组装，D11）
+// 键的皮肤
 // ---------------------------------------------------------------------------
 
 private fun DrawScope.drawKeySkin(
@@ -447,7 +438,7 @@ private fun DrawScope.drawKeySkin(
     val strokeWidth = 1.dp.toPx()
     val hasBorder = visuals.hasBorder(border)
 
-    // Border.Special 且 keyBorder 关闭：空格条 / 回车键走专用形状（KeyView.onSizeChanged）
+    // Border.Special 且 keyBorder 关闭时，空格条与回车键使用专用形状
     if (specialShape) {
         when (viewId) {
             R.id.button_space -> {
@@ -469,9 +460,7 @@ private fun DrawScope.drawKeySkin(
                     cornerRadius = CornerRadius(KeyboardVisuals.SpaceBarCornerRadius.toPx()),
                 )
                 if (pressed) {
-                    // KeyView.setupPressHighlight(mask)：与底色同形状的高亮
-                    // （ripple 模式 mask 取白色只定形状、颜色由 ripple 提供，二者最终都是
-                    // keyPressHighlightColor，故这里直接用该色）
+                    // 按下高亮与底色同形状，颜色取 keyPressHighlightColor
                     drawRoundRect(
                         color = visuals.keyPressHighlightColor,
                         topLeft = Offset(hInset, vInset),
@@ -521,7 +510,7 @@ private fun DrawScope.drawKeySkin(
                 style = Stroke(width = strokeWidth),
             )
         } else {
-            // shadowedKeyBackgroundDrawable：同尺寸圆角矩形下移 1dp 当假阴影（§4.5-⑥）
+            // 假阴影：同尺寸圆角矩形下移 1dp
             drawRoundRect(
                 color = visuals.keyShadowColor,
                 topLeft = Offset(0f, strokeWidth),
@@ -533,7 +522,7 @@ private fun DrawScope.drawKeySkin(
     }
     if (pressed) {
         if (visuals.bordered && visuals.borderStroke && !visuals.rippled) {
-            // KeyView.setupPressHighlight 的 StateListDrawable 分支：2dp 边框变深
+            // 边框描边分支按下时改为 2dp 深色描边
             drawRoundRect(
                 color = visuals.keyShadowColor,
                 cornerRadius = radius,
@@ -553,10 +542,10 @@ private fun DrawScope.drawKeySkin(
 // 手势
 // ---------------------------------------------------------------------------
 
-/** 长按重复间隔，与 `CustomGestureView.RepeatInterval` 一致。 */
+/** 长按重复触发的间隔。 */
 private const val RepeatInterval = 50L
 
-/** 由 [KeyDef] 解析出的按键行为（对应 `BaseKeyboard.createKeyView` 的 when 分支集合）。 */
+/** 由 [KeyDef] 解析出的按键行为集合。 */
 private class KeyGestureSpec(
     val pressAction: KeyAction?,
     val longPressAction: KeyAction?,
@@ -618,8 +607,7 @@ private fun buildKeyGestureSpec(def: KeyDef, externalSwipe: ComposeKeySwipeSpec?
         altPreviewPopup = preview as? KeyDef.Popup.AltPreview,
         longPressPopup = longPressPopup,
         swipe = swipe,
-        // View 在 createKeyView 里按 `is SpaceKey/...` 覆写音效，而 KeyDefPreset 已把同样的值
-        // 写进 appearance.soundEffect，故此处直接取 appearance 即可（显式覆盖也仍然生效）。
+        // 键型音效由 KeyDefPreset 写入 appearance.soundEffect，此处直接取用
         soundEffect = def.appearance.soundEffect,
     )
 }
@@ -664,14 +652,14 @@ private class KeyGestureEnv(
     fun releaseAction(action: KeyAction) =
         sendRelease?.invoke(action, KeyActionListener.Source.Keyboard)
 
-    /** View: `GestureType.Down` 时 `PopupAction.PreviewAction`。 */
+    /** 按下时发出预览气泡动作。 */
     fun showPreview() {
         val preview = spec.previewPopup ?: return
         if (!popupOnKeyPress()) return
         sendPopup(PopupAction.PreviewAction(keyId, preview.content, windowBounds.rect))
     }
 
-    /** View: `AltPreview` 的 `GestureType.Move` → `PreviewUpdateAction`。 */
+    /** 滑行时更新替代预览内容。 */
     fun updatePreview(totalY: Int) {
         val alt = spec.altPreviewPopup ?: return
         if (!popupOnKeyPress()) return
@@ -681,13 +669,13 @@ private class KeyGestureEnv(
         )
     }
 
-    /** View: 预览弹层在 `GestureType.Up` 时消失。 */
+    /** 抬起时关闭预览气泡。 */
     fun dismissPreview() {
         if (spec.previewPopup == null || !popupOnKeyPress()) return
         sendPopup(PopupAction.DismissAction(keyId))
     }
 
-    /** View: popup Menu/Keyboard 的 `setOnLongClickListener`（返回 false，即不消费长按）。 */
+    /** 长按时显示菜单或弹层键盘，不消费后续点击。 */
     fun showLongPressPopup() {
         when (val popup = spec.longPressPopup) {
             is KeyDef.Popup.Menu ->
@@ -700,13 +688,13 @@ private class KeyGestureEnv(
         }
     }
 
-    /** View: `onPopupTrigger` —— 问弹层有没有待触发的 [KeyAction]，有则执行并关层。 */
+    /** 询问弹层是否有待触发的 [KeyAction]，有则执行并关层。 */
     fun triggerLongPressPopup(): Boolean {
         if (spec.longPressPopup == null) return false
         val trigger = PopupAction.TriggerAction(keyId)
         sendPopup(trigger)
         val action = trigger.outAction ?: return false
-        // 注意：弹层触发的动作 source 是 Popup（D5）
+        // 弹层触发的动作 source 是 Popup
         sendAction(action, KeyActionListener.Source.Popup)
         sendPopup(PopupAction.DismissAction(keyId))
         return true
@@ -789,7 +777,7 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
             val position = change.position
 
             if (!change.pressed) {
-                // ---- UP：与 CustomGestureView.ACTION_UP 同序 ----
+                // ---- UP：先处理弹层触发，再关预览气泡 ----
                 change.consume()
                 // 松手反馈走 KEYBOARD_RELEASE 分支（keyUp = true 时 hapticFeedback 的非长按分支），
                 // 用按压振动时长/幅度 + KEYBOARD_RELEASE 常量；长按分支会让 keyUp 参数形同虚设
@@ -824,15 +812,14 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
                 movedOutside = true
                 longPressJob?.cancel(); longPressJob = null
                 repeatJob?.cancel(); repeatJob = null
-                // View: `if (repeatStarted || !swipeEnabled) isPressed = false`
-                // —— 滑行键（空格/退格）移出后仍保留按下态，其余键立即取消高亮
+                // 滑行键移出后保留按下态，其余键立即取消高亮
                 if (repeatStarted || swipe == null) env.pressed.value = false
             }
             if (accumulator == null || longPressTriggered || repeatStarted) continue
             val countX = accumulator.consumeX(position.x)
             val countY = accumulator.consumeY(position.y)
             if (countX != 0 || countY != 0) {
-                // 滑行一旦生效就抑制长按/重复（View: consumeSwipe 里 cancel 两个 job）
+                // 滑行一旦生效就取消长按与重复任务
                 if (swipeRepeatEnabled && !swipeRepeatTriggered) swipeRepeatTriggered = true
                 longPressJob?.cancel(); longPressJob = null
                 repeatJob?.cancel(); repeatJob = null
@@ -866,10 +853,9 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
 }
 
 /**
- * 手势事件分发链，顺序与 `BaseKeyboard.createKeyView` 注册 `onGestureListener` 的顺序一致
- * （后注册者在外层 → 先执行）：弹层 → 上下滑符号 → 键型专属（空格/退格）。
+ * 手势事件分发链：弹层 → 上下滑符号 → 键型专属（空格/退格）。
  *
- * @return 事件是否被消费（对应 View 的 `gestureConsumed`）
+ * @return 事件是否被消费
  */
 private fun dispatchKeyGesture(
     env: KeyGestureEnv,
@@ -892,7 +878,7 @@ private fun dispatchKeyGesture(
 
         ComposeKeyGestureEvent.Type.Move -> {
             if (env.spec.longPressPopup != null) {
-                // View: onPopupChangeFocus 的返回值也会置 gestureConsumed
+                // 弹层是否消费焦点变化决定本次手势是否被消费
                 val focus = PopupAction.ChangeFocusAction(env.keyId, x, y)
                 env.sendPopup(focus)
                 if (focus.outResult) consumed = true
@@ -902,11 +888,10 @@ private fun dispatchKeyGesture(
         }
 
         ComposeKeyGestureEvent.Type.Up -> {
-            // View 的 `event.consumed` 在事件构造时就固定：弹层 listener 在本轮里把
-            // gestureConsumed 置真，也不会影响紧跟其后的滑行判定，故这里用入参快照。
+            // 事件消费标记在构造时固定，本轮弹层处理不会改变其后的滑行判定，故用入参快照。
             val consumedBeforeDispatch = alreadyConsumed
             if (env.triggerLongPressPopup()) consumed = true
-            // 弹层触发之后再关预览气泡（View 的监听器链顺序），否则容器先被移除
+            // 弹层触发之后再关预览气泡，否则容器先被移除
             env.dismissPreview()
             if (!consumedBeforeDispatch && env.spec.swipeAction != null &&
                 env.swipeSymbolDirection().checkY(totalY)
@@ -920,7 +905,7 @@ private fun dispatchKeyGesture(
     return consumed
 }
 
-/** View: `ACTION_UP` 里的 `shouldPerformClick` 分支（含双击窗口 = `longPressDelay`）。 */
+/** 松开时按是否双击窗口派发点击或双击动作。 */
 private fun performClickOrDoubleTap(env: KeyGestureEnv) {
     val pressAction = env.spec.pressAction
     val doubleTapAction = env.spec.doubleTapAction

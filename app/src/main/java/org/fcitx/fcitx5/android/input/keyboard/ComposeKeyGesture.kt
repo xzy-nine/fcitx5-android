@@ -9,18 +9,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Compose 键盘手势的**纯**部分：阈值、事件契约、滑行取模累加。
- *
- * 手势判定与累加语义集中在此（`Docs/KeyboardComposePlan.md` D8），
- * 不放任何 Compose 状态或 Android 事件代码，因此可直接单测。
+ * Compose 键盘手势的纯逻辑：阈值、事件契约与滑行取模累加，不依赖 Compose 状态或 Android 事件，可直接单测。
  */
 
 /**
- * 滑行阈值，与 `BaseKeyboard` 的同名常量同口径（单位 px 由调用方按 `Density` 换算）。
+ * 滑行阈值，单位 px 由调用方按 `Density` 换算。
  *
- * - [Selection]：空格左右滑移动光标（`BaseKeyboard.selectionSwipeThreshold`）
- * - [Input]：滑行输入 / 上下滑符号（`BaseKeyboard.inputSwipeThreshold`）
- * - [Disabled]：把某个方向的滑行关掉（`BaseKeyboard.disabledSwipeThreshold`）
+ * - [Selection]：空格左右滑移动光标；
+ * - [Input]：滑行输入或上下滑符号；
+ * - [Disabled]：关闭该方向的滑行。
  */
 object KeySwipeThresholds {
     val Selection = 10.dp
@@ -29,29 +26,23 @@ object KeySwipeThresholds {
 }
 
 /**
- * 键型专属的滑行配置。
- *
- * 对应 `BaseKeyboard.createKeyView` 里按键型（空格 / 退格）设置的那几条
- * `swipeEnabled / swipeRepeatEnabled / swipeThresholdX / swipeThresholdY`
- * —— 它们不属于 `KeyDef` 数据，所以在 Compose 侧由键盘容器（批次 C）传入。
+ * 键型专属的滑行配置，由键盘容器按 `KeyDef` 的键型传入。
  */
 @Immutable
 data class ComposeKeySwipeSpec(
     val thresholdX: Dp = KeySwipeThresholds.Disabled,
     val thresholdY: Dp = KeySwipeThresholds.Disabled,
-    /** 对应 `CustomGestureView.swipeRepeatEnabled`（滑行一次后抑制长按/重复）。 */
+    /** 滑行生效后是否抑制长按与重复。 */
     val repeatEnabled: Boolean = false,
 )
 
 /**
- * 键内手势事件，字段与 `CustomGestureView.Event` 一一对应。
- *
- * [Type] 是本模块自有的枚举，不复用 `CustomGestureView.GestureType`，语义完全相同。
+ * 键内手势事件：类型、局部坐标、本次/累计滑行计数与消费标记。
  */
 @Immutable
 data class ComposeKeyGestureEvent(
     val type: Type,
-    /** 事件是否已被更早的处理器消费（对应 `CustomGestureView.gestureConsumed`）。 */
+    /** 事件是否已被更早的处理器消费。 */
     val consumed: Boolean,
     /** 键内局部坐标。 */
     val x: Float,
@@ -66,13 +57,13 @@ data class ComposeKeyGestureEvent(
     enum class Type { Down, Move, Up }
 }
 
-/** 与 `CustomGestureView.OnGestureListener` 等价；返回 true 表示消费掉本次手势。 */
+/** 键内手势监听器；返回 true 表示消费掉本次手势。 */
 fun interface ComposeKeyGestureListener {
     fun onGesture(event: ComposeKeyGestureEvent): Boolean
 }
 
 /**
- * 滑行取模累加器，逐字复刻 `CustomGestureView.consumeSwipe`：
+ * 滑行取模累加器：
  *
  * ```
  * unconsumed = current - last + unconsumedRemainder
@@ -98,7 +89,7 @@ class SwipeAccumulator(thresholdX: Float, thresholdY: Float) {
     private var remainderX = 0f
     private var remainderY = 0f
 
-    /** 按下时调用（View: `ACTION_DOWN` 里记录 `swipeLastX/Y` 并清零累计）。 */
+    /** 按下时调用：记录起点并清零累计与余数。 */
     fun start(x: Float, y: Float) {
         lastX = x
         lastY = y
@@ -128,7 +119,7 @@ class SwipeAccumulator(thresholdX: Float, thresholdY: Float) {
 }
 
 /**
- * 触点是否仍在本键内，等价于 `CustomGestureView.pointInView`（含 `touchSlop` 边界）。
+ * 触点是否仍在本键内（含 `touchSlop` 边界）。
  *
  * 注意：Compose 的 `pointerInput` 会让指针在移出节点后**继续投递**给同一节点，
  * 所以「移出即取消」必须自己判 —— 这条判定就是 `touchMovedOutside`。

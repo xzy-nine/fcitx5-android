@@ -31,7 +31,7 @@ class TextEditingWindow : InputWindow.ExtendedInputWindow<TextEditingWindow>(),
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
 
-    /** 长按方向键/退格连续触发时是否震动，与旧 CustomGestureView 行为一致 */
+    /** 长按方向键或退格连续触发时是否震动 */
     private val hapticOnRepeat by AppPrefs.getInstance().keyboard.hapticOnRepeat
 
     /** 输入框中真实存在选区（由 [onSelectionUpdate] 回调驱动），需随重组刷新按钮态 */

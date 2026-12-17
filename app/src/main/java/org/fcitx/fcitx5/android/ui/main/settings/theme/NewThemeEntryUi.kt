@@ -1,58 +1,64 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2023 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.ui.main.settings.theme
 
-import android.content.Context
-import android.graphics.Color
-import android.view.ViewOutlineProvider
-import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
-import splitties.dimensions.dp
-import splitties.resources.drawable
-import splitties.resources.styledDrawable
-import splitties.views.dsl.constraintlayout.above
-import splitties.views.dsl.constraintlayout.below
-import splitties.views.dsl.constraintlayout.bottomOfParent
-import splitties.views.dsl.constraintlayout.centerHorizontally
-import splitties.views.dsl.constraintlayout.constraintLayout
-import splitties.views.dsl.constraintlayout.lParams
-import splitties.views.dsl.constraintlayout.topOfParent
-import splitties.views.dsl.core.Ui
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.imageView
-import splitties.views.dsl.core.textView
-import splitties.views.dsl.core.wrapContent
-import splitties.views.imageDrawable
+import top.yukonga.miuix.kmp.basic.Text
 
-class NewThemeEntryUi(override val ctx: Context) : Ui {
-    val text = textView {
-        setText(R.string.new_theme)
-        setTextColor(Color.WHITE)
-    }
-
-    val icon = imageView {
-        imageDrawable = ctx.drawable(R.drawable.ic_baseline_plus_24)!!.apply {
-            setTint(Color.WHITE)
+/** 新建主题入口：背景图、加号图标与文字，点击触发新建流程。 */
+@Composable
+fun NewThemeEntry(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        modifier
+            .size(128.dp, 92.dp)
+            .shadow(2.dp, shape)
+            .clip(shape)
+            .clickable(onClick = onClick)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.bkg_theme_choose_image),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_baseline_plus_24),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(text = stringResource(R.string.new_theme), color = Color.White)
         }
-    }
-
-    override val root = constraintLayout {
-        foreground = styledDrawable(android.R.attr.selectableItemBackground)
-        background = ctx.drawable(R.drawable.bkg_theme_choose_image)
-        outlineProvider = ViewOutlineProvider.BOUNDS
-        elevation = dp(2f)
-        add(icon, lParams(dp(24), dp(24)) {
-            topOfParent()
-            centerHorizontally()
-            above(text, dp(4))
-            verticalChainStyle = ConstraintLayout.LayoutParams.CHAIN_PACKED
-        })
-        add(text, lParams(wrapContent, wrapContent) {
-            below(icon)
-            centerHorizontally()
-            bottomOfParent()
-        })
     }
 }

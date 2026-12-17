@@ -387,7 +387,7 @@ class CustomThemeActivity : AppCompatActivity() {
         val progress = brightnessSeekBar.progress
         brightnessValue.text = "$progress%"
         filteredDrawable.colorFilter = DarkenColorFilter(100 - progress)
-        previewUi.setBackground(filteredDrawable)
+        previewUi.setPreviewBackground(filteredDrawable)
     }
 
     private fun cancel() {

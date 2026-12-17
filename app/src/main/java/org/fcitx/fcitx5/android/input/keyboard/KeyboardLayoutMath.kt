@@ -5,25 +5,15 @@
 package org.fcitx.fcitx5.android.input.keyboard
 
 /**
- * 键盘网格的纯布局计算：**无 View、无 Compose 依赖**，全部宽度都是「父容器宽度的百分比」
- * （与 `ConstraintLayout.LayoutParams.matchConstraintPercentWidth` 同口径）。
+ * 键盘网格的纯布局计算：不依赖 View 或 Compose，全部宽度都是父容器宽度的百分比。
  *
- * 从 [BaseKeyboard] 抽出，目的有二：
- *
- * 1. Compose 实现（`Docs/KeyboardComposePlan.md` 批次 A/B）复用**同一份数字**，
- *    避免 View / Compose 两套实现随时间漂移；
- * 2. 这些算式不碰 `ConstraintLayout`，可以直接单测。
- *
- * 本文件的算式与 `BaseKeyboard` 原实现**逐字对应**，抽出的唯一目的是可复用，
- * 不改变任何数值（批次 A 的验收标准就是「零行为变化」）。
  * 行分组宽度见 [SplitKeyboardLayoutMath]（`computeRowGroupPercents` 等），此处不重复。
  */
 
 /**
  * 一行里单个键的水平槽位。
  *
- * 注意 [marginStart] / [marginEnd] 是**按该键自身宽度归一化**的比例，不是父容器比例——
- * 与 `KeyView.layoutMarginLeft/Right` 同口径（`KeyView.onLayout` 里 `leftMargin = w * 比例`）。
+ * 注意 [marginStart] / [marginEnd] 是按该键自身宽度归一化的比例，不是父容器比例。
  */
 data class KeySlot(
     /** 对应 `matchConstraintPercentWidth` */
@@ -35,13 +25,13 @@ data class KeySlot(
 )
 
 /**
- * 计算普通行的键槽位，对应 `BaseKeyboard.createKeyRow`。
+ * 计算普通行的键槽位。
  *
- * [expandKeypressArea] 为真且该行总宽 < 1 时，把两侧剩余空间均分给首尾键，并让它们
- * **内容内缩**（视觉宽度不变、触摸区变宽）——原实现是通过 `layoutMarginLeft/Right` 实现的。
+ * [expandKeypressArea] 为真且该行总宽小于 1 时，把两侧剩余空间均分给首尾键，并让内容内缩
+ * （视觉宽度不变、触摸区变宽）。
  *
  * @param widthScale 分体键盘用来把半行重新归一化到组内宽度，整行布局传 1f
- * @param allowExpand 分体键盘的半行不参与扩展（原实现传 `false`）
+ * @param allowExpand 分体键盘的半行不参与扩展
  */
 fun computeKeyRowSlots(
     row: List<KeyDef>,
@@ -56,13 +46,13 @@ fun computeKeyRowSlots(
     }
     if (!allowExpand || !expandKeypressArea) return slots
 
-    // 0f 表示「占满剩余空间」，按 1f 计入总宽（与原实现一致）
+    // 0f 表示占满剩余空间，按 1f 计入总宽
     var totalWidth = 0f
     slots.forEach { totalWidth += if (it.percentWidth != 0f) it.percentWidth else 1f }
     if (totalWidth >= 1f) return slots
 
     val free = (1f - totalWidth) / 2f
-    // 归一化分母用的是**扩展前**的首/尾键宽度（原实现 :382-385 先取值再改宽度）
+    // 归一化分母使用扩展前的首/尾键宽度
     val firstScaled = slots.first().percentWidth
     val lastScaled = slots.last().percentWidth
     val list = slots.toMutableList()
@@ -70,8 +60,7 @@ fun computeKeyRowSlots(
         percentWidth = firstScaled + free,
         marginStart = if (firstScaled + free > 0f) free / (firstScaled + free) else 0f,
     )
-    // 单键行时 first 与 last 是同一个槽位，原实现会让 percentWidth 累加两次，
-    // 这里保持同样的行为（读的是已经被加过一次的当前值）。
+    // 单键行时 first 与 last 是同一个槽位，percentWidth 累加两次。
     val lastIndex = list.lastIndex
     list[lastIndex] = list[lastIndex].copy(
         percentWidth = list[lastIndex].percentWidth + free,
@@ -81,7 +70,7 @@ fun computeKeyRowSlots(
 }
 
 /**
- * 分体键盘里「非空格行」的组内宽度分配，对应 `BaseKeyboard.createSplitRowWithGap`。
+ * 分体键盘里非空格行的组内宽度分配。
  *
  * 三个组内占比（[leftInGroup] + [gapInGroup] + [rightInGroup]）在同一行里之和为 1，
  * 直接作为 `matchConstraintPercentWidth` 使用。
@@ -138,7 +127,7 @@ fun computeSplitRowSpec(
 }
 
 /**
- * 分体键盘里「含空格行」的宽度分配，对应 `BaseKeyboard.createSpaceSplitRow`。
+ * 分体键盘里含空格行的宽度分配。
  *
  * 与 [SplitRowSpec] 的差别：空格键**不参与** `splitRowAtMiddle` 均分，而是独立占据
  * 中间剩余宽度，左右两侧各按 `1 - gapRatio` 收缩。
@@ -180,20 +169,16 @@ fun computeSpaceSplitSpec(row: List<KeyDef>, gapRatio: Float): SpaceSplitSpec? {
 
 /**
  * 空白比例偏好（百分比整数，`split_keyboard_blank_ratio`）→ 缝隙比例。
- * 对应 `BaseKeyboard.splitGapRatio()`（改名以避免与同名成员函数混淆）。
  */
 fun gapRatioFromBlankPercent(blankRatioPercent: Int): Float =
     (blankRatioPercent / 100f).coerceIn(0f, 0.9f)
 
 /**
  * 宽高比超过阈值才允许分体键盘。高度未知（<= 0，旋转/配置变更时的瞬时回调）时返回 false。
- * 对应 `BaseKeyboard.isSplitAllowed()`（改名以避免与同名成员函数混淆）。
+ * 宽高比超过阈值时允许分体布局。
  */
 fun isSplitAllowedByRatio(width: Int, height: Int, threshold: Float): Boolean =
     height > 0 && (width.toFloat() / height.toFloat()) > threshold
 
-/**
- * 每行高度占比。原实现用百分比高度（而非 `0dp + 均分`）来保证「重建发生在 layout pass 中」
- * 时最后一行不会塌成 0 高度（见 `BaseKeyboard` :159-163 的注释）。
- */
+/** 每行高度占比。 */
 fun rowHeightPercent(rowCount: Int): Float = if (rowCount <= 0) 0f else 1f / rowCount
