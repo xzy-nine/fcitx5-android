@@ -8,7 +8,6 @@ import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.broadcast.BroadcastBackupFilter
-import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.errorRuntime
 import org.fcitx.fcitx5.android.utils.extract
 import org.fcitx.fcitx5.android.utils.withTempDir
@@ -49,10 +48,10 @@ object UserDataImportCompat {
     private val legacyDebugPackageName: String
         get() = "$basePackageName.debug"
 
-    private val sharedPrefsDir = File(appContext.applicationInfo.dataDir, "shared_prefs")
-    private val dataBasesDir = File(appContext.applicationInfo.dataDir, "databases")
-    private val externalDir = appContext.getExternalFilesDir(null)!!
-    private val recentlyUsedDir = appContext.filesDir.resolve(RecentlyUsed.DIR_NAME)
+    private val sharedPrefsDir get() = UserDataDirectories.sharedPrefs
+    private val dataBasesDir get() = UserDataDirectories.databases
+    private val externalDir get() = UserDataDirectories.external
+    private val recentlyUsedDir get() = UserDataDirectories.recentlyUsed
 
     /**
      * 导入用户数据 zip。与 [UserDataManager.import] 行为一致，但兼容历史 debug 包名。
@@ -70,15 +69,15 @@ object UserDataImportCompat {
                 if (metadata.packageName.removeSuffix(".debug") != basePackageName)
                     errorRuntime(R.string.exception_user_data_package_name_mismatch)
                 migrateLegacySharedPrefs(File(tempDir, "shared_prefs"))
-                copyDir(File(tempDir, "shared_prefs"), sharedPrefsDir)
+                UserDataDirectories.copy(File(tempDir, "shared_prefs"), sharedPrefsDir)
                 // custom: 忽略备份 zip 内携带的广播“已配对应用”库（配对密钥在本机 Keystore，
                 // 不可迁移），只丢弃不解入，本机已有的有效配对保持不变
                 val tempDatabases = File(tempDir, "databases")
                 BroadcastBackupFilter.deleteBroadcastDatabaseFiles(tempDatabases)
-                copyDir(tempDatabases, dataBasesDir)
-                copyDir(File(tempDir, "external"), externalDir)
+                UserDataDirectories.copy(tempDatabases, dataBasesDir)
+                UserDataDirectories.copy(File(tempDir, "external"), externalDir)
                 // keep importing recently_used for backwards compatibility
-                copyDir(File(tempDir, "recently_used"), recentlyUsedDir)
+                UserDataDirectories.copy(File(tempDir, "recently_used"), recentlyUsedDir)
                 metadata
             }
         }
@@ -108,13 +107,4 @@ object UserDataImportCompat {
         }
     }
 
-    private fun copyDir(source: File, target: File) {
-        val exists = source.exists()
-        val isDir = source.isDirectory
-        if (exists && isDir) {
-            source.copyRecursively(target, overwrite = true)
-        } else {
-            Timber.w("$TAG skip partition: path='${source.path}', exists=$exists, isDir=$isDir")
-        }
-    }
 }

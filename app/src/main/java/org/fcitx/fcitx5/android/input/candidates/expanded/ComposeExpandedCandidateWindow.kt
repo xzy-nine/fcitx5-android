@@ -243,37 +243,12 @@ class ComposeExpandedCandidateWindow :
      * 而 `lifecycleScope` 不带该时钟会直接抛 `IllegalStateException` 崩溃（见下方 scope 选择）。
      */
     private fun scrollPage(forward: Boolean) {
-        val info = gridState.layoutInfo
-        val visible = info.visibleItemsInfo
-        if (visible.isEmpty() || info.totalItemsCount <= 0) return
-        val viewportStart = info.viewportStartOffset
-        val viewportEnd = info.viewportEndOffset
-        // 完全可见：顶部 >= 视口顶 且 底部 <= 视口底；没有完全可见项时退回首/末可见项。
-        val completelyVisible = visible.filter {
-            it.offset.y >= viewportStart && it.offset.y + it.size.height <= viewportEnd
-        }
-        val target = computePageTargetIndex(
-            firstVisibleIndex = (completelyVisible.firstOrNull() ?: visible.first()).index,
-            lastVisibleIndex = (completelyVisible.lastOrNull() ?: visible.last()).index,
-            columns = info.maxSpan,
-            totalItemsCount = info.totalItemsCount,
+        gridState.scrollPageByScreen(
             forward = forward,
+            composeScope = composeScope,
+            fallbackScope = service.lifecycleScope,
+            disableAnimation = { disableAnimation.getValue() },
         )
-        // 动画滚动必须在 Compose 协程作用域里跑（需要 MonotonicFrameClock）；
-        // 若作用域尚未就绪则退回无动画滚动，避免 IllegalStateException 崩溃。
-        val scope = composeScope
-        val block: suspend CoroutineScope.() -> Unit = {
-            if (disableAnimation.getValue()) {
-                gridState.scrollToItem(target)
-            } else {
-                gridState.animateScrollToItem(target)
-            }
-        }
-        if (scope != null) {
-            scope.launch(block = block)
-        } else {
-            service.lifecycleScope.launch { gridState.scrollToItem(target) }
-        }
     }
 
     // ------------------------------------------------------------------

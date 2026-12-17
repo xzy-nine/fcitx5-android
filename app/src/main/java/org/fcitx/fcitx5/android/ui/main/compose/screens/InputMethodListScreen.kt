@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
+import org.fcitx.fcitx5.android.ui.main.compose.screens.EditableListCard
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -220,37 +221,19 @@ fun InputMethodListScreen(
                                 )
                             },
                     ) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.defaultColors(
-                                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                            ) {
-                                Text(
-                                    text = entry.displayName,
-                                    modifier = Modifier.weight(1f).padding(vertical = 14.dp),
-                                )
-                                if (entry.isConfigurable) {
-                                    IconButton(onClick = { onOpenConfig(entry.name, entry.uniqueName) }) {
-                                        Icon(MiuixIcons.Tune, stringResource(R.string.edit), Modifier.size(20.dp))
-                                    }
-                                }
-                                IconButton(
-                                    onClick = {
-                                        enabled = enabled.toMutableList().apply { removeAt(index) }
-                                        finishDrag()
-                                    },
-                                ) {
-                                    Icon(MiuixIcons.Delete, stringResource(R.string.delete), Modifier.size(20.dp))
-                                }
+                        EditableListCard(
+                            text = entry.displayName,
+                            onEdit = if (entry.isConfigurable) ({ onOpenConfig(entry.name, entry.uniqueName) }) else null,
+                            onDelete = {
+                                enabled = enabled.toMutableList().apply { removeAt(index) }
+                                finishDrag()
+                            },
+                            cardModifier = Modifier.fillMaxWidth(),
+                            trailing = {
                                 // drag handle: non-interactive decoration, excluded from a11y tree
                                 Icon(MiuixIcons.More, null, Modifier.size(20.dp))
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }

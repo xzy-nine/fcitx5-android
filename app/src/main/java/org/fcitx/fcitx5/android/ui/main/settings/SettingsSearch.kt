@@ -12,9 +12,9 @@ import androidx.annotation.DrawableRes
 import kotlinx.parcelize.Parcelize
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import org.fcitx.fcitx5.android.data.prefs.EditTextFloatUi
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceCategory
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceUi
+import org.fcitx.fcitx5.android.data.prefs.titleString
 
 @Parcelize
 data class SearchResult(
@@ -47,7 +47,7 @@ object SettingsSearchManager {
         ) {
             val categoryTitle = context.getString(categoryTitleRes)
             category.managedPreferencesUi.forEach { ui ->
-                val title = getUiTitle(context, ui)
+                val title = ui.titleString(context)
                 if (title.isNotEmpty()) {
                     indices.add(SearchIndex(title, ui.key, categoryTitle, route))
                 }
@@ -62,18 +62,6 @@ object SettingsSearchManager {
         addCategory(appPrefs.advanced, SettingsRoute.Advanced, R.string.advanced)
 
         searchIndex = indices
-    }
-
-    private fun getUiTitle(context: Context, ui: ManagedPreferenceUi<*>): String {
-        return when (ui) {
-            is ManagedPreferenceUi.Switch -> context.getString(ui.title)
-            is ManagedPreferenceUi.StringList<*> -> context.getString(ui.title)
-            is ManagedPreferenceUi.EditTextInt -> context.getString(ui.title)
-            is EditTextFloatUi -> context.getString(ui.title)
-            is ManagedPreferenceUi.SeekBarInt -> context.getString(ui.title)
-            is ManagedPreferenceUi.TwinSeekBarInt -> context.getString(ui.title)
-            else -> ""
-        }
     }
 
     fun search(context: Context, query: String): List<SearchResult> {

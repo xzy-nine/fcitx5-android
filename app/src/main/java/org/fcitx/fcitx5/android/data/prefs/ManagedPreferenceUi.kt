@@ -108,3 +108,14 @@ abstract class ManagedPreferenceUi<T : Any>(
         enableUiOn: (() -> Boolean)? = null
     ) : ManagedPreferenceUi<Int>(key, enableUiOn)
 }
+
+/** 偏好项的显示标题；没有标题资源的UI返回空串。 */
+fun ManagedPreferenceUi<*>.titleString(context: android.content.Context): String = when (val ui = this) {
+    is ManagedPreferenceUi.Switch -> context.getString(ui.title)
+    is ManagedPreferenceUi.StringList<*> -> context.getString(ui.title)
+    is ManagedPreferenceUi.EditTextInt -> context.getString(ui.title)
+    is EditTextFloatUi -> context.getString(ui.title)
+    is ManagedPreferenceUi.SeekBarInt -> context.getString(ui.title)
+    is ManagedPreferenceUi.TwinSeekBarInt -> context.getString(ui.title)
+    else -> ""
+}

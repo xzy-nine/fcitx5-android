@@ -20,34 +20,11 @@ class VoiceModelClassifierTest {
 
     // ---- 构造「像 ONNX」的目录：只有 metadata_props，足够让判定器读取 ---
 
-    private fun varint(value: Long): ByteArray {
-        var v = value
-        val out = ArrayList<Byte>()
-        while (true) {
-            val b = (v and 0x7F).toInt()
-            v = v ushr 7
-            if (v == 0L) {
-                out.add(b.toByte())
-                break
-            }
-            out.add((b or 0x80).toByte())
-        }
-        return out.toByteArray()
-    }
-
-    private fun tag(field: Int, wire: Int) = varint(((field shl 3) or wire).toLong())
-
-    private fun lenDelimited(field: Int, payload: ByteArray) =
-        tag(field, 2) + varint(payload.size.toLong()) + payload
-
-    private fun entry(key: String, value: String) =
-        lenDelimited(1, key.toByteArray()) + lenDelimited(2, value.toByteArray())
-
     /** 拼一个含 metadata_props 的「类 ONNX」文件；空元数据也要写够字节以免被当成空文件。 */
     private fun onnx(meta: Map<String, String>): ByteArray {
-        val body = meta.entries.fold(ByteArray(0)) { acc, (k, v) -> acc + lenDelimited(14, entry(k, v)) }
+        val body = meta.entries.fold(ByteArray(0)) { acc, (k, v) -> acc + org.fcitx.fcitx5.android.testutil.OnnxTestProto.lenDelimited(14, org.fcitx.fcitx5.android.testutil.OnnxTestProto.entry(k, v)) }
         // 字段 8（graph）填充：让文件非空且更像真实模型
-        return lenDelimited(8, ByteArray(64) { 0x42 }) + body
+        return org.fcitx.fcitx5.android.testutil.OnnxTestProto.lenDelimited(8, ByteArray(64) { 0x42 }) + body
     }
 
     private fun dir(vararg files: Pair<String, ByteArray>): File {

@@ -43,6 +43,23 @@ export interface DocSystemConfig {
   readonly agentNotes: AgentNoteLayout
 }
 
+/** 重复门禁的语料范围：排除资源、文档与配置后缀，保留源码后缀。 */
+export const duplicationConfig = {
+  /** 不进入重复扫描的非代码后缀。代码类后缀（kt/kts/ts/cpp/h/aidl 等）保留。 */
+  excludedExtensions: [
+    '.xml', '.json', '.yaml', '.yml', '.md', '.txt', '.properties',
+    '.png', '.jpg', '.jar', '.aar', '.so', '.po',
+  ],
+  /** 外部子模块挂载点；其内容由所属仓库拥有，路径按 gitlink 在语料阶段排除。 */
+  submodulePrefixes: [
+    'lib/fcitx5/', 'lib/libime/', 'webdav/',
+    'plugin/anthy/src/main/cpp/', 'plugin/chewing/src/main/cpp/',
+    'plugin/hangul/src/main/cpp/', 'plugin/jyutping/src/main/cpp/',
+    'plugin/rime/src/main/cpp/', 'plugin/sayura/src/main/cpp/',
+    'plugin/thai/src/main/cpp/', 'plugin/unikey/src/main/cpp/',
+  ],
+}
+
 /** 文档系统配置的范围。 */
 export const docSystem: DocSystemConfig = {
   markdownPatterns: [

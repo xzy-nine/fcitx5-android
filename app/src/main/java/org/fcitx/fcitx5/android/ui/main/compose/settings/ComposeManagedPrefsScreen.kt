@@ -47,6 +47,7 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceCategory
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceUi
+import org.fcitx.fcitx5.android.data.prefs.titleString
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.EditValueDialog
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.ui.main.compose.screens.PageScaffold
@@ -89,16 +90,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * provider's [ManagedPreferenceProvider.OnChangeListener], restoring the old
  * ["fireChange" flow][ManagedPreferenceProvider.fireChange].
  */
-private fun uiTitleString(context: Context, ui: ManagedPreferenceUi<*>): String = when (ui) {
-    is ManagedPreferenceUi.Switch -> context.getString(ui.title)
-    is ManagedPreferenceUi.StringList<*> -> context.getString(ui.title)
-    is ManagedPreferenceUi.EditTextInt -> context.getString(ui.title)
-    is EditTextFloatUi -> context.getString(ui.title)
-    is ManagedPreferenceUi.SeekBarInt -> context.getString(ui.title)
-    is ManagedPreferenceUi.TwinSeekBarInt -> context.getString(ui.title)
-    else -> ""
-}
-
 @Composable
 fun ManagedPrefsScreen(
     category: ManagedPreferenceCategory,
@@ -286,7 +277,7 @@ private fun ManagedGroupCard(
                 prefs = prefs,
                 version = version,
                 fireChange = fireChange,
-                isHighlight = uiTitleString(context, ui) == currentHighlight,
+                isHighlight = ui.titleString(context) == currentHighlight,
                 highlightColor = highlightColor,
             )
         }
@@ -637,7 +628,7 @@ private fun findHighlightIndex(
     if (category.groups.isEmpty()) {
         // Ungrouped: single Card item at index 0
         val hasHighlight = category.managedPreferencesUi.any {
-            uiTitleString(context, it) == highlightKey
+            it.titleString(context) == highlightKey
         }
         return if (hasHighlight) 0 else -1
     } else {
@@ -650,7 +641,7 @@ private fun findHighlightIndex(
             val keys = group.keys.filter { uiMap.containsKey(it) }
             val hasHighlight = keys.any { key ->
                 val ui = uiMap.getValue(key)
-                uiTitleString(context, ui) == highlightKey
+                ui.titleString(context) == highlightKey
             }
             if (hasHighlight) return cardIndex
         }

@@ -1,0 +1,10 @@
+#!/bin/sh
+# 提交前运行全部门禁；失败即拒绝提交。
+set -e
+
+if [ ! -d node_modules ]; then
+  echo "pre-commit: 缺少 node_modules，先在仓库根运行 pnpm install" >&2
+  exit 1
+fi
+
+exec node node_modules/tsx/dist/cli.mjs scripts/verify-all.ts

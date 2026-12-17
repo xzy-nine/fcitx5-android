@@ -5,9 +5,9 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
+import org.fcitx.fcitx5.android.ui.main.compose.screens.EditableListCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,19 +37,13 @@ import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleThreeFieldDialog
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.absoluteValue
 import kotlin.math.min
 
@@ -151,47 +144,24 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
         },
     ) {
                 itemsIndexed(entries) { index, entry ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                        ) {
-                            Text(
-                                text = showEntry(entry),
-                                modifier = Modifier.weight(1f).padding(vertical = 14.dp),
-                            )
-                            Switch(
-                                checked = entry.enabled,
-                                onCheckedChange = {
-                                    entries = entries.toMutableList().apply {
-                                        set(index, entry.copyEnabled(it))
-                                    }
-                                    save()
-                                },
-                            )
-                            IconButton(
-                                onClick = {
-                                    editTarget = index to entry
-                                    isNew = false
-                                },
-                            ) {
-                                Icon(MiuixIcons.Tune, stringResource(R.string.edit), Modifier.size(20.dp))
+                    EditableListCard(
+                        text = showEntry(entry),
+                        checked = entry.enabled,
+                        onCheckedChange = {
+                            entries = entries.toMutableList().apply {
+                                set(index, entry.copyEnabled(it))
                             }
-                            IconButton(
-                                onClick = {
-                                    entries = entries.toMutableList().apply { removeAt(index) }
-                                    save()
-                                },
-                            ) {
-                                Icon(MiuixIcons.Delete, stringResource(R.string.delete), Modifier.size(20.dp))
-                            }
-                        }
-                    }
+                            save()
+                        },
+                        onEdit = {
+                            editTarget = index to entry
+                            isNew = false
+                        },
+                        onDelete = {
+                            entries = entries.toMutableList().apply { removeAt(index) }
+                            save()
+                        },
+                    )
                 }
     }
 

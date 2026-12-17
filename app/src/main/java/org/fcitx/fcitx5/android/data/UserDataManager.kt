@@ -17,7 +17,6 @@ import org.fcitx.fcitx5.android.utils.errorRuntime
 import org.fcitx.fcitx5.android.utils.extract
 import org.fcitx.fcitx5.android.utils.versionCodeCompat
 import org.fcitx.fcitx5.android.utils.withTempDir
-import timber.log.Timber
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -57,10 +56,10 @@ object UserDataManager {
         }
     }
 
-    private val sharedPrefsDir = File(appContext.applicationInfo.dataDir, "shared_prefs")
-    private val dataBasesDir = File(appContext.applicationInfo.dataDir, "databases")
-    private val externalDir = appContext.getExternalFilesDir(null)!!
-    private val recentlyUsedDir = appContext.filesDir.resolve(RecentlyUsed.DIR_NAME)
+    private val sharedPrefsDir get() = UserDataDirectories.sharedPrefs
+    private val dataBasesDir get() = UserDataDirectories.databases
+    private val externalDir get() = UserDataDirectories.external
+    private val recentlyUsedDir get() = UserDataDirectories.recentlyUsed
 
     @OptIn(ExperimentalSerializationApi::class)
     fun export(dest: OutputStream, timestamp: Long = System.currentTimeMillis()) = runCatching {
@@ -88,16 +87,6 @@ object UserDataManager {
         }
     }
 
-    private fun copyDir(source: File, target: File) {
-        val exists = source.exists()
-        val isDir = source.isDirectory
-        if (exists && isDir) {
-            source.copyRecursively(target, overwrite = true)
-        } else {
-            Timber.w("Cannot import user data: path='${source.path}', exists=$exists, isDir=$isDir")
-        }
-    }
-
     fun import(src: InputStream) = runCatching {
         ZipInputStream(src).use { zipStream ->
             withTempDir { tempDir ->
@@ -107,15 +96,15 @@ object UserDataManager {
                 val metadata = json.decodeFromString<Metadata>(metadataFile.readText())
                 if (metadata.packageName != BuildConfig.APPLICATION_ID)
                     errorRuntime(R.string.exception_user_data_package_name_mismatch)
-                copyDir(File(tempDir, "shared_prefs"), sharedPrefsDir)
+                UserDataDirectories.copy(File(tempDir, "shared_prefs"), sharedPrefsDir)
                 // custom: 忽略备份 zip 内携带的广播“已配对应用”库（配对密钥在本机 Keystore，
                 // 不可迁移），只丢弃不解入，本机已有的有效配对保持不变
                 val tempDatabases = File(tempDir, "databases")
                 BroadcastBackupFilter.deleteBroadcastDatabaseFiles(tempDatabases)
-                copyDir(tempDatabases, dataBasesDir)
-                copyDir(File(tempDir, "external"), externalDir)
+                UserDataDirectories.copy(tempDatabases, dataBasesDir)
+                UserDataDirectories.copy(File(tempDir, "external"), externalDir)
                 // keep importing recently_used for backwords compatibility
-                copyDir(File(tempDir, "recently_used"), recentlyUsedDir)
+                UserDataDirectories.copy(File(tempDir, "recently_used"), recentlyUsedDir)
                 metadata
             }
         }

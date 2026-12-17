@@ -27,7 +27,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.broadcast.ReturnKeyDrawableComponent
 import org.fcitx.fcitx5.android.input.candidates.SplitCandidatesKeyboard
-import org.fcitx.fcitx5.android.input.candidates.expanded.computePageTargetIndex
+import org.fcitx.fcitx5.android.input.candidates.expanded.scrollPageByScreen
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction
@@ -53,7 +53,7 @@ import org.mechdancer.dependency.manager.must
  *   分页 API 原样保留；
  * - 滚动 = 窗口持有 [gridState]（`EssentialWindow` 常驻，跨 attach 保留位置），
  *   右栏上/下翻键经 [keyActionListener] 的 `"U"/"D"` 路由走 [scrollPage]（复用
- *   [computePageTargetIndex]），左栏点标签由 UI 侧按锚点动画滚动；
+  *   `computePageTargetIndex`），左栏点标签由 UI 侧按锚点动画滚动；
  * - 弹层 = 网格滚动时关掉长按弹层/预览气泡；弹层小键盘显示期间禁用网格滚动
  *   （[gridScrollEnabled]，对应 View 的 `isUserInputEnabled`）。
  *
@@ -258,7 +258,7 @@ class PickerWindow(
     /**
      * 翻页：把目标行的首项滚到视口顶部（SNAP_TO_START），位移为**一整屏行数**。
      *
-     * 目标下标由纯函数 [computePageTargetIndex] 算出（含「上翻是一整页而不是一行」的语义），
+     * 目标下标由纯函数 `computePageTargetIndex` 算出（含「上翻是一整页而不是一行」的语义），
      * 与展开候选页 `ComposeExpandedCandidateWindow.scrollPage` 同一口径；差别只在于本窗口的网格
      * 是「单网格连续滚动」的全部分类。
      *
@@ -267,34 +267,11 @@ class PickerWindow(
      * `disableAnimation` 偏好生效时退回 `scrollToItem`。
      */
     private fun scrollPage(forward: Boolean) {
-        val info = gridState.layoutInfo
-        val visible = info.visibleItemsInfo
-        if (visible.isEmpty() || info.totalItemsCount <= 0) return
-        val viewportStart = info.viewportStartOffset
-        val viewportEnd = info.viewportEndOffset
-        // 完全可见：顶部 >= 视口顶 且 底部 <= 视口底；没有完全可见项时退回首/末可见项。
-        val completelyVisible = visible.filter {
-            it.offset.y >= viewportStart && it.offset.y + it.size.height <= viewportEnd
-        }
-        val target = computePageTargetIndex(
-            firstVisibleIndex = (completelyVisible.firstOrNull() ?: visible.first()).index,
-            lastVisibleIndex = (completelyVisible.lastOrNull() ?: visible.last()).index,
-            columns = info.maxSpan,
-            totalItemsCount = info.totalItemsCount,
+        gridState.scrollPageByScreen(
             forward = forward,
+            composeScope = composeScope,
+            fallbackScope = service.lifecycleScope,
+            disableAnimation = { disableAnimation.getValue() },
         )
-        val scope = composeScope
-        val block: suspend CoroutineScope.() -> Unit = {
-            if (disableAnimation.getValue()) {
-                gridState.scrollToItem(target)
-            } else {
-                gridState.animateScrollToItem(target)
-            }
-        }
-        if (scope != null) {
-            scope.launch(block = block)
-        } else {
-            service.lifecycleScope.launch { gridState.scrollToItem(target) }
-        }
     }
 }

@@ -15,12 +15,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.window.WindowDialog
-import androidx.compose.ui.res.stringResource
+
+@Composable
+internal fun DialogConfirmCancelButtons(
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier,
+    ) {
+        TextButton(
+            text = stringResource(R.string.cancel),
+            onClick = onCancel,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            text = stringResource(R.string.ok),
+            onClick = onConfirm,
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.textButtonColorsPrimary(),
+        )
+    }
+}
 
 /** Minimal OK/Cancel confirmation dialog in miiux style. */
 @Composable
@@ -31,7 +54,6 @@ fun SimpleConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     var show by remember { mutableStateOf(true) }
-    val context = LocalContext.current
     WindowDialog(
         show = show,
         title = title,
@@ -41,24 +63,16 @@ fun SimpleConfirmDialog(
             onDismiss()
         },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            TextButton(
-                text = stringResource(R.string.cancel),
-                onClick = {
-                    show = false
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.ok),
-                onClick = {
-                    show = false
-                    onConfirm()
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
+        DialogConfirmCancelButtons(
+            onCancel = {
+                show = false
+                onDismiss()
+            },
+            onConfirm = {
+                show = false
+                onConfirm()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

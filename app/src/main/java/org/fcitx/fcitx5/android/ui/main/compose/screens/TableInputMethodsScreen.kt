@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
+import org.fcitx.fcitx5.android.ui.main.compose.screens.EditableListCard
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
@@ -21,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -40,7 +40,6 @@ import org.fcitx.fcitx5.android.utils.importErrorDialog
 import org.fcitx.fcitx5.android.utils.notificationManager
 import org.fcitx.fcitx5.android.utils.queryFileName
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -208,32 +207,11 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
         },
     ) {
                 itemsIndexed(entries, key = { _, e -> e.file.absolutePath }) { _, entry ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                        ) {
-                            Text(
-                                text = entry.name,
-                                modifier = Modifier.weight(1f).padding(vertical = 14.dp),
-                            )
-                            IconButton(
-                                onClick = { replaceTarget = entry },
-                            ) {
-                                Icon(MiuixIcons.Tune, stringResource(R.string.edit), Modifier.size(20.dp))
-                            }
-                            IconButton(
-                                onClick = { deleteTarget = entry },
-                            ) {
-                                Icon(MiuixIcons.Delete, stringResource(R.string.delete), Modifier.size(20.dp))
-                            }
-                        }
-                    }
+                    EditableListCard(
+                        text = entry.name,
+                        onEdit = { replaceTarget = entry },
+                        onDelete = { deleteTarget = entry },
+                    )
                 }
     }
 }

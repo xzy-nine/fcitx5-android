@@ -1,6 +1,7 @@
 plugins {
     id("org.fcitx.fcitx5.android.app-convention")
     id("org.fcitx.fcitx5.android.plugin-app-convention")
+    id("org.fcitx.fcitx5.android.plugin-app-resources-convention")
     id("org.fcitx.fcitx5.android.native-app-convention")
     id("org.fcitx.fcitx5.android.build-metadata")
     id("org.fcitx.fcitx5.android.data-descriptor")
@@ -20,29 +21,6 @@ android {
                     "unikey"
                 )
             }
-        }
-    }
-
-    buildFeatures {
-        resValues = true
-    }
-
-    buildTypes {
-        release {
-            resValue("string", "app_name", "@string/app_name_release")
-            proguardFile("proguard-rules.pro")
-        }
-        debug {
-            resValue("string", "app_name", "@string/app_name_debug")
-        }
-    }
-
-    packaging {
-        jniLibs {
-            excludes += setOf(
-                "**/libc++_shared.so",
-                "**/libFcitx5*"
-            )
         }
     }
 }

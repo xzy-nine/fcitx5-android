@@ -5,10 +5,7 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.dialog
 
-import android.R
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -17,14 +14,63 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.window.WindowDialog
-import androidx.compose.ui.res.stringResource
+
+private data class FieldSpec(
+    val label: String,
+    val value: String,
+)
+
+@Composable
+private fun SimpleFieldsDialog(
+    title: String,
+    fields: List<FieldSpec>,
+    onValuesChange: (List<TextFieldValue>) -> Unit,
+    onConfirm: (List<TextFieldValue>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var show by remember { mutableStateOf(true) }
+    var texts by remember { mutableStateOf(fields.map { TextFieldValue(it.value) }) }
+    WindowDialog(
+        show = show,
+        title = title,
+        onDismissRequest = {
+            show = false
+            onDismiss()
+        },
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+            fields.forEachIndexed { index, field ->
+                TextField(
+                    value = texts[index],
+                    onValueChange = { updated ->
+                        texts = texts.toMutableList().also { it[index] = updated }
+                        onValuesChange(texts)
+                    },
+                    label = field.label,
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (index == 0) Modifier else Modifier.padding(top = 8.dp)
+                    ),
+                )
+            }
+        }
+        DialogConfirmCancelButtons(
+            onCancel = {
+                show = false
+                onDismiss()
+            },
+            onConfirm = {
+                show = false
+                onConfirm(texts)
+                onDismiss()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
+    }
+}
 
 /** OK/Cancel dialog with two text fields, in miuix style (used by the quick phrase editor). */
 @Composable
@@ -37,56 +83,13 @@ fun SimpleTwoFieldDialog(
     onConfirm: (String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var show by remember { mutableStateOf(true) }
-    var text1 by remember { mutableStateOf(TextFieldValue(value1)) }
-    var text2 by remember { mutableStateOf(TextFieldValue(value2)) }
-    val context = LocalContext.current
-    WindowDialog(
-        show = show,
+    SimpleFieldsDialog(
         title = title,
-        onDismissRequest = {
-            show = false
-            onDismiss()
-        },
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-            TextField(
-                value = text1,
-                onValueChange = { text1 = it },
-                label = field1Label,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextField(
-                value = text2,
-                onValueChange = { text2 = it },
-                label = field2Label,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        ) {
-            TextButton(
-                text = stringResource(R.string.cancel),
-                onClick = {
-                    show = false
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.ok),
-                onClick = {
-                    show = false
-                    onConfirm(text1.text, text2.text)
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
-    }
+        fields = listOf(FieldSpec(field1Label, value1), FieldSpec(field2Label, value2)),
+        onValuesChange = { },
+        onConfirm = { onConfirm(it[0].text, it[1].text) },
+        onDismiss = onDismiss,
+    )
 }
 
 /** OK/Cancel dialog with three text fields, in miuix style (pinyin custom phrase editor). */
@@ -102,63 +105,17 @@ fun SimpleThreeFieldDialog(
     onConfirm: (String, String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var show by remember { mutableStateOf(true) }
-    var text1 by remember { mutableStateOf(TextFieldValue(value1)) }
-    var text2 by remember { mutableStateOf(TextFieldValue(value2)) }
-    var text3 by remember { mutableStateOf(TextFieldValue(value3)) }
-    val context = LocalContext.current
-    WindowDialog(
-        show = show,
+    SimpleFieldsDialog(
         title = title,
-        onDismissRequest = {
-            show = false
-            onDismiss()
-        },
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-            TextField(
-                value = text1,
-                onValueChange = { text1 = it },
-                label = field1Label,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextField(
-                value = text2,
-                onValueChange = { text2 = it },
-                label = field2Label,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-            TextField(
-                value = text3,
-                onValueChange = { text3 = it },
-                label = field3Label,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        ) {
-            TextButton(
-                text = stringResource(R.string.cancel),
-                onClick = {
-                    show = false
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.ok),
-                onClick = {
-                    show = false
-                    onConfirm(text1.text, text2.text, text3.text)
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
-    }
+        fields = listOf(
+            FieldSpec(field1Label, value1),
+            FieldSpec(field2Label, value2),
+            FieldSpec(field3Label, value3),
+        ),
+        onValuesChange = { },
+        onConfirm = { onConfirm(it[0].text, it[1].text, it[2].text) },
+        onDismiss = onDismiss,
+    )
 }
 
 /** Minimal OK/Cancel dialog with a single text field, in miuix style. */
@@ -171,50 +128,11 @@ fun SimpleTextFieldDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var show by remember { mutableStateOf(true) }
-    var text by remember { mutableStateOf(TextFieldValue(value)) }
-    val context = LocalContext.current
-    WindowDialog(
-        show = show,
+    SimpleFieldsDialog(
         title = title,
-        onDismissRequest = {
-            show = false
-            onDismiss()
-        },
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-            TextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    onValueChange(it.text)
-                },
-                label = hint,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        ) {
-            TextButton(
-                text = stringResource(R.string.cancel),
-                onClick = {
-                    show = false
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.ok),
-                onClick = {
-                    show = false
-                    onConfirm()
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
-    }
+        fields = listOf(FieldSpec(hint, value)),
+        onValuesChange = { onValueChange(it[0].text) },
+        onConfirm = { onConfirm() },
+        onDismiss = onDismiss,
+    )
 }

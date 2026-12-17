@@ -5,6 +5,8 @@
 package org.fcitx.fcitx5.android.sync.webdav
 
 import org.fcitx.fcitx5.android.sync.webdav.DictMerger.Strategy
+import org.fcitx.fcitx5.android.testutil.TestFixtures
+import org.fcitx.fcitx5.android.testutil.TestFixtures.PinyinFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,10 +15,8 @@ import java.io.File
 
 class DictMergerTest {
 
-    private fun tempDir(): File = File.createTempFile("merge", "test").apply {
-        delete()
-        mkdirs()
-    }
+    private fun assertUnchangedLocal(f: PinyinFiles) =
+        assertEquals("失败时绝不能改动本地词库", "local 2\n", f.local.readText())
 
     // ---- strategyFor：只有有可靠文本格式的词库才叠加 ----
 
@@ -98,9 +98,9 @@ class DictMergerTest {
 
     @Test
     fun mergeTextWritesUnionToLocalFile() {
-        val root = tempDir()
+        val root = TestFixtures.tempDir()
         try {
-            val work = File(root, "work").apply { mkdirs() }
+            val work = TestFixtures.workDir(root)
             val remote = File(root, "remote").apply { writeText("a 1\nb 2\n") }
             val local = File(root, "local").apply { writeText("c 3\n") }
 
@@ -110,15 +110,15 @@ class DictMergerTest {
             val lines = local.readLines().filter { it.isNotBlank() }
             assertEquals(listOf("a 1", "b 2", "c 3"), lines)
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(root)
         }
     }
 
     @Test
     fun mergeTextPreservesLocalOnlyEntries() {
-        val root = tempDir()
+        val root = TestFixtures.tempDir()
         try {
-            val work = File(root, "work").apply { mkdirs() }
+            val work = TestFixtures.workDir(root)
             val remote = File(root, "remote").apply { writeText("remote_only 1\n") }
             val local = File(root, "local").apply { writeText("local_only 2\n") }
 
@@ -128,15 +128,15 @@ class DictMergerTest {
             assertTrue("远端独有条目必须保留", text.contains("remote_only 1"))
             assertTrue("本地独有条目必须保留（不能丢本地数据）", text.contains("local_only 2"))
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(root)
         }
     }
 
     @Test
     fun overwriteStrategyIsRejectedByMerge() {
-        val root = tempDir()
+        val root = TestFixtures.tempDir()
         try {
-            val work = File(root, "work").apply { mkdirs() }
+            val work = TestFixtures.workDir(root)
             val remote = File(root, "remote").apply { writeText("remote\n") }
             val local = File(root, "local").apply { writeText("local\n") }
 
@@ -144,7 +144,7 @@ class DictMergerTest {
             assertFalse(DictMerger.merge(remote, local, Strategy.OVERWRITE, work))
             assertEquals("local\n", local.readText())
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(root)
         }
     }
 
@@ -152,12 +152,8 @@ class DictMergerTest {
 
     @Test
     fun mergePinyinUsesConverterAndKeepsBothSides() {
-        val root = tempDir()
+        val f = TestFixtures.pinyinFiles()
         try {
-            val work = File(root, "work").apply { mkdirs() }
-            // 假二进制：内容即文本，仅用于验证转换调用与并集落盘
-            val remote = File(root, "remote.dict").apply { writeText("remote 1\n") }
-            val local = File(root, "local.dict").apply { writeText("local 2\n") }
             val calls = mutableListOf<String>()
             val converter = object : DictMerger.PinyinTextConverter {
                 override fun toText(binary: File, text: File) {
@@ -172,26 +168,23 @@ class DictMergerTest {
             }
 
             assertTrue(
-                DictMerger.merge(remote, local, Strategy.MERGE_PINYIN, work, converter)
+                DictMerger.merge(f.remote, f.local, Strategy.MERGE_PINYIN, f.work, converter)
             )
             assertTrue("必须先把远端转文本", calls.any { it == "toText:remote.dict" })
             assertTrue("必须先把本地转文本", calls.any { it == "toText:local.dict" })
             assertTrue("必须把并集转回二进制", calls.any { it.startsWith("toBinary:") })
-            val out = local.readText()
+            val out = f.local.readText()
             assertTrue("远端条目必须保留", out.contains("remote 1"))
             assertTrue("本地条目必须保留", out.contains("local 2"))
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(f.root)
         }
     }
 
     @Test
     fun mergePinyinFailsWithoutTouchingLocalWhenConversionFails() {
-        val root = tempDir()
+        val f = TestFixtures.pinyinFiles()
         try {
-            val work = File(root, "work").apply { mkdirs() }
-            val remote = File(root, "remote.dict").apply { writeText("remote 1\n") }
-            val local = File(root, "local.dict").apply { writeText("local 2\n") }
             val converter = object : DictMerger.PinyinTextConverter {
                 override fun toText(binary: File, text: File) = Unit // 不产出文件，模拟转换失败
                 override fun toBinary(text: File, binary: File) = Unit
@@ -199,21 +192,18 @@ class DictMergerTest {
 
             assertFalse(
                 "转换失败必须返回 false，交由调用方回滚/重试",
-                DictMerger.merge(remote, local, Strategy.MERGE_PINYIN, work, converter)
+                TestFixtures.mergePinyin(f, converter)
             )
-            assertEquals("失败时绝不能改动本地词库", "local 2\n", local.readText())
+            assertUnchangedLocal(f)
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(f.root)
         }
     }
 
     @Test
     fun mergePinyinFailsWhenBinaryConversionProducesNothing() {
-        val root = tempDir()
+        val f = TestFixtures.pinyinFiles()
         try {
-            val work = File(root, "work").apply { mkdirs() }
-            val remote = File(root, "remote.dict").apply { writeText("remote 1\n") }
-            val local = File(root, "local.dict").apply { writeText("local 2\n") }
             val converter = object : DictMerger.PinyinTextConverter {
                 override fun toText(binary: File, text: File) {
                     text.writeText(binary.readText())
@@ -222,18 +212,18 @@ class DictMergerTest {
                 override fun toBinary(text: File, binary: File) = Unit // 不产出二进制
             }
 
-            assertFalse(DictMerger.merge(remote, local, Strategy.MERGE_PINYIN, work, converter))
-            assertEquals("失败时绝不能改动本地词库", "local 2\n", local.readText())
+            assertFalse(TestFixtures.mergePinyin(f, converter))
+            assertUnchangedLocal(f)
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(f.root)
         }
     }
 
     @Test
     fun mergeLeavesNoTemporaryFilesBehindOnSuccess() {
-        val root = tempDir()
+        val root = TestFixtures.tempDir()
         try {
-            val work = File(root, "work").apply { mkdirs() }
+            val work = TestFixtures.workDir(root)
             val remote = File(root, "remote").apply { writeText("a 1\n") }
             val local = File(root, "local").apply { writeText("b 2\n") }
 
@@ -244,7 +234,7 @@ class DictMergerTest {
                 work.listFiles().orEmpty().none { it.name.startsWith("merge_") }
             )
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(root)
         }
     }
 
@@ -272,103 +262,54 @@ class DictMergerTest {
 
     @Test
     fun applyPendingMergesAndDeletesStagedCopy() {
-        val root = tempDir()
+        val f = TestFixtures.pendingFiles()
         try {
-            val dataRoot = File(root, "data").apply { mkdirs() }
-            val staging = File(root, "stage").apply { mkdirs() }
-            val work = File(root, "work").apply { mkdirs() }
-            val rel = "pinyin/user.dict"
-            val local = File(dataRoot, rel).apply {
-                parentFile?.mkdirs()
-                writeText("local 2\n")
-            }
-            val staged = File(staging, "pinyin_user.dict").apply { writeText("remote 1\n") }
+            val done = TestFixtures.applyPending(f, TestFixtures.textConverter)
 
-            val done = DictMerger.applyPending(
-                pending = mapOf(rel to staged),
-                dataRoot = dataRoot,
-                stagingDir = staging,
-                workDir = work,
-                converter = textConverter()
-            )
-
-            assertEquals(setOf(rel), done)
-            val out = local.readText()
+            assertEquals(setOf(f.rel), done)
+            val out = f.local!!.readText()
             assertTrue("远端条目必须并入", out.contains("remote 1"))
             assertTrue("本地条目必须保留", out.contains("local 2"))
-            assertFalse("处理成功后应删除暂存副本", staged.exists())
+            assertFalse("处理成功后应删除暂存副本", f.staged.exists())
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(f.root)
         }
     }
 
     @Test
     fun applyPendingKeepsStagedCopyWhenMergeFails() {
-        val root = tempDir()
+        val f = TestFixtures.pendingFiles()
         try {
-            val dataRoot = File(root, "data").apply { mkdirs() }
-            val staging = File(root, "stage").apply { mkdirs() }
-            val work = File(root, "work").apply { mkdirs() }
-            val rel = "pinyin/user.dict"
-            val local = File(dataRoot, rel).apply {
-                parentFile?.mkdirs()
-                writeText("local 2\n")
-            }
-            val staged = File(staging, "pinyin_user.dict").apply { writeText("remote 1\n") }
             val failing = object : DictMerger.PinyinTextConverter {
                 override fun toText(binary: File, text: File) = Unit
                 override fun toBinary(text: File, binary: File) = Unit
             }
 
-            val done = DictMerger.applyPending(
-                pending = mapOf(rel to staged),
-                dataRoot = dataRoot,
-                stagingDir = staging,
-                workDir = work,
-                converter = failing
-            )
+            val done = TestFixtures.applyPending(f, failing)
 
             assertTrue("失败时不应报告成功", done.isEmpty())
-            assertEquals("失败时绝不能改动本地词库", "local 2\n", local.readText())
-            assertTrue("失败时应保留暂存副本以便重试", staged.exists())
+            assertEquals("失败时绝不能改动本地词库", "local 2\n", f.local!!.readText())
+            assertTrue("失败时应保留暂存副本以便重试", f.staged.exists())
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(f.root)
         }
     }
 
     @Test
     fun applyPendingAdoptsCloudCopyWhenLocalMissing() {
-        val root = tempDir()
+        val f = TestFixtures.pendingFiles(withLocal = false)
         try {
-            val dataRoot = File(root, "data").apply { mkdirs() }
-            val staging = File(root, "stage").apply { mkdirs() }
-            val work = File(root, "work").apply { mkdirs() }
-            val rel = "pinyin/user.dict"
-            val staged = File(staging, "pinyin_user.dict").apply { writeText("remote 1\n") }
+            val done = TestFixtures.applyPending(f, TestFixtures.textConverter)
 
-            val done = DictMerger.applyPending(
-                pending = mapOf(rel to staged),
-                dataRoot = dataRoot,
-                stagingDir = staging,
-                workDir = work,
-                converter = textConverter()
+            assertEquals(setOf(f.rel), done)
+            assertEquals(
+                "本地缺失时应直接采用云端副本",
+                "remote 1\n",
+                File(f.dataRoot, f.rel).readText()
             )
-
-            assertEquals(setOf(rel), done)
-            assertEquals("本地缺失时应直接采用云端副本", "remote 1\n", File(dataRoot, rel).readText())
         } finally {
-            root.deleteRecursively()
+            TestFixtures.cleanup(f.root)
         }
     }
 
-    /** 测试用转换器：把“二进制”当文本处理，仅验证叠加流程本身。 */
-    private fun textConverter() = object : DictMerger.PinyinTextConverter {
-        override fun toText(binary: File, text: File) {
-            text.writeText(binary.readText())
-        }
-
-        override fun toBinary(text: File, binary: File) {
-            binary.writeText(text.readText())
-        }
-    }
 }

@@ -81,18 +81,9 @@ fun ComposePickerPage(
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            PickerCells(
-                                firstIndex = firstIndex,
-                                lastIndex = lastIndex,
-                                items = items,
-                                density = density,
-                                border = border,
-                                policy = policy,
-                                withPopups = withPopups,
-                                keyIdBase = keyIdBase,
-                                cellWidth = cellWidth,
-                                keyActionListener = keyActionListener,
-                                popupActionListener = popupActionListener,
+                            PickerCellsRow(
+                                firstIndex, lastIndex, items, density, border, policy,
+                                withPopups, keyIdBase, cellWidth, keyActionListener, popupActionListener,
                             )
                         }
                         ComposeKey(
@@ -110,24 +101,45 @@ fun ComposePickerPage(
                         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PickerCells(
-                            firstIndex = firstIndex,
-                            lastIndex = lastIndex,
-                            items = items,
-                            density = density,
-                            border = border,
-                            policy = policy,
-                            withPopups = withPopups,
-                            keyIdBase = keyIdBase,
-                            cellWidth = cellWidth,
-                            keyActionListener = keyActionListener,
-                            popupActionListener = popupActionListener,
+                        PickerCellsRow(
+                            firstIndex, lastIndex, items, density, border, policy,
+                            withPopups, keyIdBase, cellWidth, keyActionListener, popupActionListener,
                         )
                     }
                 }
             }
         }
     }
+}
+
+/** 一行内的单元格（不足 `items` 的格子置灰为空，对应 View 的 `isEnabled = false`）。 */
+@Composable
+private fun PickerCellsRow(
+    firstIndex: Int,
+    lastIndex: Int,
+    items: List<String>,
+    density: PickerDensity,
+    border: Border,
+    policy: PickerPolicy?,
+    withPopups: Boolean,
+    keyIdBase: Int,
+    cellWidth: androidx.compose.ui.unit.Dp,
+    keyActionListener: KeyActionListener?,
+    popupActionListener: PopupActionListener?,
+) {
+    PickerCells(
+        firstIndex = firstIndex,
+        lastIndex = lastIndex,
+        items = items,
+        density = density,
+        border = border,
+        policy = policy,
+        withPopups = withPopups,
+        keyIdBase = keyIdBase,
+        cellWidth = cellWidth,
+        keyActionListener = keyActionListener,
+        popupActionListener = popupActionListener,
+    )
 }
 
 /** 一行内的单元格（不足 `items` 的格子置灰为空，对应 View 的 `isEnabled = false`）。 */

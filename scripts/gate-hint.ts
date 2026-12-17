@@ -23,6 +23,8 @@ export const GATE_RULES: Readonly<Record<string, string>> = {
   'verify-agent-note-format': '.agents/notes/README.md',
   'verify-archived-agent-notes': '.agents/notes/README.md',
   'verify-skill-invocation-metadata': 'Docs/AGENTS.md',
+  'verify-comment-prose': '.agents/skills/fcitx5-prose-standard/SKILL.md',
+  'verify-duplication': 'Docs/AGENTS.md',
 }
 
 /**

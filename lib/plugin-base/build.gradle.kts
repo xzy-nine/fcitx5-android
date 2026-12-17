@@ -2,6 +2,7 @@ plugins {
     id("org.fcitx.fcitx5.android.lib-convention")
     `maven-publish`
     alias(libs.plugins.gitVersion)
+    id("org.fcitx.fcitx5.android.publishing-convention")
 }
 
 android {
@@ -18,33 +19,4 @@ dependencies {
     implementation(libs.aboutlibraries.core)
 }
 
-val gitVersion = extra["gitVersion"] as groovy.lang.Closure<*>
-version = gitVersion()
-
-publishing {
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/fcitx5-android/fcitx5-android")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
-            }
-        }
-    }
-    publications {
-        register<MavenPublication>("default") {
-            groupId = "org.fcitx.fcitx5.android.lib"
-            artifactId = "plugin_base"
-            pom {
-                licenses {
-                    name.set("LGPL-2.1")
-                    url.set("https://spdx.org/licenses/LGPL-2.1.html")
-                }
-            }
-            afterEvaluate {
-                from(components["default"])
-            }
-        }
-    }
-}
+PublishingConventionPlugin.configurePublication(project, "default", "plugin_base", "default")

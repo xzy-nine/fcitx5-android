@@ -41,6 +41,14 @@ gradlePlugin {
             id = "org.fcitx.fcitx5.android.plugin-app-convention"
             implementationClass = "AndroidPluginAppConventionPlugin"
         }
+        register("pluginAppResourcesConvention") {
+            id = "org.fcitx.fcitx5.android.plugin-app-resources-convention"
+            implementationClass = "PluginAppResourcesConventionPlugin"
+        }
+        register("publishingConvention") {
+            id = "org.fcitx.fcitx5.android.publishing-convention"
+            implementationClass = "PublishingConventionPlugin"
+        }
         register("buildMetadata") {
             id = "org.fcitx.fcitx5.android.build-metadata"
             implementationClass = "BuildMetadataPlugin"

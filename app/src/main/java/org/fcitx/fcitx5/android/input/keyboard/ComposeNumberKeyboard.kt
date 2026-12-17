@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -173,43 +174,7 @@ fun ComposeNumberKeyboard(
                 Row(Modifier
                     .fillMaxWidth()
                     .weight(3f)) {
-                    ComposeSymbolSlider(
-                        symbols = state.sliderSymbols,
-                        visibleCount = state.symbolSliderVisibleCount,
-                        onSymbolInput = onSymbolInput,
-                        onEditClick = onSymbolSliderEdit,
-                        modifier = Modifier
-                            .weight(0.15f)
-                            .fillMaxHeight(),
-                    )
-                    Column(Modifier
-                        .weight(0.85f)
-                        .fillMaxHeight()) {
-                        ComposeKeyRow(
-                            NumberKeyboardRows.row1,
-                            Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            keyIdBase = 0,
-                            key = keySlot
-                        )
-                        ComposeKeyRow(
-                            NumberKeyboardRows.row2,
-                            Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            keyIdBase = 100,
-                            key = keySlot
-                        )
-                        ComposeKeyRow(
-                            NumberKeyboardRows.row3,
-                            Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            keyIdBase = 200,
-                            key = keySlot
-                        )
-                    }
+                    SymbolSliderAndRows(state, onSymbolInput, onSymbolSliderEdit, keySlot)
                 }
                 ComposeKeyRow(
                     row = NumberKeyboardRows.row4Split,
@@ -226,43 +191,7 @@ fun ComposeNumberKeyboard(
             Row(Modifier
                 .fillMaxWidth()
                 .weight(3f)) {
-                ComposeSymbolSlider(
-                    symbols = state.sliderSymbols,
-                    visibleCount = state.symbolSliderVisibleCount,
-                    onSymbolInput = onSymbolInput,
-                    onEditClick = onSymbolSliderEdit,
-                    modifier = Modifier
-                        .weight(0.15f)
-                        .fillMaxHeight(),
-                )
-                Column(Modifier
-                    .weight(0.85f)
-                    .fillMaxHeight()) {
-                    ComposeKeyRow(
-                        NumberKeyboardRows.row1,
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        keyIdBase = 0,
-                        key = keySlot
-                    )
-                    ComposeKeyRow(
-                        NumberKeyboardRows.row2,
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        keyIdBase = 100,
-                        key = keySlot
-                    )
-                    ComposeKeyRow(
-                        NumberKeyboardRows.row3,
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        keyIdBase = 200,
-                        key = keySlot
-                    )
-                }
+                SymbolSliderAndRows(state, onSymbolInput, onSymbolSliderEdit, keySlot)
             }
             ComposeKeyRow(
                 row = NumberKeyboardRows.row4,
@@ -273,5 +202,52 @@ fun ComposeNumberKeyboard(
                 key = keySlot,
             )
         }
+    }
+}
+
+/** 分体与整体布局共用的符号滑块加三行按键区。 */
+@Composable
+private fun RowScope.SymbolSliderAndRows(
+    state: NumberKeyboardState,
+    onSymbolInput: (String) -> Unit,
+    onEditClick: () -> Unit,
+    keySlot: ComposeKeySlot,
+) {
+    ComposeSymbolSlider(
+        symbols = state.sliderSymbols,
+        visibleCount = state.symbolSliderVisibleCount,
+        onSymbolInput = onSymbolInput,
+        onEditClick = onEditClick,
+        modifier = Modifier
+            .weight(0.15f)
+            .fillMaxHeight(),
+    )
+    Column(Modifier
+        .weight(0.85f)
+        .fillMaxHeight()) {
+        ComposeKeyRow(
+            NumberKeyboardRows.row1,
+            Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            keyIdBase = 0,
+            key = keySlot
+        )
+        ComposeKeyRow(
+            NumberKeyboardRows.row2,
+            Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            keyIdBase = 100,
+            key = keySlot
+        )
+        ComposeKeyRow(
+            NumberKeyboardRows.row3,
+            Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            keyIdBase = 200,
+            key = keySlot
+        )
     }
 }

@@ -108,20 +108,7 @@ object AutoDictSync {
             Timber.i("$TAG skip pending merge recovery: fcitx connection already exists")
             return
         }
-        val cfg = withContext(Dispatchers.IO) {
-            runCatching { WebDavSyncConfig.load() }.getOrNull()
-        } ?: return
-        if (cfg.pendingDictMerges.isEmpty()) return
-        val applied = withContext(Dispatchers.IO) {
-            runCatching { PendingDictMerge.applyPending(cfg) }
-                .onFailure { Timber.w(it, "$TAG recover pending merges failed") }
-                .getOrDefault(emptySet())
-        }
-        if (applied.isEmpty()) return
-        withContext(Dispatchers.IO) {
-            runCatching { WebDavSyncEngine.uploadDictFiles(cfg) }
-                .onFailure { Timber.e(it, "$TAG push recovered merged dict failed") }
-        }
+        applyPendingAndPush("recover pending merges", "push recovered merged dict")
     }
 
     /**
@@ -382,18 +369,24 @@ object AutoDictSync {
      * 失败不阻塞退出：登记的待叠加项与暂存副本都留在磁盘上，下次进程重建后仍会重试。
      */
     private suspend fun applyPendingMergesAndPush() {
-        // 读配置与叠加词库都是文件 IO，放 IO 线程
+        applyPendingAndPush("apply pending merges", "push merged dict")
+    }
+
+    /** 读取配置、叠加待处理词库并推送并集；读配置与叠加都是文件 IO，放在 IO 线程。 */
+    private suspend fun applyPendingAndPush(applyAction: String, pushAction: String) {
         val cfg = withContext(Dispatchers.IO) {
             runCatching { WebDavSyncConfig.load() }.getOrNull()
         } ?: return
         if (cfg.pendingDictMerges.isEmpty()) return
         val applied = withContext(Dispatchers.IO) {
             runCatching { PendingDictMerge.applyPending(cfg) }
-                .onFailure { Timber.w(it, "$TAG apply pending merges failed") }
+                .onFailure { Timber.w(it, "$TAG $applyAction failed") }
                 .getOrDefault(emptySet())
         }
         if (applied.isEmpty()) return
-        runCatching { WebDavSyncEngine.uploadDictFiles(cfg) }
-            .onFailure { Timber.e(it, "$TAG push merged dict failed: ${it.javaClass.simpleName}") }
+        withContext(Dispatchers.IO) {
+            runCatching { WebDavSyncEngine.uploadDictFiles(cfg) }
+                .onFailure { Timber.e(it, "$TAG $pushAction failed: ${it.javaClass.simpleName}") }
+        }
     }
 }

@@ -204,24 +204,19 @@ abstract class PatchSherpaOrtVersionTask : DefaultTask() {
         }
 
         val shstr = sections[shstrndx]
-        fun nameAt(offset: Int): String {
-            var p = shstr.offset.toInt() + offset
+        /** 读取 payload 中从 [start] 起的 NUL 结尾字符串。 */
+        fun cstrAt(start: Int): String {
+            var p = start
             val sb = StringBuilder()
             while (p < payload.size && payload[p] != 0.toByte()) sb.append(payload[p++].toInt().toChar())
             return sb.toString()
         }
 
-        fun section(name: String): Section? = sections.firstOrNull { nameAt(it.name) == name }
+        fun section(name: String): Section? =
+            sections.firstOrNull { cstrAt(shstr.offset.toInt() + it.name) == name }
 
         val dynstr = section(".dynstr") ?: return 0
         val verneed = section(".gnu.version_r") ?: return 0
-
-        fun cstr(base: Long, offset: Int): String {
-            var p = base.toInt() + offset
-            val sb = StringBuilder()
-            while (p < payload.size && payload[p] != 0.toByte()) sb.append(payload[p++].toInt().toChar())
-            return sb.toString()
-        }
 
         val want = elfHash(tag.toByteArray(Charsets.US_ASCII))
         var modified = 0
@@ -238,7 +233,7 @@ abstract class PatchSherpaOrtVersionTask : DefaultTask() {
                 val vnaHash = buf.getInt(aux)
                 val vnaName = buf.getInt(aux + 8)
                 val vnaNext = buf.getInt(aux + 12)
-                if (vnaHash != want && cstr(dynstr.offset, vnaName) == tag) {
+                if (vnaHash != want && cstrAt(dynstr.offset.toInt() + vnaName) == tag) {
                     buf.putInt(aux, want)
                     modified++
                 }
