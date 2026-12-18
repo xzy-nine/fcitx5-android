@@ -34,7 +34,7 @@ fun ComposeView.applyImeComposition(content: @Composable () -> Unit): ComposeVie
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
         val theme = rememberActiveTheme()
-        val mode = if (Color(theme.keyboardColor).luminance() > 0.5f) {
+        val mode = if (Color(theme.colors.keyboardColor).luminance() > 0.5f) {
             ColorSchemeMode.Light
         } else {
             ColorSchemeMode.Dark

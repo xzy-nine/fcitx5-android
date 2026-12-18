@@ -96,7 +96,7 @@ class NavigationBarManager {
         }
         if (shouldUpdateNavbarBackground) {
             window.setNavbarBackgroundColor(
-                if (!keyBorder && theme is Theme.Builtin) theme.keyboardColor else theme.backgroundColor
+                if (!keyBorder && theme is Theme.Builtin) theme.colors.keyboardColor else theme.colors.backgroundColor
             )
         }
     }

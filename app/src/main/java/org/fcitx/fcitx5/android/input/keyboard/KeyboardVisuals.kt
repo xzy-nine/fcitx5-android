@@ -194,7 +194,7 @@ fun <T : Any> ManagedPreference<T>.preferenceState(): T {
 /**
  * 观察当前 fcitx 主题（换主题即重组）。凡是需要**原始 [Theme] 对象**而非
  * [KeyboardVisuals] 的场景用它 —— 目前只有工具栏（`ComposeKawaiiBarComponent.getVisuals()`
- * 要按 `theme.keyboardColor` 的明度决定图标/文字取黑还是取白）。
+ * 要按 `theme.colors.keyboardColor` 的明度决定图标/文字取黑还是取白）。
  */
 @Composable
 fun rememberActiveTheme(): Theme {
@@ -248,18 +248,18 @@ fun buildKeyboardVisuals(
     cornerRadius = keyRadius.dp,
     hMargin = (if (landscape) keyHorizontalMarginLandscape else keyHorizontalMargin).dp,
     vMargin = (if (landscape) keyVerticalMarginLandscape else keyVerticalMargin).dp,
-    keyboardColor = Color(theme.keyboardColor),
-    backgroundColor = Color(theme.backgroundColor),
-    keyBackgroundColor = Color(theme.keyBackgroundColor),
-    keyTextColor = Color(theme.keyTextColor),
-    altKeyBackgroundColor = Color(theme.altKeyBackgroundColor),
-    altKeyTextColor = Color(theme.altKeyTextColor),
-    accentKeyBackgroundColor = Color(theme.accentKeyBackgroundColor),
-    accentKeyTextColor = Color(theme.accentKeyTextColor),
-    keyPressHighlightColor = Color(theme.keyPressHighlightColor),
-    keyShadowColor = Color(theme.keyShadowColor),
-    spaceBarColor = Color(theme.spaceBarColor),
-    dividerColor = Color(theme.dividerColor),
+    keyboardColor = Color(theme.colors.keyboardColor),
+    backgroundColor = Color(theme.colors.backgroundColor),
+    keyBackgroundColor = Color(theme.colors.keyBackgroundColor),
+    keyTextColor = Color(theme.colors.keyTextColor),
+    altKeyBackgroundColor = Color(theme.colors.altKeyBackgroundColor),
+    altKeyTextColor = Color(theme.colors.altKeyTextColor),
+    accentKeyBackgroundColor = Color(theme.colors.accentKeyBackgroundColor),
+    accentKeyTextColor = Color(theme.colors.accentKeyTextColor),
+    keyPressHighlightColor = Color(theme.colors.keyPressHighlightColor),
+    keyShadowColor = Color(theme.colors.keyShadowColor),
+    spaceBarColor = Color(theme.colors.spaceBarColor),
+    dividerColor = Color(theme.colors.dividerColor),
 )
 
 /**

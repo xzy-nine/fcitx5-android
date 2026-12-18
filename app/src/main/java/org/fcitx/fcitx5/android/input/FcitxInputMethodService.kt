@@ -268,7 +268,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 // 深浅跟随键盘主题（themeState），与各窗口宿主口径一致：
                 // IME 底色由 fcitx 主题决定，常与系统深浅不一致
                 val keyboardIsLight = androidx.compose.ui.graphics.Color(
-                    themeState.value.keyboardColor
+                    themeState.value.colors.keyboardColor
                 ).luminance() > 0.5f
                 val colorSchemeMode = if (keyboardIsLight) ColorSchemeMode.Light
                 else ColorSchemeMode.Dark
@@ -1414,7 +1414,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         val theme = ThemeManager.activeTheme
         val chipDrawable =
             if (theme.isDark) R.drawable.bkg_inline_suggestion_dark else R.drawable.bkg_inline_suggestion_light
-        val chipBg = Icon.createWithResource(this, chipDrawable).setTint(theme.keyTextColor)
+        val chipBg = Icon.createWithResource(this, chipDrawable).setTint(theme.colors.keyTextColor)
         val style = InlineSuggestionUi.newStyleBuilder()
             .setSingleIconChipStyle(
                 ViewStyle.Builder()
@@ -1431,24 +1431,24 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             .setTitleStyle(
                 TextViewStyle.Builder()
                     .setLayoutMargin(dp(4), 0, dp(4), 0)
-                    .setTextColor(theme.keyTextColor)
+                    .setTextColor(theme.colors.keyTextColor)
                     .setTextSize(14f)
                     .build()
             )
             .setSubtitleStyle(
                 TextViewStyle.Builder()
-                    .setTextColor(theme.altKeyTextColor)
+                    .setTextColor(theme.colors.altKeyTextColor)
                     .setTextSize(12f)
                     .build()
             )
             .setStartIconStyle(
                 ImageViewStyle.Builder()
-                    .setTintList(ColorStateList.valueOf(theme.altKeyTextColor))
+                    .setTintList(ColorStateList.valueOf(theme.colors.altKeyTextColor))
                     .build()
             )
             .setEndIconStyle(
                 ImageViewStyle.Builder()
-                    .setTintList(ColorStateList.valueOf(theme.altKeyTextColor))
+                    .setTintList(ColorStateList.valueOf(theme.colors.altKeyTextColor))
                     .build()
             )
             .build()

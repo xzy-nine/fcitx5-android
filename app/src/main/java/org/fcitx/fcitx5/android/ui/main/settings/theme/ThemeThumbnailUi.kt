@@ -50,7 +50,7 @@ fun ThemeThumbnail(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val foreground = Color(theme.altKeyTextColor)
+    val foreground = Color(theme.colors.altKeyTextColor)
     val backgroundImage = remember(theme) { theme.backgroundDrawable().toPreviewImageBitmap() }
     Box(
         modifier
@@ -70,7 +70,7 @@ fun ThemeThumbnail(
                 Modifier
                     .fillMaxWidth()
                     .height(14.dp)
-                    .background(Color(theme.barColor))
+                    .background(Color(theme.colors.barColor))
             )
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp)) {
@@ -79,7 +79,7 @@ fun ThemeThumbnail(
                         .weight(1f)
                         .height(10.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(Color(theme.spaceBarColor))
+                        .background(Color(theme.colors.spaceBarColor))
                 )
             }
             Spacer(Modifier.height(4.dp))
@@ -89,7 +89,7 @@ fun ThemeThumbnail(
                     .padding(end = 4.dp, bottom = 4.dp)
                     .size(14.dp)
                     .clip(CircleShape)
-                    .background(Color(theme.accentKeyBackgroundColor))
+                    .background(Color(theme.colors.accentKeyBackgroundColor))
             )
         }
         if (state != ThemeThumbnailState.Normal) {

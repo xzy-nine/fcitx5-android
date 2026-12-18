@@ -6,7 +6,7 @@ package org.fcitx.fcitx5.android.data.pinyin.dict
 
 import java.io.File
 
-class BuiltinDictionary(override val file: File) : PinyinDictionary() {
+class BuiltinDictionary(file: File) : PinyinDictionary(file) {
     override val type: Type
         get() = Type.LibIME
 
@@ -15,5 +15,4 @@ class BuiltinDictionary(override val file: File) : PinyinDictionary() {
     override fun toTextDictionary(dest: File): TextDictionary = delegate.toTextDictionary(dest)
 
     override fun toLibIMEDictionary(dest: File): LibIMEDictionary = delegate
-
 }

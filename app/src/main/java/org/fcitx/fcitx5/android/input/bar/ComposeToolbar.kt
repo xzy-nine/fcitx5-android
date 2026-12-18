@@ -91,7 +91,7 @@ val LocalToolbarHeight = staticCompositionLocalOf { ComposeKawaiiBarComponent.HE
 @Composable
 fun rememberToolbarVisuals(): ToolbarVisuals {
     val theme = rememberActiveTheme()
-    val keyboardIsLight = Color(theme.keyboardColor).luminance() > 0.5f
+    val keyboardIsLight = Color(theme.colors.keyboardColor).luminance() > 0.5f
     val scrim = if (keyboardIsLight) Color.Black else Color.White
     // 前景色随键盘明度取黑/白，确保与「键盘底色 + scrim」叠加后的工具栏底色对比足够
     val foreground = if (keyboardIsLight) Color.Black else Color.White

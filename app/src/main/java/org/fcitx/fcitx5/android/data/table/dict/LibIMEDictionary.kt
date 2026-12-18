@@ -9,10 +9,7 @@ import org.fcitx.fcitx5.android.data.table.TableManager
 import org.fcitx.fcitx5.android.utils.errorArg
 import java.io.File
 
-class LibIMEDictionary(file: File) : Dictionary() {
-
-    override var file: File = file
-        private set
+class LibIMEDictionary(file: File) : Dictionary(file) {
 
     override val type: Type = Type.LibIME
 

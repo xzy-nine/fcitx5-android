@@ -4,29 +4,17 @@
  */
 package org.fcitx.fcitx5.android.data.table.dict
 
-import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.table.TableManager
-import org.fcitx.fcitx5.android.utils.errorArg
 import java.io.File
 
-class TextDictionary(file: File) : Dictionary() {
-
-    override var file: File = file
-        private set
-
+class TextDictionary(file: File) : Dictionary(file) {
     override val type: Type = Type.Text
 
     init {
-        ensureFileExists()
-        if (file.extension != type.ext)
-            errorArg(R.string.exception_text_dict_filename, file.name)
+        ensureTextFile()
     }
 
-    override fun toTextDictionary(dest: File): TextDictionary {
-        ensureTxt(dest)
-        file.copyTo(dest)
-        return TextDictionary(dest)
-    }
+    override fun newTextDictionary(dest: File): TextDictionary = TextDictionary(dest)
 
     override fun toLibIMEDictionary(dest: File): LibIMEDictionary {
         ensureBin(dest)

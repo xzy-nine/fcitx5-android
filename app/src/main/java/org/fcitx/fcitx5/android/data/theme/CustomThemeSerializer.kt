@@ -21,7 +21,7 @@ object CustomThemeSerializer : JsonTransformingSerializer<Theme.Custom>(Theme.Cu
     }
 
     override fun transformSerialize(element: JsonElement): JsonElement =
-        element.jsonObject.addVersion()
+        element.jsonObject.withFlatColors().addVersion()
 
     override fun transformDeserialize(element: JsonElement): JsonElement {
         val version = element.jsonObject[VERSION]?.let {
@@ -30,8 +30,32 @@ object CustomThemeSerializer : JsonTransformingSerializer<Theme.Custom>(Theme.Cu
                 error("$version is not in known versions: $knownVersions")
             version
         } ?: FALLBACK_VERSION
-        return applyStrategy(version, element.jsonObject).removeVersion()
+        return applyStrategy(version, element.jsonObject).removeVersion().withNestedColors()
     }
+
+    /** 当前磁盘格式把颜色平铺在顶层；嵌套的 `colors` 只出现在内存模型与序列化结果中。 */
+    private fun JsonObject.withFlatColors(): JsonObject {
+        val colors = get(COLORS)?.jsonObject ?: return this
+        return JsonObject(colors + (this - COLORS))
+    }
+
+    private fun JsonObject.withNestedColors(): JsonObject {
+        if (containsKey(COLORS)) return this
+        val colorEntries = entries.filter { it.key in COLOR_KEYS }
+        if (colorEntries.isEmpty()) return this
+        return JsonObject((this - COLOR_KEYS) + (COLORS to JsonObject(colorEntries.associate { it.toPair() })))
+    }
+
+    private val COLOR_KEYS = setOf(
+        "backgroundColor", "barColor", "keyboardColor", "keyBackgroundColor", "keyTextColor",
+        "candidateTextColor", "candidateLabelColor", "candidateCommentColor",
+        "altKeyBackgroundColor", "altKeyTextColor", "accentKeyBackgroundColor", "accentKeyTextColor",
+        "keyPressHighlightColor", "keyShadowColor", "popupBackgroundColor", "popupTextColor",
+        "spaceBarColor", "dividerColor", "clipboardEntryColor",
+        "genericActiveBackgroundColor", "genericActiveForegroundColor",
+    )
+
+    private const val COLORS = "colors"
 
     private fun JsonObject.addVersion() =
         JsonObject(this + (VERSION to JsonPrimitive(CURRENT_VERSION)))
@@ -66,9 +90,9 @@ object CustomThemeSerializer : JsonTransformingSerializer<Theme.Custom>(Theme.Cu
                 JsonObject(it.toMutableMap().apply {
                     if (get("backgroundImage") != null) {
                         val popupBkgColor = if (getValue("isDark").jsonPrimitive.boolean) {
-                            ThemePreset.PixelDark.popupBackgroundColor
+                            ThemePreset.PixelDark.colors.popupBackgroundColor
                         } else {
-                            ThemePreset.PixelLight.popupBackgroundColor
+                            ThemePreset.PixelLight.colors.popupBackgroundColor
                         }
                         put("popupBackgroundColor", JsonPrimitive(popupBkgColor))
                         put("popupTextColor", getValue("keyTextColor"))

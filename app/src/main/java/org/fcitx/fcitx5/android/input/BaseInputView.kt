@@ -86,7 +86,7 @@ abstract class BaseInputView(
                         color(
                             context.styledColorOrDefault(
                                 android.R.attr.colorAccent,
-                                theme.genericActiveForegroundColor
+                                theme.colors.genericActiveForegroundColor
                             )
                         ) {
                             append(text)

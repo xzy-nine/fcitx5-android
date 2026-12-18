@@ -9,10 +9,7 @@ import org.fcitx.fcitx5.android.data.pinyin.PinyinDictManager
 import org.fcitx.fcitx5.android.utils.errorArg
 import java.io.File
 
-class SougouDictionary(file: File) : PinyinDictionary() {
-    override var file: File = file
-        private set
-
+class SougouDictionary(file: File) : PinyinDictionary(file) {
     override val type: Type = Type.Sougou
 
     init {
@@ -33,5 +30,4 @@ class SougouDictionary(file: File) : PinyinDictionary() {
         txtDict.file.delete()
         return libimeDict
     }
-
 }

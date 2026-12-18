@@ -1803,7 +1803,7 @@ private class StylusInkView(
     // ------------------------------------------------------------------
 
     override fun onDraw(canvas: Canvas) {
-        val color = ThemeManager.activeTheme.keyTextColor
+        val color = ThemeManager.activeTheme.colors.keyTextColor
         synchronized(lock) {
             for (i in strokes.indices) drawInk(canvas, strokes[i], color)
             current?.let {

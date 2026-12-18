@@ -10,10 +10,7 @@ import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.utils.errorArg
 import java.io.File
 
-class LibIMEDictionary(file: File) : PinyinDictionary() {
-
-    override var file: File = file
-        private set
+class LibIMEDictionary(file: File) : PinyinDictionary(file) {
 
     var isEnabled: Boolean = true
         private set

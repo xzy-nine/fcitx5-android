@@ -91,18 +91,18 @@ class PopupComponent :
 
     private val visuals by lazy {
         PopupVisuals(
-            backgroundColor = Color(theme.popupBackgroundColor),
-            textColor = Color(theme.popupTextColor),
-            activeBackgroundColor = Color(theme.genericActiveBackgroundColor),
-            activeForegroundColor = Color(theme.genericActiveForegroundColor),
-            menuInactiveBackgroundColor = Color(theme.accentKeyBackgroundColor),
+            backgroundColor = Color(theme.colors.popupBackgroundColor),
+            textColor = Color(theme.colors.popupTextColor),
+            activeBackgroundColor = Color(theme.colors.genericActiveBackgroundColor),
+            activeForegroundColor = Color(theme.colors.genericActiveForegroundColor),
+            menuInactiveBackgroundColor = Color(theme.colors.accentKeyBackgroundColor),
             menuActiveBackgroundColor = Color(
                 ColorUtils.compositeColors(
-                    theme.keyPressHighlightColor,
-                    theme.accentKeyBackgroundColor
+                    theme.colors.keyPressHighlightColor,
+                    theme.colors.accentKeyBackgroundColor
                 )
             ),
-            menuIconTintColor = Color(theme.accentKeyTextColor),
+            menuIconTintColor = Color(theme.colors.accentKeyTextColor),
             radius = popupRadius,
             elevation = 2.dp,
         )
