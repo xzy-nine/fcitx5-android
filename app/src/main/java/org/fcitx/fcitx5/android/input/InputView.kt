@@ -7,7 +7,6 @@ package org.fcitx.fcitx5.android.input
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
-import android.graphics.Point
 import android.graphics.Rect
 import android.os.Build
 import android.view.View
@@ -41,7 +40,6 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.bar.ComposeKawaiiBarComponent
-import org.fcitx.fcitx5.android.input.bar.ToolbarHeight
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcaster
 import org.fcitx.fcitx5.android.input.broadcast.PreeditEmptyStateComponent
 import org.fcitx.fcitx5.android.input.broadcast.PunctuationComponent
@@ -52,6 +50,7 @@ import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase.DisplayMetrics
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase.RealSize
+import org.fcitx.fcitx5.android.input.keyboard.KeyboardMetrics
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardTuneCompose
 import org.fcitx.fcitx5.android.input.keyboard.TuneMetrics
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
@@ -370,7 +369,7 @@ class InputView(
                 Configuration.ORIENTATION_LANDSCAPE -> toolbarHeightLandscape.getValue()
                 else -> toolbarHeight.getValue()
             }
-            return ToolbarHeight.heightPx(keyboardHeightPx, percent)
+            return KeyboardMetrics.toolbarHeightPx(keyboardHeightPx, percent)
         }
 
     // keyboardHeightPx 的 base 缓存：getRealSize() 走 Binder + Point 分配，
@@ -387,17 +386,7 @@ class InputView(
             val base = if (baseType == cachedBaseType && configHash == cachedBaseConfig) {
                 cachedBase
             } else {
-                val b = when (baseType) {
-                    DisplayMetrics -> resources.displayMetrics.heightPixels
-                    RealSize -> Point().also {
-                        @Suppress("DEPRECATION")
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            context.display
-                        } else {
-                            context.windowManager.defaultDisplay
-                        }.getRealSize(it)
-                    }.y
-                }
+                val b = KeyboardMetrics.baseHeightPx(context, baseType)
                 cachedBaseType = baseType
                 cachedBaseConfig = configHash
                 cachedBase = b
@@ -408,7 +397,7 @@ class InputView(
                 else -> keyboardHeightPercent
             }.getValue()
             Timber.d("keyboardHeightPx get(): baseType=${baseType}, base=${base}, percent=${percent}")
-            return base * percent / 100
+            return KeyboardMetrics.keyboardHeightPx(base, percent)
         }
 
     private val keyboardSidePaddingPx: Int

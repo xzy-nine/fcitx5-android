@@ -19,18 +19,20 @@ data class ToolbarVisuals(
 
 /**
  * Compose 工具栏回调
+ *
+ * 未指定的回调保持空操作；[buttonUsable] 缺省全部可用。
  */
 data class ToolbarCallbacks(
-    val onMenuClick: () -> Unit,
-    val onHideKeyboard: () -> Unit,
-    val onUndo: () -> Unit,
-    val onRedo: () -> Unit,
-    val onMore: () -> Unit,
-    val onTitleBack: () -> Unit,
-    val onClipboardSuggestionClick: () -> Unit,
-    val onClipboardSuggestionLongClick: () -> Unit,
-    val onNumberRowCollapse: () -> Unit,
-    val onNumberRowShow: () -> Unit,
+    val onMenuClick: () -> Unit = {},
+    val onHideKeyboard: () -> Unit = {},
+    val onUndo: () -> Unit = {},
+    val onRedo: () -> Unit = {},
+    val onMore: () -> Unit = {},
+    val onTitleBack: () -> Unit = {},
+    val onClipboardSuggestionClick: () -> Unit = {},
+    val onClipboardSuggestionLongClick: () -> Unit = {},
+    val onNumberRowCollapse: () -> Unit = {},
+    val onNumberRowShow: () -> Unit = {},
     /** custom: 更多页打开中（顶栏换成可停靠行 + 返回/编辑，收起键盘不显示）。 */
     val morePageVisible: Boolean = false,
     /**

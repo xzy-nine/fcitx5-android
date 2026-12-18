@@ -360,7 +360,7 @@ private fun KeyDef.Appearance.ImageText.copyImageText(displayText: String) =
     )
 
 /**
- * 文本键盘渲染：从 [TextKeyboardState] 取键面数据，交给 [ComposeKeyboardRows] 布局。
+ * 文本键盘渲染：从 [TextKeyboardState] 取键面数据，交给 [ComposeTextKeyboardContent] 布局。
  *
  * @param split 是否按分体键盘布局
  * @param cancelEpoch 容器层区域手势（如浮动键盘拖动）生效时递增，见 [ComposeKey]
@@ -375,12 +375,6 @@ fun ComposeTextKeyboard(
     gapRatio: Float = 0f,
     cancelEpoch: Int = 0,
 ) {
-    val prefs = remember { AppPrefs.getInstance().keyboard }
-    // 这两项靠监听即时生效（不重建），故做成响应式
-    val hapticOnRepeat = prefs.hapticOnRepeat.preferenceState()
-    val spaceSwipeMoveCursor = prefs.spaceSwipeMoveCursor.preferenceState()
-    val view = LocalView.current
-
     // 按键动作与弹层动作在派发前先经过状态层变换
     // 注意用匿名对象而不是 SAM 简写：SAM 不覆写 onKeyActionRelease（默认空实现），
     // 会把空格长按的「物理松手」通知吃掉，导致语音面板松手不停止。
@@ -407,18 +401,54 @@ fun ComposeTextKeyboard(
     // 状态（caps / 标点映射 / 键面变换）缓存结果，状态不变时下游拿到的是同一个 List 实例。
     val rows = remember(state) { derivedStateOf { state.layout() } }.value
 
+    ComposeTextKeyboardContent(
+        rows = rows,
+        keyActionListener = transformedKeyActionListener,
+        popupActionListener = transformedPopupActionListener,
+        modifier = modifier,
+        split = split,
+        gapRatio = gapRatio,
+        cancelEpoch = cancelEpoch,
+    )
+}
+
+/**
+ * 文本键盘的共享行渲染：IME 与主题预览都经此把键位交给 [ComposeKeyboardRows] / [ComposeKey]。
+ *
+ * @param visuals 键面视觉参数；缺省取当前活动主题的视觉桥。
+ * @param keyActionListener 按键动作出口；为 null 时不提交按键动作，仍保留按下高亮、触感与音效反馈。
+ * @param popupActionListener 弹层动作出口；为 null 时不展示弹层。
+ */
+@Composable
+fun ComposeTextKeyboardContent(
+    rows: List<List<KeyDef>>,
+    keyActionListener: KeyActionListener?,
+    popupActionListener: PopupActionListener?,
+    modifier: Modifier = Modifier,
+    split: Boolean = false,
+    gapRatio: Float = 0f,
+    visuals: KeyboardVisuals = rememberKeyboardVisuals(),
+    cancelEpoch: Int = 0,
+) {
+    val prefs = remember { AppPrefs.getInstance().keyboard }
+    // 这两项靠监听即时生效（不重建），故做成响应式
+    val hapticOnRepeat = prefs.hapticOnRepeat.preferenceState()
+    val spaceSwipeMoveCursor = prefs.spaceSwipeMoveCursor.preferenceState()
+    val view = LocalView.current
+
     ComposeKeyboardRows(
         rows = rows,
         modifier = modifier.fillMaxSize(),
         split = split,
         gapRatio = gapRatio,
+        visuals = visuals,
     ) { keyId, def, insets, keyModifier ->
         val swipeSpec = def.spaceAndBackspaceSwipeSpec(spaceSwipeMoveCursor)
         val gestureListener = remember(def, hapticOnRepeat) {
             def.spaceAndBackspaceGestureListener(
                 view = view,
                 onAction = { action ->
-                    transformedKeyActionListener.onKeyAction(
+                    keyActionListener?.onKeyAction(
                         action, KeyActionListener.Source.Keyboard
                     )
                 },
@@ -430,8 +460,9 @@ fun ComposeTextKeyboard(
             keyId = keyId,
             modifier = keyModifier,
             insets = insets,
-            keyActionListener = transformedKeyActionListener,
-            popupActionListener = transformedPopupActionListener,
+            visuals = visuals,
+            keyActionListener = keyActionListener,
+            popupActionListener = popupActionListener,
             swipeSpec = swipeSpec,
             onSwipeGesture = gestureListener,
             cancelEpoch = cancelEpoch,

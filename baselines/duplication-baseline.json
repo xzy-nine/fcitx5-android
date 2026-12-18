@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 86,
+  "count": 85,
   "fingerprints": [
     "app/src/main/java/org/fcitx/fcitx5/android/data/UserDataManager.kt|app/src/main/java/org/fcitx/fcitx5/android/sync/webdav/BackupZips.kt|6|62e2de27f8a7ee5b",
     "app/src/main/java/org/fcitx/fcitx5/android/data/voice/online/MiMoAsrProvider.kt|app/src/main/java/org/fcitx/fcitx5/android/data/voice/online/VolcengineAsrProvider.kt|7|f34facd048907759",
@@ -66,7 +66,6 @@
     "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/AddonListScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/VoiceProviderConfigScreen.kt|7|5a59ec2310efe8bb",
     "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/BroadcastScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/SettingsSearchScreen.kt|7|b9fcfdcb8855ec82",
     "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/BroadcastScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/StaticScreens.kt|12|236b37d69850dba4",
-    "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/BroadcastScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/ThemeScreen.kt|8|49dfdfece81ac2c7",
     "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/HandwritingSettingsScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/ThemeScreen.kt|8|b51d3c81a202ae5d",
     "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/ModelMarketScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/settings/NumberSliderInput.kt|7|37a6adc516111352",
     "app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/PinyinCustomPhraseScreen.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/QuickPhraseEditScreen.kt|22|a422a140355e5d0a",

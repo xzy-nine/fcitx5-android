@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.keyboard.rememberActiveTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -89,18 +90,21 @@ val LocalToolbarHeight = staticCompositionLocalOf { ComposeKawaiiBarComponent.HE
 @Composable
 fun rememberToolbarVisuals(): ToolbarVisuals {
     val theme = rememberActiveTheme()
+    return remember(theme) { toolbarVisualsFor(theme) }
+}
+
+/** 按给定主题生成工具栏视觉配置，供 IME 与主题预览共用。 */
+fun toolbarVisualsFor(theme: Theme): ToolbarVisuals {
     val keyboardIsLight = Color(theme.colors.keyboardColor).luminance() > 0.5f
     val scrim = if (keyboardIsLight) Color.Black else Color.White
     // 前景色随键盘明度取黑/白，确保与「键盘底色 + scrim」叠加后的工具栏底色对比足够
     val foreground = if (keyboardIsLight) Color.Black else Color.White
-    return remember(keyboardIsLight) {
-        ToolbarVisuals(
-            // < 10%：只做「与键盘区分」的暗示，不遮挡背后的主题/背景图
-            barColor = scrim.copy(alpha = 0.08f),
-            iconColor = foreground,
-            textColor = foreground,
-        )
-    }
+    return ToolbarVisuals(
+        // < 10%：只做「与键盘区分」的暗示，不遮挡背后的主题/背景图
+        barColor = scrim.copy(alpha = 0.08f),
+        iconColor = foreground,
+        textColor = foreground,
+    )
 }
 
 /**

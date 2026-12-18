@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
+import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,6 +51,7 @@ import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.ui.main.compose.settings.ManagedPrefsScreen
+import org.fcitx.fcitx5.android.input.keyboard.KeyboardMetrics
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
 import org.fcitx.fcitx5.android.ui.main.settings.theme.CustomThemeActivity
 import org.fcitx.fcitx5.android.ui.main.settings.theme.NewThemeEntry
@@ -206,11 +209,33 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
         item {
             Column(Modifier.fillParentMaxSize()) {
                 val keyboardPrefs = remember { AppPrefs.getInstance().keyboard }
-                val keyboardHeightPercent = keyboardPrefs.keyboardHeightPercent.preferenceState()
-                val toolbarHeightPercent = keyboardPrefs.toolbarHeight.preferenceState()
-                val previewHeight =
-                    (LocalConfiguration.current.screenHeightDp *
-                            (keyboardHeightPercent + toolbarHeightPercent) / 100f).dp
+                val advancedPrefs = remember { AppPrefs.getInstance().advanced }
+                val configuration = LocalConfiguration.current
+                val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val density = LocalDensity.current
+                val keyboardHeightPercent = (
+                    if (landscape) keyboardPrefs.keyboardHeightPercentLandscape
+                    else keyboardPrefs.keyboardHeightPercent
+                ).preferenceState()
+                val toolbarHeightPercent = (
+                    if (landscape) keyboardPrefs.toolbarHeightLandscape
+                    else keyboardPrefs.toolbarHeight
+                ).preferenceState()
+                val heightBase = advancedPrefs.keyboardHeightPercentBase.preferenceState()
+                val previewHeightPx = remember(
+                    context,
+                    configuration,
+                    keyboardHeightPercent,
+                    toolbarHeightPercent,
+                    heightBase,
+                ) {
+                    val keyboardHeightPx = KeyboardMetrics.keyboardHeightPx(
+                        KeyboardMetrics.baseHeightPx(context, heightBase),
+                        keyboardHeightPercent,
+                    )
+                    KeyboardMetrics.totalHeightPx(keyboardHeightPx, toolbarHeightPercent)
+                }
+                val previewHeight = with(density) { previewHeightPx.toDp() }
                 Box(
                     Modifier
                         .fillMaxWidth()
