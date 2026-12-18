@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.core.data.DataManager
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.clipboard.ClipboardManager
@@ -41,8 +42,6 @@ import org.fcitx.fcitx5.android.utils.setupForest
 import org.fcitx.fcitx5.android.utils.startActivity
 import org.fcitx.fcitx5.android.utils.toast
 import timber.log.Timber
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
@@ -68,12 +67,7 @@ fun AboutScreen(
     val context = LocalContext.current
     PageScaffold(title = stringResource(R.string.about), onBack = onBack) {
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.privacy_policy),
                     onClick = { onOpenUrl(Const.privacyPolicyUrl) },
@@ -99,12 +93,7 @@ fun AboutScreen(
             SmallTitle(text = stringResource(R.string.version))
         }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 BasicComponent(
                     title = stringResource(R.string.current_version),
                     summary = Const.versionName,
@@ -179,23 +168,15 @@ fun LicensesScreen(
         val items = libs.orEmpty()
         if (libs == null) {
             item {
-                Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+                SettingsCard {
                     BasicComponent(title = "…")
                 }
             }
         }
         items(items.size, key = { items[it].uniqueId }) { index ->
             val lib = items[index]
-            Card(
+            SettingsCard(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
             ) {
                 ArrowPreference(
                     title = "${lib.uniqueId}:${lib.artifactVersion}",
@@ -297,12 +278,7 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
 
     PageScaffold(title = stringResource(R.string.developer), onBack = onBack) {
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.real_time_logs),
                     onClick = { context.startActivity<LogActivity>() },
@@ -330,12 +306,7 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
             }
         }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.restart_fcitx_instance),
                     onClick = { restartConfirm = true },

@@ -24,14 +24,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.data.handwriting.DigitalInkModelCatalog
 import org.fcitx.fcitx5.android.data.handwriting.GoogleDigitalInkEngine
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingEngineKind
 import org.fcitx.fcitx5.android.data.handwriting.XiaomiHandwritingEngine
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -130,12 +129,7 @@ fun HandwritingSettingsScreen(
     ) {
         item { SmallTitle(text = stringResource(R.string.group_handwriting)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 SwitchPreference(
                     title = stringResource(R.string.handwriting_input_enabled),
                     summary = stringResource(R.string.handwriting_input_enabled_summary),
@@ -171,12 +165,7 @@ fun HandwritingSettingsScreen(
 
         item { SmallTitle(text = stringResource(R.string.handwriting_engine_google)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.digital_ink_recognition_language),
                     summary = stringResource(
@@ -191,12 +180,7 @@ fun HandwritingSettingsScreen(
 
         item { SmallTitle(text = stringResource(R.string.handwriting_stylus_gestures)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.handwriting_gesture_try),
                     summary = stringResource(R.string.handwriting_stylus_gestures_summary),

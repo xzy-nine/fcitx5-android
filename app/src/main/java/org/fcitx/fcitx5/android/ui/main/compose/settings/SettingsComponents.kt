@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +59,18 @@ val SettingsPageContentPadding: PaddingValues = PaddingValues(
 fun settingsCardColors(): CardColors = CardDefaults.defaultColors(
     color = MiuixTheme.colorScheme.surfaceContainerHighest,
 )
+
+/**
+ * 设置页通用卡片：水平留白与默认配色由 [settingsCardColors] 提供。
+ */
+@Composable
+fun SettingsCard(
+    modifier: Modifier = Modifier.padding(horizontal = SettingsCardHorizontalPadding),
+    colors: CardColors = settingsCardColors(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(modifier = modifier, colors = colors, content = content)
+}
 
 /**
  * 分节卡片：可选的节标题 + 一组设置行。
