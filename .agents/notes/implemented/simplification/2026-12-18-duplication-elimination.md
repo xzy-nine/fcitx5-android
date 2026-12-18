@@ -30,4 +30,4 @@ Status: implemented
 
 克隆数从 342 降到 86：P5 从 6 降到 0，P1 从 83 降到 2，P3 从 102 降到 84。`verify-all` 的文档门禁全部通过，`:app:compileDebugKotlin` 通过，`ThemeSerializationTest` 3 条通过。
 
-`verify-duplication` 在空基线上仍失败，剩余 86 条为 2 条 P1 结构性重复与 84 条 P3 固定引入。门禁转绿需要逐条确认后接受基线，或由各 owner 消除对应重复；本决策不调高基线。
+`verify-duplication` 的空基线状态由[重复基线登记](2026-12-18-duplication-baseline-accepted.md)接手；本记录保留消除过程与剩余结构性重复的说明。
