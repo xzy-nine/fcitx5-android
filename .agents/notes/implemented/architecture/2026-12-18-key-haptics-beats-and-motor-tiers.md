@@ -10,11 +10,13 @@ Status: implemented
 
 触感分两层，规划层不引用 Android API。
 
-- `data/haptics/`（规划层）：`KeyHaptic` 表示按下、长按、松开，各带种类强度与「圆钝 ↔ 清脆」锐度；`HapticCapabilities` 描述马达能力；`planHaptic` 把偏好与能力折算为 `HapticPlan`。
+- `data/haptics/`（规划层）：`KeyHaptic` 表示按下、长按、松开，各带种类强度与「圆钝 ↔ 清脆」锐度；`HapticTuning` 是一次播放的输入，`HapticTuningProfile` 是可调参数集合；`HapticCapabilities` 描述马达能力；`planHaptic` 把输入、能力与档案折算为 `HapticPlan`。
 - `utils/HapticPlayer.kt`（播放层）：探测马达能力并播放 `HapticPlan`。
 - `InputFeedbacks.hapticFeedback(view, kind)` 是唯一入口，调用点只传种类。
 
-可调参数（`AppPrefs.keyboard` 的 `button_*_vibration_*` 偏好，设置页「按键触感」分组）：
+可调参数分两层：
+
+**主设置页**只保留影响最大的时长与振幅四行（`AppPrefs.keyboard`，设置页「按键触感」分组）：
 
 | 参数 | 键 | 取值范围 | 默认 |
 |---|---|---|---|
@@ -25,7 +27,7 @@ Status: implemented
 
 这些键与旧实现相同，升级与本地/WebDAV 备份恢复直接读取原值，无需转换；`haptic_on_keypress`、`haptic_on_keyup`、`haptic_on_repeat` 语义不变。
 
-其余可调参数各自独立成键，缺省取默认档案，越界值读取时钳制：
+**高级触感子页**（`HapticAdvancedPreferences`，独立路由 `AppRoute.HapticAdvanced`）收纳其余调校参数，各自独立成键，缺省取默认档案，越界值读取时钳制：
 
 | 参数 | 键 | 默认 |
 |---|---|---|
@@ -38,7 +40,7 @@ Status: implemented
 | tick / thud 锐度阈值 | `haptic_tune_tick_sharpness_floor` / `haptic_tune_thud_sharpness_ceiling` | 0.8 / 0.5 |
 | 调校点击 / 重击阈值 | `haptic_tune_tuned_click_floor` / `haptic_tune_tuned_heavy_floor` | 0.4 / 0.7 |
 
-主设置页「按键触感」只保留按下/长按的时长与振幅四行，以及一行进入「高级触感」子页的入口（`ManagedPreferenceUi.Navigation`，图标为 `R.drawable.mobile_vibrate`）。上述逐键强度/锐度、折算与阈值由 `HapticAdvancedPreferences` 注册并分三组显示在子页。子页是独立路由 `AppRoute.HapticAdvanced`，由宿主导航器压栈；`ManagedPrefsScreen` 只把入口行的 `key` 通过 `onOpenSubpage` 交给宿主，返回与系统返回键均走 `Navigator.pop()`，因此返回栈顺序正确、双栏布局一致。全部触感相关偏好行（`button_vibration_*`、`haptic_*` 键与入口行）统一显示 `R.drawable.mobile_vibrate` 图标，其余设置行保留原图标。`HapticTuningPrefs.kt` 的 `readHapticTuningProfile` 把共享偏好叠加到默认档案，`AppPrefs.init` 通过 `installHapticTuning` 注册到 `HapticTuningStore`，播放时实时读取。备份按整份偏好文件收集，因此新键随 WebDAV 与本地备份一同导出、恢复；`syncToDeviceEncryptedStorage` 也写入子页偏好。
+主设置页与子页的布局、路由与图标由设置页的约定承载，见 [设置偏好描述符与图标](../architecture/2026-12-18-preference-descriptors-and-icons.md)。`HapticTuningPrefs.kt` 的 `readHapticTuningProfile` 把共享偏好叠加到默认档案，`AppPrefs.init` 通过 `installHapticTuning` 注册到 `HapticTuningStore`，播放时实时读取。备份按整份偏好文件收集，因此新键随 WebDAV 与本地备份一同导出、恢复；`syncToDeviceEncryptedStorage` 也写入子页偏好。
 
 规划规则：
 

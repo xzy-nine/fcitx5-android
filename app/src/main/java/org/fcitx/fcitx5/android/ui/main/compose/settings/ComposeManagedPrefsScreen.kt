@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,6 +44,7 @@ import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.UserDataImportCompat
 import org.fcitx.fcitx5.android.data.UserDataManager
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.prefs.PrefIcon
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceCategory
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
@@ -403,6 +403,31 @@ private fun LazyListScope.renderSettingsContent(
     }
 }
 
+/** 按描述符里显式声明的图标渲染行首图标。 */
+@Composable
+private fun PrefIconRow(icon: PrefIcon) {
+    when (icon) {
+        is PrefIcon.Drawable -> Icon(
+            painter = painterResource(icon.res),
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .padding(end = 12.dp)
+                .size(22.dp),
+        )
+
+        is PrefIcon.Vector -> Icon(
+            imageVector = icon.image,
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .padding(end = 12.dp)
+                .size(22.dp),
+        )
+    }
+}
+
+/** 数据管理卡片的行首图标（Miuix 矢量）。 */
 @Composable
 private fun managedPrefIcon(icon: ImageVector) {
     Icon(
@@ -413,27 +438,6 @@ private fun managedPrefIcon(icon: ImageVector) {
             .padding(end = 12.dp)
             .size(22.dp),
     )
-}
-
-/** 用矢量资源作为设置行图标。 */
-@Composable
-private fun managedPrefIcon(@DrawableRes icon: Int) {
-    Icon(
-        painter = painterResource(icon),
-        contentDescription = null,
-        tint = MiuixTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .padding(end = 12.dp)
-            .size(22.dp),
-    )
-}
-
-/** 触感相关偏好行统一使用新图标，其余行保留各自分类的图标。 */
-private fun isHapticPrefKey(key: String): Boolean = key.startsWith("button_vibration_") || key.startsWith("haptic_")
-
-@Composable
-private fun managedPrefIcon(key: String, fallback: ImageVector) {
-    if (isHapticPrefKey(key)) managedPrefIcon(R.drawable.mobile_vibrate) else managedPrefIcon(fallback)
 }
 
 @Composable
@@ -452,20 +456,7 @@ private fun ManagedPrefRow(
                 summary = ui.summary?.let { stringResource(it) },
                 enabled = ui.isEnabled(),
                 onClick = { onOpenSubpage(ui.key) },
-                startAction = {
-                    if (ui.icon != 0) {
-                        Icon(
-                            painter = painterResource(ui.icon),
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onBackground,
-                            modifier = Modifier
-                                .padding(end = 12.dp)
-                                .size(22.dp),
-                        )
-                    } else {
-                        managedPrefIcon(ui.icon)
-                    }
-                },
+                startAction = { PrefIconRow(ui.icon) },
             )
         }
 
@@ -482,7 +473,7 @@ private fun ManagedPrefRow(
                     fireChange(ui.key)
                 },
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(ui.key, MiuixIcons.Tune) },
+                startAction = { PrefIconRow(ui.icon) },
             )
         }
 
@@ -497,7 +488,7 @@ private fun ManagedPrefRow(
                 selectedIndex = currentIndex,
                 title = stringResource(ui.title),
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(ui.key, MiuixIcons.Settings) },
+                startAction = { PrefIconRow(ui.icon) },
                 onSelectedIndexChange = { index ->
                     @Suppress("UNCHECKED_CAST")
                     (pref as ManagedPreference.PStringLike<Any>)
@@ -524,7 +515,7 @@ private fun ManagedPrefRow(
                     step = 1f,
                     suffix = ui.unit,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
+                    startAction = { PrefIconRow(ui.icon) },
                 )
             } else {
                 ArrowPreference(
@@ -533,7 +524,7 @@ private fun ManagedPrefRow(
                     onClick = { showDialog = true },
                     holdDownState = showDialog,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
+                    startAction = { PrefIconRow(ui.icon) },
                 )
             }
             if (showDialog) {
@@ -568,7 +559,7 @@ private fun ManagedPrefRow(
                 step = ui.step.toFloat(),
                 suffix = ui.unit,
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(ui.key, MiuixIcons.Timer) },
+                startAction = { PrefIconRow(ui.icon) },
             )
         }
 
@@ -582,7 +573,7 @@ private fun ManagedPrefRow(
                 onClick = { expanded = !expanded },
                 holdDownState = expanded,
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(ui.key, MiuixIcons.VerticalSplit) },
+                startAction = { PrefIconRow(ui.icon) },
                 bottomAction = {
                     AnimatedVisibility(expanded && ui.isEnabled()) {
                         Column {
@@ -624,7 +615,7 @@ private fun ManagedPrefRow(
                     decimals = ui.decimals,
                     suffix = ui.unit,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
+                    startAction = { PrefIconRow(ui.icon) },
                 )
             } else {
                 var showDialog by remember { mutableStateOf(false) }
@@ -634,7 +625,7 @@ private fun ManagedPrefRow(
                     onClick = { showDialog = true },
                     holdDownState = showDialog,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
+                    startAction = { PrefIconRow(ui.icon) },
                 )
                 if (showDialog) {
                     EditValueDialog(

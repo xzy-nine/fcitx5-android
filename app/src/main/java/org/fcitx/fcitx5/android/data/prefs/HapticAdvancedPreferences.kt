@@ -7,6 +7,7 @@ package org.fcitx.fcitx5.android.data.prefs
 import android.content.SharedPreferences
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
+import org.fcitx.fcitx5.android.data.prefs.drawableIcon
 
 /**
  * 高级触感配置子页的偏好：除按键时长与振幅外的全部调校参数。
@@ -36,59 +37,73 @@ class HapticAdvancedPreferences(sharedPreferences: SharedPreferences) :
         val defaults = readHapticTuningProfile(sharedPreferences)
         pressStrength = float(
             R.string.button_haptic_press_strength, HapticTuningKeys.strengthKey(KeyHaptic.Press),
-            defaults.strengthOf(KeyHaptic.Press), 0f, 1f, step = 0.05f, decimals = 2
+            defaults.strengthOf(KeyHaptic.Press), 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         longPressStrength = float(
             R.string.button_haptic_long_press_strength, HapticTuningKeys.strengthKey(KeyHaptic.LongPress),
-            defaults.strengthOf(KeyHaptic.LongPress), 0f, 1f, step = 0.05f, decimals = 2
+            defaults.strengthOf(KeyHaptic.LongPress), 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         keyUpStrength = float(
             R.string.button_haptic_key_up_strength, HapticTuningKeys.strengthKey(KeyHaptic.KeyUp),
-            defaults.strengthOf(KeyHaptic.KeyUp), 0f, 1f, step = 0.05f, decimals = 2
+            defaults.strengthOf(KeyHaptic.KeyUp), 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         pressSharpness = float(
             R.string.button_haptic_press_sharpness, HapticTuningKeys.sharpnessKey(KeyHaptic.Press),
-            defaults.sharpnessOf(KeyHaptic.Press), 0f, 1f, step = 0.05f, decimals = 2
+            defaults.sharpnessOf(KeyHaptic.Press), 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         longPressSharpness = float(
             R.string.button_haptic_long_press_sharpness, HapticTuningKeys.sharpnessKey(KeyHaptic.LongPress),
-            defaults.sharpnessOf(KeyHaptic.LongPress), 0f, 1f, step = 0.05f, decimals = 2
+            defaults.sharpnessOf(KeyHaptic.LongPress), 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         keyUpSharpness = float(
             R.string.button_haptic_key_up_sharpness, HapticTuningKeys.sharpnessKey(KeyHaptic.KeyUp),
-            defaults.sharpnessOf(KeyHaptic.KeyUp), 0f, 1f, step = 0.05f, decimals = 2
+            defaults.sharpnessOf(KeyHaptic.KeyUp), 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         durationReferenceMs = int(
             R.string.button_haptic_duration_reference, HapticTuningKeys.REFERENCE_MS,
-            defaults.durationReferenceMs, 1, 1000, "ms"
+            defaults.durationReferenceMs, 1, 1000, "ms",
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         tickBoost = float(
             R.string.button_haptic_tick_boost, HapticTuningKeys.TICK_BOOST,
-            defaults.tickScaleBoost, 0.1f, 4f, step = 0.1f, decimals = 2
+            defaults.tickScaleBoost, 0.1f, 4f, step = 0.1f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         minPrimitiveScale = float(
             R.string.button_haptic_min_primitive_scale, HapticTuningKeys.MIN_PRIMITIVE_SCALE,
-            defaults.minPrimitiveScale, 0f, 1f, step = 0.05f, decimals = 2
+            defaults.minPrimitiveScale, 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         minDurationScale = float(
             R.string.button_haptic_min_duration_scale, HapticTuningKeys.MIN_DURATION_SCALE,
-            defaults.minDurationScale, 0f, 1f, step = 0.05f, decimals = 2
+            defaults.minDurationScale, 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         tickSharpnessFloor = float(
             R.string.button_haptic_tick_floor, HapticTuningKeys.TICK_FLOOR,
-            defaults.tickSharpnessFloor, 0f, 1f, step = 0.05f, decimals = 2
+            defaults.tickSharpnessFloor, 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         thudSharpnessCeiling = float(
             R.string.button_haptic_thud_ceiling, HapticTuningKeys.THUD_CEILING,
-            defaults.thudSharpnessCeiling, 0f, 1f, step = 0.05f, decimals = 2
+            defaults.thudSharpnessCeiling, 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         tunedClickFloor = float(
             R.string.button_haptic_tuned_click_floor, HapticTuningKeys.TUNED_CLICK_FLOOR,
-            defaults.tiers.clickFloor, 0f, 1f, step = 0.05f, decimals = 2
+            defaults.tiers.clickFloor, 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         tunedHeavyFloor = float(
             R.string.button_haptic_tuned_heavy_floor, HapticTuningKeys.TUNED_HEAVY_FLOOR,
-            defaults.tiers.heavyFloor, 0f, 1f, step = 0.05f, decimals = 2
+            defaults.tiers.heavyFloor, 0f, 1f, step = 0.05f, decimals = 2,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         )
         groups = listOf(
             SubGroup(

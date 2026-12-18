@@ -22,12 +22,13 @@ abstract class ManagedPreferenceCategory(
         title: Int,
         key: String,
         defaultValue: Boolean,
+        icon: PrefIcon,
         @StringRes
         summary: Int? = null,
         enableUiOn: (() -> Boolean)? = null
     ): ManagedPreference.PBool {
         val pref = ManagedPreference.PBool(sharedPreferences, key, defaultValue)
-        val ui = ManagedPreferenceUi.Switch(title, key, defaultValue, summary, enableUiOn)
+        val ui = ManagedPreferenceUi.Switch(title, key, defaultValue, summary, icon, enableUiOn)
         pref.register()
         ui.registerUi()
         return pref
@@ -42,11 +43,12 @@ abstract class ManagedPreferenceCategory(
         entryValues: List<T>,
         @StringRes
         entryLabels: List<Int>,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
     ): ManagedPreference.PStringLike<T> {
         val pref = ManagedPreference.PStringLike(sharedPreferences, key, defaultValue, codec)
         val ui = ManagedPreferenceUi.StringList(
-            title, key, defaultValue, codec, entryValues, entryLabels, enableUiOn
+            title, key, defaultValue, codec, entryValues, entryLabels, icon, enableUiOn
         )
         pref.register()
         ui.registerUi()
@@ -58,6 +60,7 @@ abstract class ManagedPreferenceCategory(
         title: Int,
         key: String,
         defaultValue: T,
+        icon: PrefIcon,
         noinline enableUiOn: (() -> Boolean)? = null
     ): ManagedPreference.PStringLike<T> where T : Enum<T>, T : ManagedPreferenceEnum {
         val codec = object : ManagedPreference.StringLikeCodec<T> {
@@ -65,7 +68,7 @@ abstract class ManagedPreferenceCategory(
         }
         val entryValues = enumValues<T>().toList()
         val entryLabels = entryValues.map { it.stringRes }
-        return list(title, key, defaultValue, codec, entryValues, entryLabels, enableUiOn)
+        return list(title, key, defaultValue, codec, entryValues, entryLabels, icon, enableUiOn)
     }
 
     protected fun voiceInputPreference(
@@ -73,10 +76,11 @@ abstract class ManagedPreferenceCategory(
         title: Int,
         key: String,
         defaultValue: String,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
     ): ManagedPreference.PString {
         val pref = ManagedPreference.PString(sharedPreferences, key, defaultValue)
-        val ui = ManagedPreferenceUi.VoiceInputList(title, key, defaultValue, enableUiOn)
+        val ui = ManagedPreferenceUi.VoiceInputList(title, key, defaultValue, icon, enableUiOn)
         pref.register()
         ui.registerUi()
         return pref
@@ -93,17 +97,18 @@ abstract class ManagedPreferenceCategory(
         step: Int = 1,
         @StringRes
         defaultLabel: Int? = null,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
     ): ManagedPreference.PInt {
         val pref = ManagedPreference.PInt(sharedPreferences, key, defaultValue)
         // Int can overflow when min < 0 && max == Int.MAX_VALUE
         val ui = if ((max.toLong() - min.toLong()) / step.toLong() >= 240L)
             ManagedPreferenceUi.EditTextInt(
-                title, key, defaultValue, min, max, unit, enableUiOn
+                title, key, defaultValue, min, max, unit, icon, enableUiOn
             )
         else
             ManagedPreferenceUi.SeekBarInt(
-                title, key, defaultValue, min, max, unit, step, defaultLabel, enableUiOn
+                title, key, defaultValue, min, max, unit, step, defaultLabel, icon, enableUiOn
             )
         pref.register()
         ui.registerUi()
@@ -120,11 +125,12 @@ abstract class ManagedPreferenceCategory(
         unit: String = "",
         step: Float = 0.1f,
         decimals: Int = 1,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
     ): ManagedPreference.PFloat {
         val pref = ManagedPreference.PFloat(sharedPreferences, key, defaultValue)
         val ui = EditTextFloatUi(
-            title, key, defaultValue, min, max, unit, step, decimals, enableUiOn
+            title, key, defaultValue, min, max, unit, step, decimals, icon, enableUiOn
         )
         pref.register()
         ui.registerUi()
@@ -148,6 +154,7 @@ abstract class ManagedPreferenceCategory(
         step: Int = 1,
         @StringRes
         defaultLabel: Int? = null,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
     ): Pair<ManagedPreference.PInt, ManagedPreference.PInt> {
         val primary = ManagedPreference.PInt(
@@ -162,7 +169,7 @@ abstract class ManagedPreferenceCategory(
             title,
             label, key, defaultValue,
             secondaryLabel, secondaryKey, secondaryDefaultValue,
-            min, max, unit, step, defaultLabel, enableUiOn
+            min, max, unit, step, defaultLabel, icon, enableUiOn
         )
         primary.register()
         secondary.register()

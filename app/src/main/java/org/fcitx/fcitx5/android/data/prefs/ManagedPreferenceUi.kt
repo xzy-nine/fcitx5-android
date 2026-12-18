@@ -4,18 +4,19 @@
  */
 package org.fcitx.fcitx5.android.data.prefs
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 
 /**
- * 偏好项的渲染描述：标题、默认值、取值范围与启用条件。
+ * 偏好项的渲染描述：标题、默认值、取值范围、启用条件与行首图标。
  *
  * 描述符不持有 android Preference 实例，渲染由 [org.fcitx.fcitx5.android.ui.main.compose.settings.ManagedPrefsScreen]
- * 按类型分发完成；取值与写值经 [ManagedPreferenceProvider.managedPreferences]。
+ * 按类型分发完成；取值与写值经 [ManagedPreferenceProvider.managedPreferences]。每个偏好项的 [icon] 在构造时
+ * 逐个显式指定。
  */
 abstract class ManagedPreferenceUi<T : Any>(
     val key: String,
+    val icon: PrefIcon,
     private val enableUiOn: (() -> Boolean)? = null
 ) {
 
@@ -28,8 +29,9 @@ abstract class ManagedPreferenceUi<T : Any>(
         val defaultValue: Boolean,
         @StringRes
         val summary: Int? = null,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<Boolean>(key, enableUiOn)
+    ) : ManagedPreferenceUi<Boolean>(key, icon, enableUiOn)
 
     class StringList<T : Any>(
         @StringRes
@@ -40,8 +42,9 @@ abstract class ManagedPreferenceUi<T : Any>(
         val entryValues: List<T>,
         @StringRes
         val entryLabels: List<Int>,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<T>(key, enableUiOn)
+    ) : ManagedPreferenceUi<T>(key, icon, enableUiOn)
 
     /**
      * 语音输入法选择：取值是输入法的 id，空串表示跟随系统默认。
@@ -53,8 +56,9 @@ abstract class ManagedPreferenceUi<T : Any>(
         val title: Int,
         key: String,
         val defaultValue: String,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<String>(key, enableUiOn) {
+    ) : ManagedPreferenceUi<String>(key, icon, enableUiOn) {
 
         /** 当前可用的语音输入法，按 id 与显示名列出。 */
         fun options(context: android.content.Context): List<Pair<String, String>> =
@@ -71,8 +75,9 @@ abstract class ManagedPreferenceUi<T : Any>(
         val min: Int,
         val max: Int,
         val unit: String = "",
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<Int>(key, enableUiOn)
+    ) : ManagedPreferenceUi<Int>(key, icon, enableUiOn)
 
     open class SeekBarInt(
         @StringRes
@@ -85,14 +90,14 @@ abstract class ManagedPreferenceUi<T : Any>(
         val step: Int = 1,
         @StringRes
         val defaultLabel: Int? = null,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<Int>(key, enableUiOn)
+    ) : ManagedPreferenceUi<Int>(key, icon, enableUiOn)
 
     /**
      * 进入独立设置子页的入口行。
      *
-     * 自身不绑定偏好值；[key] 为页面标识，[icon] 为该页入口使用的矢量图标（`0` 表示用通用图标）。
-     * 点击行为由宿主页面决定。
+     * 自身不绑定偏好值；[key] 为页面标识，[icon] 为该页入口使用的图标。点击行为由宿主页面决定。
      */
     class Navigation(
         @StringRes
@@ -100,10 +105,10 @@ abstract class ManagedPreferenceUi<T : Any>(
         key: String,
         @StringRes
         val summary: Int? = null,
-        @DrawableRes
-        val icon: Int = 0,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<String>(key, enableUiOn)
+    ) : ManagedPreferenceUi<String>(key, icon, enableUiOn)
+
     class TwinSeekBarInt(
         @StringRes
         title: Int,
@@ -121,8 +126,9 @@ abstract class ManagedPreferenceUi<T : Any>(
         step: Int = 1,
         @StringRes
         defaultLabel: Int? = null,
+        icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : SeekBarInt(title, key, defaultValue, min, max, unit, step, defaultLabel, enableUiOn)
+    ) : SeekBarInt(title, key, defaultValue, min, max, unit, step, defaultLabel, icon, enableUiOn)
 }
 
 /** 偏好项的显示标题；没有标题资源的UI返回空串。 */

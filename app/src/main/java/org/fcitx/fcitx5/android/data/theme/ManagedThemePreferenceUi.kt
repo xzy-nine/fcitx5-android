@@ -6,6 +6,7 @@ package org.fcitx.fcitx5.android.data.theme
 
 import androidx.annotation.StringRes
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceUi
+import org.fcitx.fcitx5.android.data.prefs.PrefIcon
 
 /** 主题选择项：取值为 [Theme]，渲染成带主题预览的选择行。 */
 class ManagedThemePreferenceUi(
@@ -15,5 +16,6 @@ class ManagedThemePreferenceUi(
     val defaultValue: Theme,
     @StringRes
     val summary: Int? = null,
+    icon: PrefIcon,
     enableUiOn: (() -> Boolean)? = null
-) : ManagedPreferenceUi<Theme>(key, enableUiOn)
+) : ManagedPreferenceUi<Theme>(key, icon, enableUiOn)

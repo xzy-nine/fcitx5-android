@@ -14,6 +14,34 @@ import androidx.preference.PreferenceManager
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.InputFeedbacks.InputFeedbackMode
 import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
+import org.fcitx.fcitx5.android.data.prefs.PrefIcon
+import org.fcitx.fcitx5.android.data.prefs.drawableIcon
+import org.fcitx.fcitx5.android.data.prefs.miuixIcon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.extended.Forward
+import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.icon.extended.Hide
+import top.yukonga.miuix.kmp.icon.extended.HorizontalSplit
+import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.extended.Lock
+import top.yukonga.miuix.kmp.icon.extended.Messages
+import top.yukonga.miuix.kmp.icon.extended.Mic
+import top.yukonga.miuix.kmp.icon.extended.MicSlash
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Pause
+import top.yukonga.miuix.kmp.icon.extended.Phone
+import top.yukonga.miuix.kmp.icon.extended.Promotions
+import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.extended.Reset
+import top.yukonga.miuix.kmp.icon.extended.ScreenCapture
+import top.yukonga.miuix.kmp.icon.extended.ScreenMirroring
+import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Sidebar
+import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.extended.VolumeUp
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingEngineKind
 import org.fcitx.fcitx5.android.data.voice.VoiceModelCatalog
 import org.fcitx.fcitx5.android.input.bar.ToolbarHeight
@@ -44,22 +72,24 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Advanced : ManagedPreferenceCategory(R.string.advanced, sharedPreferences) {
-        val ignoreSystemCursor = switch(R.string.ignore_sys_cursor, "ignore_system_cursor", false)
-        val hideKeyConfig = switch(R.string.hide_key_config, "hide_key_config", true)
-        val disableAnimation = switch(R.string.disable_animation, "disable_animation", false)
+        val ignoreSystemCursor = switch(R.string.ignore_sys_cursor, "ignore_system_cursor", false, icon = drawableIcon(R.drawable.ic_cursor_move))
+        val hideKeyConfig = switch(R.string.hide_key_config, "hide_key_config", true, icon = miuixIcon(MiuixIcons.Hide))
+        val disableAnimation = switch(R.string.disable_animation, "disable_animation", false, icon = miuixIcon(MiuixIcons.Pause))
         val vivoKeypressWorkaround = switch(
             R.string.vivo_keypress_workaround,
             "vivo_keypress_workaround",
             // there's some feedback that this workaround is no longer necessary on Origin OS 4, which based on Android 14
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && DeviceUtil.isVivoOriginOS
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && DeviceUtil.isVivoOriginOS,
+            icon = miuixIcon(MiuixIcons.Refresh)
         )
         val ignoreSystemWindowInsets = switch(
-            R.string.ignore_system_window_insets, "ignore_system_window_insets", false
+            R.string.ignore_system_window_insets, "ignore_system_window_insets", false, icon = miuixIcon(MiuixIcons.ScreenMirroring)
         )
         val keyboardHeightPercentBase = enumList(
             R.string.keyboard_height_percent_base,
             "keyboard_height_percent_base",
-            KeyboardHeightPercentBase.DisplayMetrics
+            KeyboardHeightPercentBase.DisplayMetrics,
+            icon = miuixIcon(MiuixIcons.Tune)
         )
     }
 
@@ -68,14 +98,16 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             enumList(
                 R.string.button_haptic_feedback,
                 "haptic_on_keypress",
-                InputFeedbackMode.FollowingSystem
+                InputFeedbackMode.FollowingSystem,
+                icon = drawableIcon(R.drawable.mobile_vibrate)
             )
         val hapticOnKeyUp = switch(
             R.string.button_up_haptic_feedback,
             "haptic_on_keyup",
-            true
+            true,
+            icon = drawableIcon(R.drawable.mobile_vibrate)
         ) { hapticOnKeyPress.getValue() != InputFeedbackMode.Disabled }
-        val hapticOnRepeat = switch(R.string.haptic_on_repeat, "haptic_on_repeat", false)
+        val hapticOnRepeat = switch(R.string.haptic_on_repeat, "haptic_on_repeat", false, icon = drawableIcon(R.drawable.mobile_vibrate))
 
         val buttonPressVibrationMilliseconds: ManagedPreference.PInt
         val buttonLongPressVibrationMilliseconds: ManagedPreference.PInt
@@ -92,7 +124,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 0,
                 100,
                 "ms",
-                defaultLabel = R.string.system_default
+                defaultLabel = R.string.system_default,
+                icon = drawableIcon(R.drawable.mobile_vibrate)
             ) { hapticOnKeyPress.getValue() != InputFeedbackMode.Disabled }
             buttonPressVibrationMilliseconds = primary
             buttonLongPressVibrationMilliseconds = secondary
@@ -112,7 +145,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 255,
                 0,
                 255,
-                defaultLabel = R.string.system_default
+                defaultLabel = R.string.system_default,
+                icon = drawableIcon(R.drawable.mobile_vibrate)
             ) {
                 (hapticOnKeyPress.getValue() != InputFeedbackMode.Disabled)
                         // hide this if using default duration
@@ -128,13 +162,14 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.button_haptic_advanced_title,
             HapticAdvancedPreferences.SCREEN_KEY,
             summary = R.string.button_haptic_advanced_summary,
-            icon = R.drawable.mobile_vibrate,
+            icon = drawableIcon(R.drawable.mobile_vibrate),
         ).also { it.registerUi() }
 
         val soundOnKeyPress = enumList(
             R.string.button_sound,
             "sound_on_keypress",
-            InputFeedbackMode.FollowingSystem
+            InputFeedbackMode.FollowingSystem,
+            icon = miuixIcon(MiuixIcons.VolumeUp)
         )
         val soundOnKeyPressVolume = int(
             R.string.button_sound_volume,
@@ -143,34 +178,37 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             0,
             100,
             "%",
-            defaultLabel = R.string.system_default
+            defaultLabel = R.string.system_default,
+            icon = miuixIcon(MiuixIcons.VolumeUp)
         ) {
             soundOnKeyPress.getValue() != InputFeedbackMode.Disabled
         }
         val focusChangeResetKeyboard =
-            switch(R.string.reset_keyboard_on_focus_change, "reset_keyboard_on_focus_change", true)
+            switch(R.string.reset_keyboard_on_focus_change, "reset_keyboard_on_focus_change", true, icon = miuixIcon(MiuixIcons.Reset))
         val expandToolbarByDefault =
-            switch(R.string.expand_toolbar_by_default, "expand_toolbar_by_default", true)
-        val inlineSuggestions = switch(R.string.inline_suggestions, "inline_suggestions", true)
+            switch(R.string.expand_toolbar_by_default, "expand_toolbar_by_default", true, icon = miuixIcon(MiuixIcons.Sidebar))
+        val inlineSuggestions = switch(R.string.inline_suggestions, "inline_suggestions", true, icon = drawableIcon(R.drawable.ic_baseline_spellcheck_24))
         val toolbarNumRowOnPassword =
-            switch(R.string.toolbar_num_row_on_password, "toolbar_num_row_on_password", true)
-        val popupOnKeyPress = switch(R.string.popup_on_key_press, "popup_on_key_press", true)
+            switch(R.string.toolbar_num_row_on_password, "toolbar_num_row_on_password", true, icon = miuixIcon(MiuixIcons.Lock))
+        val popupOnKeyPress = switch(R.string.popup_on_key_press, "popup_on_key_press", true, icon = miuixIcon(MiuixIcons.Messages))
         val keepLettersUppercase = switch(
             R.string.keep_keyboard_letters_uppercase,
             "keep_keyboard_letters_uppercase",
-            true
+            true,
+            icon = drawableIcon(R.drawable.ic_baseline_text_format_24)
         )
 
         val preferredVoiceInput = voiceInputPreference(
-            R.string.preferred_voice_input, "preferred_voice_input", ""
+            R.string.preferred_voice_input, "preferred_voice_input", "",
+            icon = miuixIcon(MiuixIcons.Mic)
         ) {
             spaceKeyLongPressBehavior.getValue() == SpaceLongPressBehavior.VoiceInput
         }
 
         val expandKeypressArea =
-            switch(R.string.expand_keypress_area, "expand_keypress_area", false)
+            switch(R.string.expand_keypress_area, "expand_keypress_area", false, icon = miuixIcon(MiuixIcons.ScreenCapture))
         val splitKeyboard =
-            switch(R.string.split_keyboard, "split_keyboard", false)
+            switch(R.string.split_keyboard, "split_keyboard", false, icon = drawableIcon(R.drawable.ic_split_keyboard))
         val splitKeyboardBlankRatio: ManagedPreference.PInt
         val splitKeyboardBlankRatioLandscape: ManagedPreference.PInt
         val splitKeyboardThreshold: ManagedPreference.PFloat
@@ -186,7 +224,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 30,
                 0,
                 60,
-                "%"
+                "%",
+                icon = drawableIcon(R.drawable.ic_split_keyboard)
             )
             splitKeyboardBlankRatio = primary
             splitKeyboardBlankRatioLandscape = secondary
@@ -201,13 +240,15 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 4.0f,
                 "x",
                 step = 0.01f,
-                decimals = 2
+                decimals = 2,
+                icon = drawableIcon(R.drawable.ic_split_keyboard)
             )
         }
         val swipeSymbolDirection = enumList(
             R.string.swipe_symbol_behavior,
             "swipe_symbol_behavior",
-            SwipeSymbolDirection.Up
+            SwipeSymbolDirection.Up,
+            icon = drawableIcon(R.drawable.ic_baseline_keyboard_arrow_right_24)
         )
         val longPressDelay = int(
             R.string.keyboard_long_press_delay,
@@ -216,21 +257,24 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             100,
             700,
             "ms",
-            10
+            10,
+            icon = drawableIcon(R.drawable.ic_baseline_access_time_24)
         )
         val spaceKeyLongPressBehavior = enumList(
             R.string.space_long_press_behavior,
             "space_long_press_behavior",
-            SpaceLongPressBehavior.VoiceInput
+            SpaceLongPressBehavior.VoiceInput,
+            icon = drawableIcon(R.drawable.ic_baseline_space_bar_24)
         )
         val spaceSwipeMoveCursor =
-            switch(R.string.space_swipe_move_cursor, "space_swipe_move_cursor", true)
+            switch(R.string.space_swipe_move_cursor, "space_swipe_move_cursor", true, icon = drawableIcon(R.drawable.ic_cursor_move))
         val showLangSwitchKey =
-            switch(R.string.show_lang_switch_key, "show_lang_switch_key", true)
+            switch(R.string.show_lang_switch_key, "show_lang_switch_key", true, icon = drawableIcon(R.drawable.ic_baseline_language_24))
         val langSwitchKeyBehavior = enumList(
             R.string.lang_switch_key_behavior,
             "lang_switch_key_behavior",
-            LangSwitchBehavior.Enumerate
+            LangSwitchBehavior.Enumerate,
+            icon = drawableIcon(R.drawable.ic_baseline_language_24)
         ) { showLangSwitchKey.getValue() }
 
         val keyboardHeightPercent: ManagedPreference.PInt
@@ -247,7 +291,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 39,
                 10,
                 90,
-                "%"
+                "%",
+                icon = drawableIcon(R.drawable.ic_baseline_keyboard_24)
             )
             keyboardHeightPercent = primary
             keyboardHeightPercentLandscape = secondary
@@ -267,7 +312,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 ToolbarHeight.DEFAULT_LANDSCAPE_PERCENT,
                 ToolbarHeight.MIN_PERCENT,
                 ToolbarHeight.MAX_PERCENT,
-                "%"
+                "%",
+                icon = miuixIcon(MiuixIcons.Sidebar)
             )
             toolbarHeight = primary
             toolbarHeightLandscape = secondary
@@ -334,7 +380,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 17,
                 0,
                 300,
-                "dp"
+                "dp",
+                icon = drawableIcon(R.drawable.ic_baseline_keyboard_24)
             )
             keyboardSidePadding = primary
             keyboardSidePaddingLandscape = secondary
@@ -354,7 +401,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 8,
                 0,
                 100,
-                "dp"
+                "dp",
+                icon = drawableIcon(R.drawable.ic_baseline_keyboard_24)
             )
             keyboardBottomPadding = primary
             keyboardBottomPaddingLandscape = secondary
@@ -363,12 +411,14 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val horizontalCandidateStyle = enumList(
             R.string.horizontal_candidate_style,
             "horizontal_candidate_style",
-            HorizontalCandidateMode.AlwaysFillWidth
+            HorizontalCandidateMode.AlwaysFillWidth,
+            icon = miuixIcon(MiuixIcons.ListView)
         )
         val horizontalCandidateSwipe = switch(
             R.string.horizontal_candidate_swipe,
             "horizontal_candidate_swipe",
-            true
+            true,
+            icon = miuixIcon(MiuixIcons.Forward)
         )
         val expandedCandidateGridSpanCount: ManagedPreference.PInt
         val expandedCandidateGridSpanCountLandscape: ManagedPreference.PInt
@@ -385,13 +435,15 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                  8,
                  4,
                  12,
+                icon = miuixIcon(MiuixIcons.GridView),
             )
             expandedCandidateGridSpanCount = primary
             expandedCandidateGridSpanCountLandscape = secondary
             candidateDivider = switch(
                 R.string.candidate_divider,
                 "candidate_divider",
-                false
+                false,
+                icon = miuixIcon(MiuixIcons.HorizontalSplit)
             )
         }
 
@@ -495,13 +547,15 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val mode = enumList(
             R.string.show_candidates_window,
             "show_candidates_window",
-            FloatingCandidatesMode.InputDevice
+            FloatingCandidatesMode.InputDevice,
+            icon = miuixIcon(MiuixIcons.ListView)
         )
 
         val orientation = enumList(
             R.string.candidates_orientation,
             "candidates_window_orientation",
-            FloatingCandidatesOrientation.Automatic
+            FloatingCandidatesOrientation.Automatic,
+            icon = miuixIcon(MiuixIcons.GridView)
         )
 
         val windowMinWidth = int(
@@ -511,17 +565,18 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             0,
             640,
             "dp",
-            10
+            10,
+            icon = miuixIcon(MiuixIcons.Sort)
         )
 
         val windowPadding =
-            int(R.string.candidates_window_padding, "candidates_window_padding", 4, 0, 32, "dp")
+            int(R.string.candidates_window_padding, "candidates_window_padding", 4, 0, 32, "dp", icon = miuixIcon(MiuixIcons.ScreenMirroring))
 
         val fontSize =
-            int(R.string.candidates_font_size, "candidates_window_font_size", 20, 4, 64, "sp")
+            int(R.string.candidates_font_size, "candidates_window_font_size", 20, 4, 64, "sp", icon = drawableIcon(R.drawable.ic_baseline_text_format_24))
 
         val windowRadius =
-            int(R.string.candidates_window_radius, "candidates_window_radius", 0, 0, 48, "dp")
+            int(R.string.candidates_window_radius, "candidates_window_radius", 0, 0, 48, "dp", icon = miuixIcon(MiuixIcons.GridView))
 
         val itemPaddingVertical: ManagedPreference.PInt
         val itemPaddingHorizontal: ManagedPreference.PInt
@@ -537,7 +592,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 4,
                 0,
                 64,
-                "dp"
+                "dp",
+                icon = miuixIcon(MiuixIcons.ScreenMirroring)
             )
             itemPaddingVertical = primary
             itemPaddingHorizontal = secondary
@@ -545,14 +601,15 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Clipboard : ManagedPreferenceCategory(R.string.clipboard, sharedPreferences) {
-        val clipboardListening = switch(R.string.clipboard_listening, "clipboard_enable", true)
+        val clipboardListening = switch(R.string.clipboard_listening, "clipboard_enable", true, icon = drawableIcon(R.drawable.ic_clipboard))
         val clipboardHistoryLimit = int(
             R.string.clipboard_limit,
             "clipboard_limit",
             10,
+            icon = miuixIcon(MiuixIcons.Notes),
         ) { clipboardListening.getValue() }
         val clipboardSuggestion = switch(
-            R.string.clipboard_suggestion, "clipboard_suggestion", true
+            R.string.clipboard_suggestion, "clipboard_suggestion", true, icon = miuixIcon(MiuixIcons.Promotions)
         ) { clipboardListening.getValue() }
         val clipboardItemTimeout = int(
             R.string.clipboard_suggestion_timeout,
@@ -560,13 +617,14 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             30,
             -1,
             Int.MAX_VALUE,
-            "s"
+            "s",
+            icon = drawableIcon(R.drawable.ic_baseline_access_time_24)
         ) { clipboardListening.getValue() && clipboardSuggestion.getValue() }
         val clipboardReturnAfterPaste = switch(
-            R.string.clipboard_return_after_paste, "clipboard_return_after_paste", false
+            R.string.clipboard_return_after_paste, "clipboard_return_after_paste", false, icon = drawableIcon(R.drawable.ic_baseline_keyboard_return_24)
         ) { clipboardListening.getValue() }
         val clipboardMaskSensitive = switch(
-            R.string.clipboard_mask_sensitive, "clipboard_mask_sensitive", true
+            R.string.clipboard_mask_sensitive, "clipboard_mask_sensitive", true, icon = miuixIcon(MiuixIcons.Lock)
         ) { clipboardListening.getValue() }
         val clipboardEditInsertSpace =
             ManagedPreference.PBool(sharedPreferences, "clipboard_edit_insert_space", true)
@@ -574,20 +632,22 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Broadcast : ManagedPreferenceCategory(R.string.broadcast_settings, sharedPreferences) {
-        val enabled = switch(R.string.broadcast_enable, "broadcast_enable", false)
+        val enabled = switch(R.string.broadcast_enable, "broadcast_enable", false, icon = miuixIcon(MiuixIcons.Promotions))
     }
 
     inner class Symbols : ManagedPreferenceCategory(R.string.emoji_and_symbols, sharedPreferences) {
         val hideUnsupportedEmojis = switch(
             R.string.hide_unsupported_emojis,
             "hide_unsupported_emojis",
-            true
+            true,
+            icon = drawableIcon(R.drawable.ic_baseline_tag_faces_24)
         )
 
         val defaultEmojiSkinTone = enumList(
             R.string.default_emoji_skin_tone,
             "default_emoji_skin_tone",
             EmojiModifier.SkinTone.Default,
+            icon = drawableIcon(R.drawable.ic_baseline_tag_faces_24),
         )
 
         // Custom: number keyboard symbol slider
@@ -596,7 +656,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             "symbol_slider_visible_count",
             3,
             min = 1,
-            max = 5
+            max = 5,
+            icon = drawableIcon(R.drawable.ic_baseline_text_format_24)
         )
     }
 
@@ -615,6 +676,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.voice_input_enabled,
             "voice_input_enabled",
             false,
+            icon = miuixIcon(MiuixIcons.Mic),
             summary = R.string.voice_input_enabled_summary
         )
 
@@ -622,18 +684,20 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.voice_use_local,
             "voice_use_local",
             true,
+            icon = miuixIcon(MiuixIcons.Phone),
             summary = R.string.voice_use_local_summary
         ) { voiceInputEnabled.getValue() }
 
         val voiceSimpleChinese =
-            switch(R.string.voice_simple_chinese, "voice_simple_chinese", true) {
+            switch(R.string.voice_simple_chinese, "voice_simple_chinese", true, icon = drawableIcon(R.drawable.ic_baseline_text_format_24)) {
                 voiceInputEnabled.getValue()
             }
 
         val voiceMuteDuringRecording = switch(
             R.string.voice_mute_during_recording,
             "voice_mute_during_recording",
-            false
+            false,
+            icon = miuixIcon(MiuixIcons.MicSlash)
         ) { voiceInputEnabled.getValue() }
 
         /**
@@ -712,6 +776,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.handwriting_input_enabled,
             "handwriting_input_enabled",
             false,
+            icon = miuixIcon(MiuixIcons.Edit),
             summary = R.string.handwriting_input_enabled_summary
         )
 
@@ -720,6 +785,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.handwriting_auto_commit,
             "handwriting_auto_commit",
             true,
+            icon = miuixIcon(MiuixIcons.Ok),
             summary = R.string.handwriting_auto_commit_summary
         ) { handwritingInputEnabled.getValue() }
 
@@ -728,6 +794,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.handwriting_stylus_toolbox,
             "stylus_toolbox_enabled",
             true,
+            icon = drawableIcon(R.drawable.ic_baseline_edit_24),
             summary = R.string.handwriting_stylus_toolbox_summary
         ) { handwritingInputEnabled.getValue() }
 
@@ -740,6 +807,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.handwriting_engine,
             "handwriting_engine",
             HandwritingEngineKind.System,
+            icon = miuixIcon(MiuixIcons.Settings),
         ) { handwritingInputEnabled.getValue() }
 
         /**
