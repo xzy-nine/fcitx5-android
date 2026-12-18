@@ -33,6 +33,14 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object WebDavSync : AppRoute
 
+    /** 数据管理页：承载本地备份/恢复、浏览应用数据目录与 WebDAV 子页入口。 */
+    @Serializable
+    data object Data : AppRoute
+
+    /** 剪贴板广播页：从剪贴板设置页进入的详情页。 */
+    @Serializable
+    data object Broadcast : AppRoute
+
     @Serializable
     data class Prefs(val category: PrefCategory, val highlightKey: String? = null) : AppRoute
 
@@ -126,7 +134,6 @@ enum class PrefCategory {
     Keyboard,
     Candidates,
     Clipboard,
-    Broadcast,
     Symbols;
 
     fun provider() = org.fcitx.fcitx5.android.data.prefs.AppPrefs.getInstance().let {
@@ -135,7 +142,6 @@ enum class PrefCategory {
             Keyboard -> it.keyboard
             Candidates -> it.candidates
             Clipboard -> it.clipboard
-            Broadcast -> it.broadcast
             Symbols -> it.symbols
         }
     }

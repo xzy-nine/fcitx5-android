@@ -23,6 +23,7 @@
     <string name="group_key_gestures">Key Gestures</string>
     <string name="group_candidate_style">Candidate Style</string>
     <string name="group_key_feedback">Key Feedback</string>
+    <string name="group_appearance">Appearance</string>
     <string name="button_haptic_advanced_title">Advanced haptics</string>
     <string name="button_haptic_advanced_summary">Per-key strength and sharpness, scaling and thresholds</string>
     <string name="group_haptic_shape">Per-key response</string>

@@ -59,6 +59,13 @@ sealed class SettingsRoute : Parcelable {
     data object Advanced : SettingsRoute()
 
     @Parcelize
+    data object Data : SettingsRoute()
+
+    /** 数据页内的 WebDAV 云同步详情入口。 */
+    @Parcelize
+    data object DataWebDav : SettingsRoute()
+
+    @Parcelize
     data object Developer : SettingsRoute()
 
     @Parcelize

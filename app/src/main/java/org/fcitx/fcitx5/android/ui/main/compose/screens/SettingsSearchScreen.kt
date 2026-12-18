@@ -43,6 +43,7 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
 @Composable
 fun SettingsSearchDialog(
     onNavigate: (AppRoute) -> Unit,
+    onOpenDetail: (AppRoute) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -117,11 +118,17 @@ fun SettingsSearchDialog(
                             summary = result.path.joinToString(" > "),
                             onClick = {
                                 val route = result.route.toAppRoute()
-                                onNavigate(
-                                    if (result.highlightKey != null && route is AppRoute.Prefs) {
-                                        route.copy(highlightKey = result.highlightKey)
-                                    } else route
-                                )
+                                val parent = result.parentRoute?.toAppRoute()
+                                if (parent != null) {
+                                    onNavigate(parent)
+                                    if (route != parent) onOpenDetail(route)
+                                } else {
+                                    onNavigate(
+                                        if (result.highlightKey != null && route is AppRoute.Prefs) {
+                                            route.copy(highlightKey = result.highlightKey)
+                                        } else route
+                                    )
+                                }
                                 dismiss?.invoke()
                             },
                         )

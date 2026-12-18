@@ -14,6 +14,8 @@ Status: implemented
 
 **低使用频率参数收进独立子页。** 偏好项较多的分组可以只保留高频项，并加一行 `ManagedPreferenceUi.Navigation` 入口（标题、摘要、图标）。子页用独立路由（如 `AppRoute.HapticAdvanced`）由 `Navigator.pushDetail` 压栈；`ManagedPrefsScreen` 不持有子页状态，只通过 `onOpenSubpage(key)` 把入口行的页面标识交给宿主，返回与系统返回键都走 `Navigator.pop()`，单栏与双栏栈一致。
 
+**Navigation 行的页面映射。** 虚拟键盘页首个「外观」分组只含主题入口（`THEME_SCREEN_KEY`，图标 `ic_baseline_palette_24`）；剪贴板页末尾追加剪贴板广播入口（`BROADCAST_SCREEN_KEY`，图标 `MiuixIcons.Promotions`，摘要复用广播开关说明）。两者均由 `FcitxComposeApp` 的 `onOpenSubpage` 映射到 `pushDetail(AppRoute.Theme)` 与 `pushDetail(AppRoute.Broadcast)`。数据二级页不在偏好分组内，由 `DataScreen` 承载浏览、导出、导入与 WebDAV 入口。
+
 ## Alternatives considered
 
 **按控件类型给默认图标，特殊项再覆盖。** 新增偏好时无需传图标，但默认值把语义决策推迟到渲染层；两个同类型的偏好若语义不同（例如多种开关）只能靠覆盖，且无法从声明处看出最终图标。

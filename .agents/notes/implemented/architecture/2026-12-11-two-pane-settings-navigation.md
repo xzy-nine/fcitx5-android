@@ -20,6 +20,8 @@ Status: implemented
 
 `openBranch` 与 `pushDetail` 同时写入 `backStack` 与 `detailStack`，`pop` 同时弹出两者的栈顶，因此布局切换时已打开页面的相对顺序不变。`openBranch` 用于从首页、设置搜索或外部入口选择设置页：两条栈清除根之上的条目后放入目标，单栏栈只保留 `[首页, 目标]`，双栏右栏只保留 `[关于, 目标]`，连续切换二级设置页不会累积旧页。`pushDetail` 用于页面内下钻：两条栈都把目标追加到栈顶，详情页返回父页面；连续切换二级页后统一返回单栏首页或双栏关于页。目标为根路由时只折叠到根。
 
+**设置页层级归属。** 首页直接入口为二级设置页：虚拟键盘、剪贴板与数据均在首页；主题经虚拟键盘页的「外观」分组进入、剪贴板广播经剪贴板页入口进入、WebDAV 云同步经数据页进入，三者都走 `pushDetail`，返回各自父页。数据页由高级设置的数据分组拆出，首页入口位于 Fcitx 分组末尾，图标沿用原数据组 WebDAV 行的 `Backup`；数据页内 WebDAV 行使用原二级页的 `UploadCloud`，与本地导出的图标暂时重复。
+
 **持久化只保存单栏栈。** `Navigator.Saver` 把 `backStack` 编为 JSON；`homeStack` 恒定，`detailStack` 由 `backStack` 按构造规则重建。多份状态分开持久化会在恢复后互相不一致。
 
 **布局切换由窗口宽度决定。** `FcitxComposeApp.kt` 的 `MainNavHost` 用 `BoxWithConstraints` 读 `maxWidth`，小于 600 dp 渲染单栏，否则渲染左栏 `weight(1f)`、右栏 `weight(2f)` 的 `Row`，两栏之间是 `VerticalDivider`。分栏的转场圆角传 `0.dp`，因为两栏都不贴屏幕边缘。

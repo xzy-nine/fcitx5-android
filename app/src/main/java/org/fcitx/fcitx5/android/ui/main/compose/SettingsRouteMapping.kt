@@ -23,10 +23,12 @@ fun SettingsRoute.toAppRoute(): AppRoute = when (this) {
     SettingsRoute.VirtualKeyboard -> AppRoute.Prefs(PrefCategory.Keyboard)
     SettingsRoute.CandidatesWindow -> AppRoute.Prefs(PrefCategory.Candidates)
     SettingsRoute.Clipboard -> AppRoute.Prefs(PrefCategory.Clipboard)
-    SettingsRoute.Broadcast -> AppRoute.Prefs(PrefCategory.Broadcast)
+    SettingsRoute.Broadcast -> AppRoute.Broadcast
     SettingsRoute.Symbol -> AppRoute.Prefs(PrefCategory.Symbols)
     SettingsRoute.Plugin -> AppRoute.PluginList
     SettingsRoute.Advanced -> AppRoute.Prefs(PrefCategory.Advanced)
+    SettingsRoute.Data -> AppRoute.Data
+    SettingsRoute.DataWebDav -> AppRoute.WebDavSync
     SettingsRoute.Developer -> AppRoute.Developer
     SettingsRoute.License -> AppRoute.Licenses
     SettingsRoute.About -> AppRoute.About

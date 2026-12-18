@@ -6,8 +6,6 @@
 package org.fcitx.fcitx5.android.ui.main.compose.settings
 
 import android.content.Context
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,31 +17,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.daemon.FcitxDaemon
-import org.fcitx.fcitx5.android.data.UserDataImportCompat
-import org.fcitx.fcitx5.android.data.UserDataManager
-import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.PrefIcon
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceCategory
@@ -51,30 +39,18 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceUi
 import org.fcitx.fcitx5.android.data.prefs.titleString
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.EditValueDialog
-import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.ui.main.compose.screens.PageScaffold
 import org.fcitx.fcitx5.android.data.prefs.EditTextFloatUi
-import org.fcitx.fcitx5.android.utils.AppUtil
-import org.fcitx.fcitx5.android.utils.buildDocumentsProviderIntent
-import org.fcitx.fcitx5.android.utils.formatDateTime
-import org.fcitx.fcitx5.android.utils.importErrorDialog
-import org.fcitx.fcitx5.android.utils.iso8601UTCDateTime
-import org.fcitx.fcitx5.android.utils.queryFileName
-import org.fcitx.fcitx5.android.utils.toast
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Backup
 import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Import
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.extended.Timer
 import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
 import top.yukonga.miuix.kmp.icon.extended.VerticalSplit
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -99,18 +75,12 @@ fun ManagedPrefsScreen(
     onBack: (() -> Unit)?,
     highlightKey: String? = null,
     showTopBar: Boolean = true,
-    onWebDavSync: (() -> Unit)? = null,
     onOpenSubpage: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val isAdvanced = category === AppPrefs.getInstance().advanced
-    val fcitx = if (isAdvanced) remember { FcitxDaemon.connect("compose-advanced-settings") } else null
     var version by remember { mutableIntStateOf(0) }
-    var exportTime by remember { mutableLongStateOf(0L) }
-    var confirmImport by remember { mutableStateOf(false) }
 
-    DisposableEffect(category, fcitx) {
+    DisposableEffect(category) {
         val listener = object : ManagedPreferenceProvider.OnChangeListener {
             override fun onChange(key: String) {
                 version += 1
@@ -119,53 +89,6 @@ fun ManagedPrefsScreen(
         category.registerOnChangeListener(listener)
         onDispose {
             category.unregisterOnChangeListener(listener)
-            fcitx?.let { FcitxDaemon.disconnect("compose-advanced-settings") }
-        }
-    }
-
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip")
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)!!.use { out ->
-                        UserDataManager.export(out, exportTime).getOrThrow()
-                    }
-                }
-                context.toast(R.string.done)
-            } catch (e: Exception) {
-                context.toast(e)
-            }
-        }
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val name = context.contentResolver.queryFileName(uri) ?: return@launch
-            if (!name.endsWith(".zip")) {
-                context.importErrorDialog(R.string.exception_user_data_filename, name)
-                return@launch
-            }
-            try {
-                // stop fcitx before overwriting files
-                FcitxDaemon.stopFcitx()
-                val metadata = withContext(Dispatchers.IO) {
-                    UserDataImportCompat.import(context.contentResolver.openInputStream(uri)!!).getOrThrow()
-                }
-                AppUtil.showRestartNotification(context)
-                context.toast(context.getString(R.string.user_data_imported, formatDateTime(metadata.exportTime)))
-                // delay exit to ensure Notification and Toast has been created
-                delay(400.milliseconds)
-                AppUtil.exit()
-            } catch (e: Exception) {
-                FcitxDaemon.startFcitx()
-                context.importErrorDialog(e)
-            }
         }
     }
 
@@ -199,23 +122,6 @@ fun ManagedPrefsScreen(
             fireChange = category::fireChange,
             currentHighlight = currentHighlight,
             highlightColor = highlightColor,
-            isAdvanced = isAdvanced,
-            onBrowseData = {
-                try {
-                    context.startActivity(buildDocumentsProviderIntent())
-                } catch (e: Exception) {
-                    context.toast(e)
-                }
-            },
-            onExportData = {
-                scope.launch {
-                    fcitx?.runOnReady { save() }
-                    exportTime = System.currentTimeMillis()
-                    exportLauncher.launch("fcitx5-android_${iso8601UTCDateTime(exportTime)}.zip")
-                }
-            },
-            onImportClick = { confirmImport = true },
-            onWebDav = onWebDavSync,
             onOpenSubpage = onOpenSubpage,
         )
     }
@@ -245,17 +151,6 @@ fun ManagedPrefsScreen(
         }
     }
 
-    if (isAdvanced && confirmImport) {
-        SimpleConfirmDialog(
-            title = stringResource(R.string.import_user_data),
-            message = stringResource(R.string.confirm_import_user_data),
-            onConfirm = {
-                confirmImport = false
-                importLauncher.launch("application/zip")
-            },
-            onDismiss = { confirmImport = false },
-        )
-    }
 }
 
 /**
@@ -317,7 +212,7 @@ private fun ManagedHighlightRow(
 
 /**
  * Builds the [LazyListScope] content shared by [ManagedPrefsScreen]'s two render paths:
- * grouped [SmallTitle] + [ManagedGroupCard] pairs, plus the Advanced data-management card.
+ * grouped [SmallTitle] + [ManagedGroupCard] pairs, or the flattened card when no groups exist.
  */
 private fun LazyListScope.renderSettingsContent(
     category: ManagedPreferenceCategory,
@@ -327,11 +222,6 @@ private fun LazyListScope.renderSettingsContent(
     fireChange: (String) -> Unit,
     currentHighlight: String?,
     highlightColor: Color,
-    isAdvanced: Boolean,
-    onBrowseData: () -> Unit,
-    onExportData: () -> Unit,
-    onImportClick: () -> Unit,
-    onWebDav: (() -> Unit)?,
     onOpenSubpage: (String) -> Unit,
 ) {
     if (category.groups.isEmpty()) {
@@ -364,43 +254,6 @@ private fun LazyListScope.renderSettingsContent(
             }
         }
     }
-    if (isAdvanced && category === AppPrefs.getInstance().advanced) {
-        item {
-            SmallTitle(text = stringResource(R.string.data_management))
-        }
-        item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-            ) {
-                ArrowPreference(
-                    title = stringResource(R.string.browse_user_data_dir),
-                    summary = stringResource(R.string.data_browse_summary),
-                    onClick = onBrowseData,
-                    startAction = { managedPrefIcon(MiuixIcons.Folder) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.export_user_data),
-                    summary = stringResource(R.string.data_export_summary),
-                    onClick = onExportData,
-                    startAction = { managedPrefIcon(MiuixIcons.UploadCloud) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.import_user_data),
-                    summary = stringResource(R.string.data_import_summary),
-                    onClick = onImportClick,
-                    startAction = { managedPrefIcon(MiuixIcons.Import) },
-                )
-                if (onWebDav != null) {
-                    ArrowPreference(
-                        title = stringResource(R.string.webdav_settings_title),
-                        summary = stringResource(R.string.webdav_advanced_summary),
-                        onClick = onWebDav,
-                        startAction = { managedPrefIcon(MiuixIcons.Backup) },
-                    )
-                }
-            }
-        }
-    }
 }
 
 /** 按描述符里显式声明的图标渲染行首图标。 */
@@ -425,19 +278,6 @@ private fun PrefIconRow(icon: PrefIcon) {
                 .size(22.dp),
         )
     }
-}
-
-/** 数据管理卡片的行首图标（Miuix 矢量）。 */
-@Composable
-private fun managedPrefIcon(icon: ImageVector) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = MiuixTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .padding(end = 12.dp)
-            .size(22.dp),
-    )
 }
 
 @Composable

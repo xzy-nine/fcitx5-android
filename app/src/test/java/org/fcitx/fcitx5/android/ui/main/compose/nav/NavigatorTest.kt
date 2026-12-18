@@ -16,6 +16,10 @@ class NavigatorTest {
     private val theme = AppRoute.Theme
     private val advanced = AppRoute.Prefs(PrefCategory.Advanced)
     private val webDav = AppRoute.WebDavSync
+    private val data = AppRoute.Data
+    private val broadcast = AppRoute.Broadcast
+    private val keyboard = AppRoute.Prefs(PrefCategory.Keyboard)
+    private val clipboard = AppRoute.Prefs(PrefCategory.Clipboard)
     private val models = AppRoute.ModelMarketHome
     private val asr = AppRoute.ModelMarket("asr")
 
@@ -121,5 +125,62 @@ class NavigatorTest {
         restored.pop()
         assertEquals(listOf(home), restored.single())
         assertEquals(listOf(about), restored.detail())
+    }
+
+    @Test
+    fun `theme is pushed under keyboard and returns to keyboard`() {
+        val navigator = Navigator()
+        navigator.openBranch(keyboard)
+
+        navigator.pushDetail(theme)
+        assertEquals(listOf(home, keyboard, theme), navigator.single())
+        assertEquals(listOf(about, keyboard, theme), navigator.detail())
+
+        navigator.pop()
+        assertEquals(listOf(home, keyboard), navigator.single())
+        assertEquals(listOf(about, keyboard), navigator.detail())
+    }
+
+    @Test
+    fun `broadcast is pushed under clipboard and returns to clipboard`() {
+        val navigator = Navigator()
+        navigator.openBranch(clipboard)
+
+        navigator.pushDetail(broadcast)
+        assertEquals(listOf(home, clipboard, broadcast), navigator.single())
+        assertEquals(listOf(about, clipboard, broadcast), navigator.detail())
+
+        navigator.pop()
+        assertEquals(listOf(home, clipboard), navigator.single())
+        assertEquals(listOf(about, clipboard), navigator.detail())
+    }
+
+    @Test
+    fun `data is a secondary page and WebDAV is its detail`() {
+        val navigator = Navigator()
+        navigator.openBranch(data)
+        navigator.pushDetail(webDav)
+
+        assertEquals(listOf(home, data, webDav), navigator.single())
+        assertEquals(listOf(about, data, webDav), navigator.detail())
+        navigator.pop()
+        assertEquals(listOf(home, data), navigator.single())
+        assertEquals(listOf(about, data), navigator.detail())
+        navigator.pop()
+        assertEquals(listOf(home), navigator.single())
+        assertEquals(listOf(about), navigator.detail())
+    }
+
+    @Test
+    fun `switching secondary page replaces previous nested detail`() {
+        val navigator = Navigator()
+        navigator.openBranch(keyboard)
+        navigator.pushDetail(theme)
+        navigator.openBranch(clipboard)
+        navigator.pushDetail(broadcast)
+        navigator.openBranch(data)
+
+        assertEquals(listOf(home, data), navigator.single())
+        assertEquals(listOf(about, data), navigator.detail())
     }
 }

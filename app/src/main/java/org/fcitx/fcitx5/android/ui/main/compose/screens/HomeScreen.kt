@@ -24,6 +24,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.AppRecording
+import top.yukonga.miuix.kmp.icon.extended.Backup
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.Edit
 import top.yukonga.miuix.kmp.icon.extended.GridView
@@ -35,13 +36,10 @@ import top.yukonga.miuix.kmp.icon.extended.Merge
 import top.yukonga.miuix.kmp.icon.extended.Messages
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.extended.MoreCircle
-import top.yukonga.miuix.kmp.icon.extended.Promotions
 import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.icon.extended.Store
-import top.yukonga.miuix.kmp.icon.extended.Theme
 import top.yukonga.miuix.kmp.icon.extended.Translate
 import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 private data class HomeDestination(
@@ -132,6 +130,7 @@ private val homeFcitxItems = listOf(
     HomeDestination(R.string.addons, MiuixIcons.Merge, AppRoute.AddonList),
     HomeDestination(R.string.developer, MiuixIcons.Info, AppRoute.Developer),
     HomeDestination(R.string.about, MiuixIcons.MoreCircle, AppRoute.About),
+    HomeDestination(R.string.data_management, MiuixIcons.Backup, AppRoute.Data),
 )
 
 private val homePhysicalKeyboardItems = listOf(
@@ -140,7 +139,6 @@ private val homePhysicalKeyboardItems = listOf(
 )
 
 private val homeAndroidItems = listOf(
-    HomeDestination(R.string.theme, MiuixIcons.Theme, AppRoute.Theme),
     HomeDestination(R.string.virtual_keyboard, MiuixIcons.GridView, AppRoute.Prefs(PrefCategory.Keyboard)),
     HomeDestination(R.string.clipboard, MiuixIcons.Copy, AppRoute.Prefs(PrefCategory.Clipboard)),
     HomeDestination(R.string.emoji_and_symbols, MiuixIcons.Messages, AppRoute.Prefs(PrefCategory.Symbols)),
@@ -158,6 +156,4 @@ private val homeCustomItems = listOf(
         MiuixIcons.Store,
         AppRoute.ModelMarketHome,
     ),
-    HomeDestination(R.string.webdav_settings_title, MiuixIcons.UploadCloud, AppRoute.WebDavSync),
-    HomeDestination(R.string.broadcast_settings, MiuixIcons.Promotions, AppRoute.Prefs(PrefCategory.Broadcast)),
 )

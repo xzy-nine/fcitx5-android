@@ -94,6 +94,13 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Keyboard : ManagedPreferenceCategory(R.string.virtual_keyboard, sharedPreferences) {
+        /** 主题页入口行：主题作为虚拟键盘设置页的详情子页。 */
+        val themeScreen = ManagedPreferenceUi.Navigation(
+            R.string.theme,
+            THEME_SCREEN_KEY,
+            icon = drawableIcon(R.drawable.ic_baseline_palette_24),
+        ).also { it.registerUi() }
+
         val hapticOnKeyPress =
             enumList(
                 R.string.button_haptic_feedback,
@@ -449,6 +456,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
 
         init {
             groups = listOf(
+                SubGroup(R.string.group_appearance, listOf(
+                    themeScreen.key,
+                )),
                 SubGroup(R.string.group_key_feedback, listOf(
                     hapticOnKeyPress.key,
                     hapticOnKeyUp.key,
@@ -629,6 +639,14 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val clipboardEditInsertSpace =
             ManagedPreference.PBool(sharedPreferences, "clipboard_edit_insert_space", true)
                 .apply { register() }
+
+        /** 剪贴板广播入口行：广播页作为剪贴板设置页的详情子页。 */
+        val broadcastScreen = ManagedPreferenceUi.Navigation(
+            R.string.broadcast_settings,
+            BROADCAST_SCREEN_KEY,
+            summary = R.string.broadcast_enable_summary,
+            icon = miuixIcon(MiuixIcons.Promotions),
+        ).also { it.registerUi() }
     }
 
     inner class Broadcast : ManagedPreferenceCategory(R.string.broadcast_settings, sharedPreferences) {
@@ -939,6 +957,12 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     companion object {
+        /** 虚拟键盘页主题入口行的页面标识。 */
+        const val THEME_SCREEN_KEY = "theme_screen"
+
+        /** 剪贴板页剪贴板广播入口行的页面标识。 */
+        const val BROADCAST_SCREEN_KEY = "broadcast_screen"
+
         private var instance: AppPrefs? = null
 
         /**

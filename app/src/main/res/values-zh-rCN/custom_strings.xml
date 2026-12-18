@@ -23,6 +23,7 @@
     <string name="group_key_gestures">按键手势</string>
     <string name="group_candidate_style">候选词样式</string>
     <string name="group_key_feedback">按键反馈</string>
+    <string name="group_appearance">外观</string>
     <string name="group_toolbar">工具栏</string>
     <string name="group_keys_layout">按键与布局</string>
     <string name="group_voice">语音</string>

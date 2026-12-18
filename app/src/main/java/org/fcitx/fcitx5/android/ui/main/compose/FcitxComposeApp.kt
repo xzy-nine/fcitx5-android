@@ -31,6 +31,7 @@ import org.fcitx.fcitx5.android.ui.main.compose.screens.AboutScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.AddonListScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.BroadcastScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.DeveloperScreen
+import org.fcitx.fcitx5.android.ui.main.compose.screens.DataScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.HomeScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.InputMethodListScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.LicensesScreen
@@ -139,6 +140,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 if (showSearch) {
                     SettingsSearchDialog(
                         onNavigate = openBranch,
+                        onOpenDetail = pushDetail,
                         onDismiss = { showSearch = false },
                     )
                 }
@@ -241,21 +243,27 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 ThemeScreen(onBack = navBackIfCanPop())
             }
             entry<AppRoute.Prefs> { route ->
-                if (route.category == PrefCategory.Broadcast) {
-                    BroadcastScreen(onBack = navBackIfCanPop())
-                } else {
-                    ManagedPrefsScreen(
-                        category = route.category.provider(),
-                        onBack = navBackIfCanPop(),
-                        highlightKey = route.highlightKey,
-                        onWebDavSync = if (route.category == PrefCategory.Advanced) {
-                            { pushDetail(AppRoute.WebDavSync) }
-                        } else null,
-                        onOpenSubpage = { key ->
-                            if (key == HapticAdvancedPreferences.SCREEN_KEY) pushDetail(AppRoute.HapticAdvanced)
-                        },
-                    )
-                }
+                ManagedPrefsScreen(
+                    category = route.category.provider(),
+                    onBack = navBackIfCanPop(),
+                    highlightKey = route.highlightKey,
+                    onOpenSubpage = { key ->
+                        when (key) {
+                            AppPrefs.THEME_SCREEN_KEY -> pushDetail(AppRoute.Theme)
+                            AppPrefs.BROADCAST_SCREEN_KEY -> pushDetail(AppRoute.Broadcast)
+                            HapticAdvancedPreferences.SCREEN_KEY -> pushDetail(AppRoute.HapticAdvanced)
+                        }
+                    },
+                )
+            }
+            entry<AppRoute.Broadcast> {
+                BroadcastScreen(onBack = navBackIfCanPop())
+            }
+            entry<AppRoute.Data> {
+                DataScreen(
+                    onBack = navBackIfCanPop(),
+                    onOpenWebDavSync = { pushDetail(AppRoute.WebDavSync) },
+                )
             }
             // custom: 高级触感配置子页，独立路由以保留正确的返回栈
             entry<AppRoute.HapticAdvanced> {
