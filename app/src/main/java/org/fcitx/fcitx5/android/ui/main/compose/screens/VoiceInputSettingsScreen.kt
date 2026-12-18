@@ -27,10 +27,9 @@ import org.fcitx.fcitx5.android.data.voice.VoiceModelStore
 import org.fcitx.fcitx5.android.data.voice.VoicePermissionState
 import org.fcitx.fcitx5.android.data.voice.VoiceProviderConfigEntryPoint
 import org.fcitx.fcitx5.android.data.voice.online.OnlineAsrRegistry
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -115,12 +114,7 @@ fun VoiceInputSettingsScreen(
     ) {
         item { SmallTitle(text = stringResource(R.string.voice_engine)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 SwitchPreference(
                     title = stringResource(R.string.voice_input_enabled),
                     summary = stringResource(R.string.voice_input_enabled_summary),
@@ -140,12 +134,7 @@ fun VoiceInputSettingsScreen(
         if (!useLocal) {
             item { SmallTitle(text = stringResource(R.string.voice_online_provider)) }
             item {
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                ) {
+                SettingsCard {
                     if (providers.isEmpty()) {
                         BasicComponent(title = stringResource(R.string.voice_online_provider_none))
                     } else {
@@ -181,12 +170,7 @@ fun VoiceInputSettingsScreen(
 
         item { SmallTitle(text = stringResource(R.string.voice_models)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.voice_model_market),
                     summary = "$modelId · " + stringResource(
@@ -200,12 +184,7 @@ fun VoiceInputSettingsScreen(
 
         item { SmallTitle(text = stringResource(R.string.group_voice)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 SwitchPreference(
                     title = stringResource(R.string.voice_simple_chinese),
                     checked = simpleChinese,
@@ -223,12 +202,7 @@ fun VoiceInputSettingsScreen(
 
         item { SmallTitle(text = stringResource(R.string.voice_record_permission)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 if (permissionGranted) {
                     BasicComponent(
                         title = stringResource(R.string.voice_record_permission),
@@ -246,12 +220,7 @@ fun VoiceInputSettingsScreen(
 
         item { SmallTitle(text = stringResource(R.string.voice_external_ime)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 Text(
                     text = stringResource(R.string.voice_external_ime_summary),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -279,12 +248,7 @@ fun VoiceInputSettingsScreen(
         if (BuildConfig.DEBUG) {
             item { SmallTitle(text = stringResource(R.string.voice_preprocess_debug)) }
             item {
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                ) {
+                SettingsCard {
                     ArrowPreference(
                         title = stringResource(R.string.voice_preprocess_debug),
                         summary = stringResource(R.string.voice_preprocess_debug_summary),

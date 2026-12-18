@@ -12,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.ui.main.compose.ComposeMainShell
 import org.fcitx.fcitx5.android.ui.main.compose.FcitxComposeApp
-import org.fcitx.fcitx5.android.ui.main.settings.SearchResult
 
 /**
  * Thin compose host: all navigation/UI logic lives in the compose shell.

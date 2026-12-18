@@ -8,7 +8,6 @@ package org.fcitx.fcitx5.android.data.market
 import org.fcitx.fcitx5.android.data.handwriting.DigitalInkMarketCategory
 import org.fcitx.fcitx5.android.data.voice.VoiceMarketCategory
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MarketCategoriesTest {

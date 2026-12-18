@@ -12,7 +12,6 @@ import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.MainActivity
-import org.fcitx.fcitx5.android.ui.main.settings.SearchResult
 import org.fcitx.fcitx5.android.ui.setup.SetupActivity
 
 /**

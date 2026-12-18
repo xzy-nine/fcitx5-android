@@ -6,14 +6,12 @@ package org.fcitx.fcitx5.android.sync.webdav
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.data.UserDataManager
 import org.fcitx.fcitx5.android.data.broadcast.BroadcastBackupFilter
 import org.fcitx.fcitx5.android.utils.Const
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.versionCodeCompat
 import java.io.File
-import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream

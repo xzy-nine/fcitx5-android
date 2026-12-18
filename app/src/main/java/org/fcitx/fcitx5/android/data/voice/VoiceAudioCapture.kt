@@ -19,7 +19,6 @@ package org.fcitx.fcitx5.android.data.voice
 import android.Manifest
 import android.media.AudioFormat
 import android.media.AudioRecord
-import android.media.MediaRecorder
 import androidx.annotation.RequiresPermission
 import timber.log.Timber
 

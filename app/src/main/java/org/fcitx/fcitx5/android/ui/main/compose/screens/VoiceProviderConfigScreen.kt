@@ -29,9 +29,8 @@ import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.voice.online.OnlineAsrRegistry
 import org.fcitx.fcitx5.android.data.voice.online.OnlineSetting
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -57,12 +56,7 @@ fun VoiceProviderConfigScreen(
     PageScaffold(title = title, onBack = onBack, contentBottomPadding = 24.dp) {
         if (provider == null) {
             item {
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                ) {
+                SettingsCard {
                     BasicComponent(title = stringResource(R.string.voice_online_provider_none))
                 }
             }
@@ -71,12 +65,7 @@ fun VoiceProviderConfigScreen(
 
         item { SmallTitle(text = stringResource(R.string.voice_provider_settings)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 provider.settings().forEach { setting ->
                     SettingField(setting)
                 }

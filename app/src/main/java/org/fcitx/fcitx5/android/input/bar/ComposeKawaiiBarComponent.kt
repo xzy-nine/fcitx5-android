@@ -7,7 +7,6 @@ package org.fcitx.fcitx5.android.input.bar
 import android.content.res.Configuration
 import android.os.Build
 import android.util.Size
-import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestion

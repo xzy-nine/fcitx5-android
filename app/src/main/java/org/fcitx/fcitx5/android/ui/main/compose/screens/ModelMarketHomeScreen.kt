@@ -10,23 +10,18 @@
  */
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.market.MarketCategories
 import org.fcitx.fcitx5.android.data.market.MarketCategory
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ModelMarketHomeScreen(
@@ -36,12 +31,7 @@ fun ModelMarketHomeScreen(
     PageScaffold(title = stringResource(R.string.voice_model_market), onBack = onBack) {
         item { SmallTitle(stringResource(R.string.market_categories)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 MarketCategories.all.forEach { category ->
                     ModelCategoryEntry(category = category, onOpen = onOpenCategory)
                 }

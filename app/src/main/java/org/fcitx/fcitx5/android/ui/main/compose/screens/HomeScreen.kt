@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.data.market.MarketCategories
 import org.fcitx.fcitx5.android.ui.main.compose.AppRoute
 import org.fcitx.fcitx5.android.ui.main.compose.PrefCategory
 import org.fcitx.fcitx5.android.ui.main.compose.RawConfigHostType

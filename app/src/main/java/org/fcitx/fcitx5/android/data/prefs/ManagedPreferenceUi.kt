@@ -5,7 +5,6 @@
 package org.fcitx.fcitx5.android.data.prefs
 
 import androidx.annotation.StringRes
-import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 
 /**

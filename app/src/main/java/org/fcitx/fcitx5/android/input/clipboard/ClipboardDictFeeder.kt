@@ -12,7 +12,6 @@ import org.fcitx.fcitx5.android.data.pinyin.dict.PinyinDictionary
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.utils.appContext
 import java.io.File
-import java.nio.charset.Charset
 import java.nio.file.Paths
 
 /**

@@ -10,7 +10,6 @@
  */
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -42,6 +41,7 @@ import org.fcitx.fcitx5.android.data.market.MarketDownloadState
 import org.fcitx.fcitx5.android.data.market.MarketModel
 import org.fcitx.fcitx5.android.data.market.MarketModelGroup
 import org.fcitx.fcitx5.android.data.market.MarketModelGrouping
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -191,11 +191,8 @@ private fun LazyListScope.ModelMarketList(
     if (category.supportsImport) {
         item { SmallTitle(stringResource(R.string.market_model_import)) }
         item {
-            Card(
+            SettingsCard(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
             ) {
                 Text(
                     text = stringResource(R.string.market_model_import_hint),
@@ -574,11 +571,8 @@ private fun ModelCard(
     val context = LocalContext.current
     val status = rememberModelStatus(category, model, downloadState, downloadingId, selectedModelId)
 
-    Card(
+    SettingsCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-        ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),

@@ -33,9 +33,8 @@ import org.fcitx.fcitx5.android.data.broadcast.BroadcastSecurityManager
 import org.fcitx.fcitx5.android.data.broadcast.db.PairedAppEntity
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.toast
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -107,13 +106,10 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
         onBack = onBack,
     ) {
         item {
-            Card(
+            SettingsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 2.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
             ) {
                 SwitchPreference(
                     title = stringResource(R.string.broadcast_enable),
@@ -145,13 +141,10 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
         }
         if (enabled && pairedApps.isEmpty()) {
             item {
-                Card(
+                SettingsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
                 ) {
                     Text(
                         text = stringResource(R.string.no_paired_apps),
@@ -161,13 +154,10 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
             }
         } else if (enabled) {
             items(pairedApps, key = { it.packageName }) { app ->
-                Card(
+                SettingsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 2.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
                 ) {
                     ArrowPreference(
                         title = app.appName.ifEmpty { app.packageName },

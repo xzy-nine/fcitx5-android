@@ -24,7 +24,6 @@ import org.fcitx.fcitx5.android.data.market.MarketArchive
 import org.fcitx.fcitx5.android.data.market.MarketCategoryIds
 import org.fcitx.fcitx5.android.data.market.MarketDownloadState
 import org.fcitx.fcitx5.android.data.market.MarketModel
-import org.fcitx.fcitx5.android.data.market.ModelDownloader
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.utils.queryFileName
 import timber.log.Timber

@@ -80,9 +80,8 @@ import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceUtteranceRecorder
 import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceWaveform
 import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceWavWriter
 import org.fcitx.fcitx5.android.ui.main.compose.settings.NumberSliderInput
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.toast
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -423,12 +422,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         // ---- 识别引擎（仅本页试验用） ----
         item { SmallTitle(text = stringResource(R.string.voice_preprocess_engine)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 WindowDropdownPreference(
                     items = engineLabels,
                     selectedIndex = engineIndex.coerceIn(0, (engineLabels.size - 1).coerceAtLeast(0)),
@@ -447,12 +441,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         // ---- 录音 ----
         item { SmallTitle(text = stringResource(R.string.voice_preprocess_record)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         TextButton(
@@ -521,12 +510,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         // ---- 参数 ----
         item { SmallTitle(text = stringResource(R.string.voice_preprocess_params)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     NumberSliderInput(
                         value = config.snrMarginDb,
@@ -636,12 +620,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         // ---- 波形与试听 ----
         item { SmallTitle(text = stringResource(R.string.voice_preprocess_waveform)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     if (rawSamples == null) {
                         Text(
@@ -788,12 +767,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         // ---- 统计 ----
         item { SmallTitle(text = stringResource(R.string.voice_preprocess_stats)) }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                ),
-            ) {
+            SettingsCard {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     if (stats == null) {
                         StatRow(

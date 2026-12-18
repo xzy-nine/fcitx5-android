@@ -36,13 +36,12 @@ import org.fcitx.fcitx5.android.sync.webdav.WebDavSyncEngine
 import org.fcitx.fcitx5.android.sync.webdav.WebDavSyncEngine.RemoteEntry
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.ui.main.compose.rememberLocalNetworkPermissionGate
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.AppUtil
 import org.fcitx.fcitx5.android.utils.formatDateTime
 import org.fcitx.fcitx5.android.utils.toast
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -416,10 +415,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
         contentBottomPadding = 24.dp,
     ) {
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHighest),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.webdav_server_login),
                     summary = loginSummary,
@@ -431,10 +427,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
             SmallTitle(text = stringResource(R.string.webdav_section_prefs))
         }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHighest),
-            ) {
+            SettingsCard {
                 ArrowPreference(
                     title = stringResource(R.string.webdav_upload_prefs),
                     summary = stringResource(R.string.webdav_upload_prefs_summary),
@@ -501,10 +494,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
             SmallTitle(text = stringResource(R.string.webdav_section_dict))
         }
         item {
-            Card(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHighest),
-            ) {
+            SettingsCard {
                 SwitchPreference(
                     title = stringResource(R.string.webdav_auto_dict_enable),
                     summary = stringResource(R.string.webdav_auto_dict_summary),

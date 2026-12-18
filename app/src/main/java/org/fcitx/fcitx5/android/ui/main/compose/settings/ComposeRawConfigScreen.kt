@@ -31,19 +31,18 @@ import org.fcitx.fcitx5.android.ui.main.compose.dialog.RawConfigListEditDialog
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.RawListEditMode
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.ui.main.compose.screens.PageScaffold
+import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.buildDocumentsProviderIntent
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor.ConfigCustom
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor.ConfigExternal
 import org.fcitx.fcitx5.android.utils.config.ConfigType
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Compose renderer for fcitx's dynamic RawConfig pages (replaces the View-based
@@ -97,11 +96,8 @@ fun RawConfigScreen(
                     }
                 } else {
                     item {
-                        Card(
+                        SettingsCard(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            colors = CardDefaults.defaultColors(
-                                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ),
                         ) {
                             RawConfigRow(descriptor, cfg, currentAddon, onNavigate, onSave)
                         }
@@ -123,12 +119,7 @@ private fun ConfigGroupCard(
 ) {
     val title = descriptor.description ?: descriptor.name
     val children = descriptor.customTypeDef?.values
-    Card(
-        modifier = Modifier.padding(horizontal = 12.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-        ),
-    ) {
+    SettingsCard {
         if (children == null) {
             UnsupportedRow(
                 title = title,

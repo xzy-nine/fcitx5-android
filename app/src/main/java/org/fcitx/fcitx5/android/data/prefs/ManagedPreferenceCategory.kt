@@ -6,7 +6,6 @@ package org.fcitx.fcitx5.android.data.prefs
 
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
-import androidx.preference.PreferenceCategory
 import org.fcitx.fcitx5.android.data.prefs.EditTextFloatUi
 
 abstract class ManagedPreferenceCategory(
