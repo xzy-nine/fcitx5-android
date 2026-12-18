@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineStart
@@ -249,20 +251,20 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     )
 
     /**
-     * Builds the IME input view as a plain [FrameLayout] host: the [InputView] (a traditional
-     * Android View) is a direct child, and the Compose layers (key popups / candidate action menu /
-     * keyboard tune / toolbar drag) live in a sibling [ComposeView] on top.
+     * Builds the IME input view as a single root [ComposeView].
      *
-     * Embedding the [InputView] through `AndroidView` instead costs a full extra measure of the
-     * whole keyboard subtree per frame (`AndroidViewHolder.remeasure`), so it is a direct child.
+     * The [InputView] is embedded through `AndroidView` as the bottom layer of the root
+     * composition, and all Compose layers (key popups / floating candidates / keyboard tune /
+     * toolbar drag / global dialogs) are placed above it inside the same composition.
+     * A sibling ComposeView above InputView would swallow every touch because Miuix's Scaffold
+     * attaches a full-size pointer node to its Surface.
      *
-     * The child's lifetime is driven by [DisposableEffect] inside the overlay composition, keyed on
+     * The child's lifetime is driven by [DisposableEffect] inside the root composition, keyed on
      * the theme / rebuild counter / stylus mode: a key change (or the composition itself being
      * disposed when this host is replaced) removes the old instance and installs a fresh one.
      */
     private fun createComposeInputView(): View {
-        val container = FrameLayout(this)
-        val overlayHost = ComposeView(this).apply {
+        return ComposeView(this).apply {
             setContent {
                 // 深浅跟随键盘主题（themeState），与各窗口宿主口径一致：
                 // IME 底色由 fcitx 主题决定，常与系统深浅不一致
@@ -298,7 +300,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                         val stylusUi = stylusUiActive.value
                         // InputView 由组合生命周期驱动：键变化或组合销毁时移除旧实例。
                         // 触控笔 UI 下不创建（键盘压根不在，触摸交给应用）。
-                        DisposableEffect(container, theme, nonce, stylusUi) {
+                        DisposableEffect(theme, nonce, stylusUi) {
                             if (!stylusUi) {
                                 val created = InputView(this@FcitxInputMethodService, fcitx, theme)
                                 inputView.value = created
@@ -310,25 +312,23 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                                 currentEditorInfo?.let { info ->
                                     created.startInput(info, capabilityFlags, currentRestarting)
                                 }
-                                // 插到最底层：覆盖层 ComposeView 必须压在 InputView 之上
-                                container.addView(
-                                    created,
-                                    0,
-                                    FrameLayout.LayoutParams(
-                                        FrameLayout.LayoutParams.MATCH_PARENT,
-                                        FrameLayout.LayoutParams.MATCH_PARENT
-                                    )
-                                )
                                 onDispose {
                                     if (inputView.value === created) inputView.value = null
                                     inputDeviceMgr.clearInputView(created)
-                                    container.removeView(created)
                                 }
                             } else {
                                 onDispose { }
                             }
                         }
                         ColdStartTrace.markOnce("inputViewSynced")
+                        inputView.value?.let { iv ->
+                            key(iv) {
+                                AndroidView(
+                                    factory = { iv },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
                         // 按键弹窗层 / 候选操作菜单覆盖层：宿主在 InputView 之上，
                         // 无 pointer handler 的区域触摸穿透到下层 InputView。
                         val iv = inputView.value
@@ -371,14 +371,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 }
             }
         }
-        container.addView(
-            overlayHost,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-        return container
     }
 
     private fun replaceInputViews(theme: Theme) {
