@@ -5,13 +5,9 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import org.fcitx.fcitx5.android.ui.main.compose.screens.EditableListCard
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -37,11 +32,6 @@ import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.utils.importErrorDialog
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -100,9 +90,7 @@ fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
         onBack = onBack,
         contentBottomPadding = 88.dp,
         floatingActionButton = {
-            FloatingActionButton(onClick = { importLauncher.launch("*/*") }) {
-                Icon(MiuixIcons.Add, stringResource(R.string.add))
-            }
+            AddFloatingActionButton { importLauncher.launch("*/*") }
         },
     ) {
                 items(entries, key = { it.file.absolutePath }) { entry ->

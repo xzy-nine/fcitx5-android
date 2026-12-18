@@ -60,6 +60,7 @@ import org.fcitx.fcitx5.android.utils.iso8601UTCDateTime
 import org.fcitx.fcitx5.android.utils.queryFileName
 import org.fcitx.fcitx5.android.utils.toast
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -457,14 +458,14 @@ private fun ManagedPrefRow(
             if (hasRange) {
                 SimpleSliderPreference(
                     title = stringResource(ui.title),
-                    value = pref.getValue(),
+                    value = pref.getValue().toFloat(),
                     onValueChange = { newValue ->
-                        pref.setValue(newValue.coerceIn(ui.min, ui.max))
+                        pref.setValue(newValue.roundToInt().coerceIn(ui.min, ui.max))
                         fireChange(ui.key)
                     },
-                    min = ui.min,
-                    max = ui.max,
-                    step = 1,
+                    min = ui.min.toFloat(),
+                    max = ui.max.toFloat(),
+                    step = 1f,
                     suffix = ui.unit,
                     enabled = ui.isEnabled(),
                     startAction = { managedPrefIcon(MiuixIcons.Edit) },
@@ -499,16 +500,16 @@ private fun ManagedPrefRow(
             val pref = prefs[ui.key] as? ManagedPreference.PInt ?: return
             SimpleSliderPreference(
                 title = stringResource(ui.title),
-                value = pref.getValue(),
+                value = pref.getValue().toFloat(),
                 onValueChange = { newValue ->
                     val stepped =
-                        ui.min + ((newValue - ui.min) / ui.step).toLong() * ui.step
+                        ui.min + ((newValue.roundToInt() - ui.min) / ui.step).toLong() * ui.step
                     pref.setValue(stepped.coerceIn(ui.min.toLong(), ui.max.toLong()).toInt())
                     fireChange(ui.key)
                 },
-                min = ui.min,
-                max = ui.max,
-                step = ui.step,
+                min = ui.min.toFloat(),
+                max = ui.max.toFloat(),
+                step = ui.step.toFloat(),
                 suffix = ui.unit,
                 enabled = ui.isEnabled(),
                 startAction = { managedPrefIcon(MiuixIcons.Timer) },
@@ -529,31 +530,19 @@ private fun ManagedPrefRow(
                 bottomAction = {
                     AnimatedVisibility(expanded && ui.isEnabled()) {
                         Column {
-                            SimpleSliderPreference(
+                            ManagedIntSlider(
                                 title = stringResource(ui.label),
-                                value = primaryPref.getValue(),
-                                onValueChange = { newValue ->
-                                    primaryPref.setValue(newValue)
-                                    fireChange(ui.key)
-                                },
-                                min = ui.min,
-                                max = ui.max,
-                                step = ui.step,
-                                suffix = ui.unit,
-                                enabled = ui.isEnabled(),
+                                pref = primaryPref,
+                                ui = ui,
+                                changeKey = ui.key,
+                                fireChange = fireChange,
                             )
-                            SimpleSliderPreference(
+                            ManagedIntSlider(
                                 title = stringResource(ui.secondaryLabel),
-                                value = secondaryPref.getValue(),
-                                onValueChange = { newValue ->
-                                    secondaryPref.setValue(newValue)
-                                    fireChange(ui.secondaryKey)
-                                },
-                                min = ui.min,
-                                max = ui.max,
-                                step = ui.step,
-                                suffix = ui.unit,
-                                enabled = ui.isEnabled(),
+                                pref = secondaryPref,
+                                ui = ui,
+                                changeKey = ui.secondaryKey,
+                                fireChange = fireChange,
                             )
                         }
                     }
@@ -608,6 +597,29 @@ private fun ManagedPrefRow(
             }
         }
     }
+}
+
+@Composable
+private fun ManagedIntSlider(
+    title: String,
+    pref: ManagedPreference.PInt,
+    ui: ManagedPreferenceUi.SeekBarInt,
+    changeKey: String,
+    fireChange: (String) -> Unit,
+) {
+    SimpleSliderPreference(
+        title = title,
+        value = pref.getValue().toFloat(),
+        onValueChange = { newValue ->
+            pref.setValue(newValue.roundToInt())
+            fireChange(changeKey)
+        },
+        min = ui.min.toFloat(),
+        max = ui.max.toFloat(),
+        step = ui.step.toFloat(),
+        suffix = ui.unit,
+        enabled = ui.isEnabled(),
+    )
 }
 
 /**

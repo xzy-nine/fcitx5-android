@@ -18,54 +18,13 @@ import kotlin.math.roundToInt
 @Composable
 fun SimpleSliderPreference(
     title: String,
-    value: Int,
-    onValueChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    min: Int,
-    max: Int,
-    step: Int = 1,
-    suffix: String = "",
-    enabled: Boolean = true,
-    startAction: (@Composable () -> Unit)? = null,
-) {
-    val range = min.toFloat()..max.toFloat()
-    val realStep = if (step > 0) step else 1
-
-    fun snap(v: Float): Int {
-        val clamped = v.coerceIn(min.toFloat(), max.toFloat())
-        val steps = ((clamped - min.toFloat()) / realStep).roundToInt()
-        return (min + steps * realStep).coerceIn(min, max)
-    }
-
-    SliderPreference(
-        modifier = modifier,
-        title = title,
-        valueText = "$value$suffix",
-        value = value.toFloat(),
-        onValueChange = { f ->
-            val snapped = snap(f)
-            if (snapped != value) onValueChange(snapped)
-        },
-        enabled = enabled,
-        startAction = startAction,
-        valueRange = range.start..range.endInclusive,
-        steps = ((max - min) / realStep - 1).coerceAtLeast(0),
-    )
-}
-
-/**
- * 浮点版本的简洁滑块偏好。
- */
-@Composable
-fun SimpleSliderPreference(
-    title: String,
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     min: Float,
     max: Float,
     step: Float = 1f,
-    decimals: Int = 1,
+    decimals: Int = 0,
     suffix: String = "",
     enabled: Boolean = true,
     startAction: (@Composable () -> Unit)? = null,

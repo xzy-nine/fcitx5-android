@@ -4,20 +4,10 @@
  */
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,9 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,16 +45,11 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Hide
 import top.yukonga.miuix.kmp.icon.extended.Show
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -97,6 +80,16 @@ private fun logFailure(what: String, e: Throwable) {
     Timber.e("$TAG $what failed: ${e.javaClass.name}, message=${e.message}, trace=${e.stackTraceToString()}")
 }
 
+/** 可编辑的连接字段草稿；设备名为空时使用默认设备名。 */
+private class WebDavConnectionDraft(initial: WebDavSyncConfig) {
+    var serverUrl by mutableStateOf(initial.serverUrl)
+    var username by mutableStateOf(initial.username)
+    var password by mutableStateOf(initial.password)
+    var deviceName by mutableStateOf(
+        initial.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() }
+    )
+}
+
 /** WebDAV 服务器登录弹窗：编辑连接信息并测试连接。 */
 @Composable
 private fun WebDavLoginDialog(
@@ -109,12 +102,7 @@ private fun WebDavLoginDialog(
     // Android 17 起访问局域网 WebDAV 服务器需要「本地网络」权限
     val localNetworkGate = rememberLocalNetworkPermissionGate()
     var show by remember { mutableStateOf(true) }
-    var serverUrl by remember { mutableStateOf(initial.serverUrl) }
-    var username by remember { mutableStateOf(initial.username) }
-    var password by remember { mutableStateOf(initial.password) }
-    var deviceName by remember {
-        mutableStateOf(initial.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() })
-    }
+    val connection = remember { WebDavConnectionDraft(initial) }
     var showPassword by remember { mutableStateOf(false) }
     var connectionResult by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
@@ -131,13 +119,13 @@ private fun WebDavLoginDialog(
     ) {
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
             TextField(
-                value = serverUrl,
-                onValueChange = { serverUrl = it; connectionResult = null },
+                value = connection.serverUrl,
+                onValueChange = { connection.serverUrl = it; connectionResult = null },
                 label = stringResource(R.string.webdav_server_url),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (serverUrl.trim().startsWith("http://", ignoreCase = true)) {
+            if (connection.serverUrl.trim().startsWith("http://", ignoreCase = true)) {
                 Text(
                     text = stringResource(R.string.webdav_http_warning),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -145,15 +133,15 @@ private fun WebDavLoginDialog(
                 )
             }
             TextField(
-                value = username,
-                onValueChange = { username = it; connectionResult = null },
+                value = connection.username,
+                onValueChange = { connection.username = it; connectionResult = null },
                 label = stringResource(R.string.webdav_username),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
             TextField(
-                value = password,
-                onValueChange = { password = it; connectionResult = null },
+                value = connection.password,
+                onValueChange = { connection.password = it; connectionResult = null },
                 label = stringResource(R.string.webdav_password),
                 singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -169,8 +157,8 @@ private fun WebDavLoginDialog(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
             TextField(
-                value = deviceName,
-                onValueChange = { deviceName = it },
+                value = connection.deviceName,
+                onValueChange = { connection.deviceName = it },
                 label = stringResource(R.string.webdav_device_name),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -179,16 +167,16 @@ private fun WebDavLoginDialog(
                 title = stringResource(R.string.webdav_test_connection),
                 summary = connectionResult ?: stringResource(R.string.webdav_test_summary),
                 onClick = {
-                    if (testing || serverUrl.isBlank() || username.isBlank()) {
+                    if (testing || connection.serverUrl.isBlank() || connection.username.isBlank()) {
                         context.toast(R.string.webdav_need_server)
                         return@ArrowPreference
                     }
                     testing = true
                     val cfg = initial.copy(
-                        serverUrl = serverUrl.trim(),
-                        username = username,
-                        password = password,
-                        deviceName = deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
+                        serverUrl = connection.serverUrl.trim(),
+                        username = connection.username,
+                        password = connection.password,
+                        deviceName = connection.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
                     )
                     scope.launch {
                         // 局域网地址需先取得「本地网络」权限，否则连接只会静默超时
@@ -217,10 +205,10 @@ private fun WebDavLoginDialog(
                 onClick = {
                     show = false
                     onSave(
-                        serverUrl.trim(),
-                        username,
-                        password,
-                        deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
+                        connection.serverUrl.trim(),
+                        connection.username,
+                        connection.password,
+                        connection.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
                     )
                     onDismiss()
                 },
@@ -239,12 +227,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
     val localNetworkGate = rememberLocalNetworkPermissionGate()
     val initial = remember { WebDavSyncConfig.load() }
 
-    var serverUrl by remember { mutableStateOf(initial.serverUrl) }
-    var username by remember { mutableStateOf(initial.username) }
-    var password by remember { mutableStateOf(initial.password) }
-    var deviceName by remember {
-        mutableStateOf(initial.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() })
-    }
+    val connection = remember { WebDavConnectionDraft(initial) }
     var autoDict by remember { mutableStateOf(initial.dictAutoSync) }
     var autoPrefs by remember { mutableStateOf(initial.prefsAutoSync) }
     // 已持久化的同步状态（指纹/远端 mtime/摘要）：界面保存配置时原样保留，
@@ -263,10 +246,10 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
 
     /** 以 [syncState] 为基础，只覆盖界面编辑的连接字段与自动同步开关。 */
     fun currentCfg() = syncState.copy(
-        serverUrl = serverUrl.trim(),
-        username = username,
-        password = password,
-        deviceName = deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
+        serverUrl = connection.serverUrl.trim(),
+        username = connection.username,
+        password = connection.password,
+        deviceName = connection.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
         dictAutoSync = autoDict,
         prefsAutoSync = autoPrefs,
     )
@@ -282,7 +265,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
     )
 
     fun requireReady(): Boolean {
-        if (serverUrl.isBlank() || username.isBlank()) {
+        if (connection.serverUrl.isBlank() || connection.username.isBlank()) {
             context.toast(R.string.webdav_need_server)
             return false
         }
@@ -421,10 +404,10 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
         }
     }
 
-    val loginSummary = if (serverUrl.isBlank()) {
+    val loginSummary = if (connection.serverUrl.isBlank()) {
         stringResource(R.string.webdav_login_summary_empty)
     } else {
-        "${serverUrl}${if (username.isNotBlank()) "（${username}）" else ""}"
+        "${connection.serverUrl}${if (connection.username.isNotBlank()) "（${connection.username}）" else ""}"
     }
 
     PageScaffold(
@@ -589,10 +572,10 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                 )
                 // 持久化成功才更新界面字段，失败则保持原配置
                 if (persistCfg(cfg)) {
-                    serverUrl = newUrl
-                    username = newUser
-                    password = newPass
-                    deviceName = newDevice
+                    connection.serverUrl = newUrl
+                    connection.username = newUser
+                    connection.password = newPass
+                    connection.deviceName = newDevice
                 }
             },
             onDismiss = { showServerDialog = false },

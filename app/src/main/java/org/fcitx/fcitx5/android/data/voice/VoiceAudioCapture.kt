@@ -68,24 +68,7 @@ class VoiceAudioCapture(
             return false
         }
         val bufferBytes = maxOf(minBuffer, CHUNK_SAMPLES * 2 * 4)
-        val recorder = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                bufferBytes,
-            )
-        } catch (e: Exception) {
-            Timber.e(e, "$TAG: AudioRecord create failed")
-            onError("无法初始化录音设备")
-            return false
-        }
-        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            recorder.release()
-            onError("录音设备不可用")
-            return false
-        }
+        val recorder = createInitializedAudioRecord(SAMPLE_RATE, bufferBytes, TAG, onError) ?: return false
         record = recorder
         return try {
             recorder.startRecording()

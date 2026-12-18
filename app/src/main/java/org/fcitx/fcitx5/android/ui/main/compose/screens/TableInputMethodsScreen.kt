@@ -5,16 +5,11 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import org.fcitx.fcitx5.android.ui.main.compose.screens.EditableListCard
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,16 +33,6 @@ import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.utils.importErrorDialog
 import org.fcitx.fcitx5.android.utils.notificationManager
 import org.fcitx.fcitx5.android.utils.queryFileName
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val CHANNEL_ID = "table_dict"
 private var IMPORT_ID = 0
@@ -201,9 +185,7 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
         onBack = onBack,
         contentBottomPadding = 88.dp,
         floatingActionButton = {
-            FloatingActionButton(onClick = { zipLauncher.launch("application/zip") }) {
-                Icon(MiuixIcons.Add, stringResource(R.string.add))
-            }
+            AddFloatingActionButton { zipLauncher.launch("application/zip") }
         },
     ) {
                 itemsIndexed(entries, key = { _, e -> e.file.absolutePath }) { _, entry ->

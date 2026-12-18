@@ -17,8 +17,8 @@ package org.fcitx.fcitx5.android.data.voice.preprocess
 import android.Manifest
 import android.media.AudioFormat
 import android.media.AudioRecord
-import android.media.MediaRecorder
 import androidx.annotation.RequiresPermission
+import org.fcitx.fcitx5.android.data.voice.createInitializedAudioRecord
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -70,24 +70,8 @@ class VoiceUtteranceRecorder(
             onError("无法初始化录音设备")
             return false
         }
-        val recorder = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                sampleRate,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(minBuffer, chunkSamples * 2 * 4),
-            )
-        } catch (e: Exception) {
-            Timber.e(e, "$TAG: AudioRecord create failed")
-            onError("无法初始化录音设备")
-            return false
-        }
-        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            recorder.release()
-            onError("录音设备不可用")
-            return false
-        }
+        val bufferBytes = maxOf(minBuffer, chunkSamples * 2 * 4)
+        val recorder = createInitializedAudioRecord(sampleRate, bufferBytes, TAG, onError) ?: return false
         synchronized(lock) {
             size = 0
             if (buffer.size < sampleRate) buffer = FloatArray(sampleRate * 4)

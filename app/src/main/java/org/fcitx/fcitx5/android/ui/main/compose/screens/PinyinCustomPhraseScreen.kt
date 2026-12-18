@@ -5,13 +5,6 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import org.fcitx.fcitx5.android.ui.main.compose.screens.EditableListCard
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,14 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.reloadPinyinCustomPhrase
 import org.fcitx.fcitx5.android.data.pinyin.CustomPhraseManager
 import org.fcitx.fcitx5.android.data.pinyin.customphrase.PinyinCustomPhrase
@@ -37,13 +27,6 @@ import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleThreeFieldDialog
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Tune
 import kotlin.math.absoluteValue
 import kotlin.math.min
 
@@ -70,10 +53,9 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-pinyin-custom-phrase") }
-    var entries by remember { mutableStateOf<List<PinyinCustomPhrase>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var editTarget by remember { mutableStateOf<Pair<Int, PinyinCustomPhrase>?>(null) }
-    var isNew by remember { mutableStateOf(false) }
+    val listState = rememberEditableListState<PinyinCustomPhrase>()
+    val entries = listState.entries
     // translated via fcitx, same as the legacy fragment (no hardcoded strings)
     var title by remember { mutableStateOf("") }
     var keyLabel by remember { mutableStateOf("") }
@@ -96,7 +78,7 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
     }
 
     LaunchedEffect(Unit) {
-        entries = withContext(Dispatchers.IO) {
+        listState.entries = withContext(Dispatchers.IO) {
             CustomPhraseManager.load()?.toList() ?: emptyList()
         }
         loading = false
@@ -133,39 +115,28 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
         onBack = onBack,
         contentBottomPadding = 88.dp,
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    editTarget = -1 to PinyinCustomPhrase("", 1, "")
-                    isNew = true
-                },
-            ) {
-                Icon(MiuixIcons.Add, stringResource(R.string.add))
-            }
+            AddFloatingActionButton { listState.startNew(PinyinCustomPhrase("", 1, "")) }
         },
     ) {
                 itemsIndexed(entries) { index, entry ->
                     EditableListCard(
+                        state = listState,
+                        index = index,
+                        entry = entry,
                         text = showEntry(entry),
                         checked = entry.enabled,
                         onCheckedChange = {
-                            entries = entries.toMutableList().apply {
+                            listState.entries = entries.toMutableList().apply {
                                 set(index, entry.copyEnabled(it))
                             }
                             save()
                         },
-                        onEdit = {
-                            editTarget = index to entry
-                            isNew = false
-                        },
-                        onDelete = {
-                            entries = entries.toMutableList().apply { removeAt(index) }
-                            save()
-                        },
+                        save = ::save,
                     )
                 }
     }
 
-    editTarget?.let { (index, entry) ->
+    listState.editTarget?.let { (index, entry) ->
         SimpleThreeFieldDialog(
             title = title,
             field1Label = keyLabel,
@@ -176,19 +147,13 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
             value3 = entry.value,
             onConfirm = { key, order, phrase ->
                 val parsed = order.toIntOrNull()?.takeIf { it > 0 } ?: 1
-                if (isNew) {
-                    entries = entries + PinyinCustomPhrase(key, parsed, phrase)
-                } else {
-                    // keep the disabled state: a negative order marks the phrase as disabled
-                    val signed = if (entry.enabled) parsed else -parsed
-                    entries = entries.toMutableList().apply {
-                        set(index, PinyinCustomPhrase(key, signed, phrase))
-                    }
-                }
-                save()
-                editTarget = null
+                // keep the disabled state: a negative order marks the phrase as disabled
+                val signed = if (entry.enabled) parsed else -parsed
+                val updated = if (listState.isNew) PinyinCustomPhrase(key, parsed, phrase)
+                else PinyinCustomPhrase(key, signed, phrase)
+                listState.commitEdit(index, updated, ::save)
             },
-            onDismiss = { editTarget = null },
+            onDismiss = { listState.clearEdit() },
         )
     }
 }
