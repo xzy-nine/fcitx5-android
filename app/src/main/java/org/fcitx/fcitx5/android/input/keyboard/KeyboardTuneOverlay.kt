@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -530,6 +531,17 @@ class KeyboardTuneCompose(
         apply(full, left, right)
     }
 
+    /** 卡片与手柄共用的矩形定位、尺寸与圆角修饰。 */
+    @Composable
+    private fun Rect.tuneBoxModifier(corner: Dp): Modifier {
+        val wDp = with(LocalDensity.current) { width().toDp() }
+        val hDp = with(LocalDensity.current) { height().toDp() }
+        return Modifier
+            .offset { IntOffset(left, top) }
+            .size(wDp, hDp)
+            .clip(RoundedCornerShape(corner))
+    }
+
     @Composable
     private fun TuneCard(
         rect: Rect,
@@ -538,13 +550,8 @@ class KeyboardTuneCompose(
         density: Float
     ) {
         val cs = MiuixTheme.colorScheme
-        val wDp = with(LocalDensity.current) { rect.width().toDp() }
-        val hDp = with(LocalDensity.current) { rect.height().toDp() }
         Box(
-            Modifier
-                .offset { IntOffset(rect.left, rect.top) }
-                .size(wDp, hDp)
-                .clip(RoundedCornerShape(12.dp))
+            rect.tuneBoxModifier(12.dp)
                 .background(
                     cs.background.copy(alpha = if (active) 0.78f else 0.55f),
                     RoundedCornerShape(12.dp)
@@ -569,13 +576,8 @@ class KeyboardTuneCompose(
     @Composable
     private fun TuneGrip(rect: Rect, density: Float) {
         val cs = MiuixTheme.colorScheme
-        val wDp = with(LocalDensity.current) { rect.width().toDp() }
-        val hDp = with(LocalDensity.current) { rect.height().toDp() }
         Box(
-            Modifier
-                .offset { IntOffset(rect.left, rect.top) }
-                .size(wDp, hDp)
-                .clip(RoundedCornerShape(2.dp))
+            rect.tuneBoxModifier(2.dp)
                 .background(cs.primary.copy(alpha = 0.85f), RoundedCornerShape(2.dp))
         )
     }

@@ -450,27 +450,25 @@ private fun DrawScope.drawKeySkin(
                 } else {
                     min((size.height - minHeight) / 2f, maxVInset)
                 }
+                val spaceTopLeft = Offset(hInset, vInset)
+                val spaceSize = Size(
+                    width = (size.width - 2f * hInset).coerceAtLeast(0f),
+                    height = (size.height - 2f * vInset).coerceAtLeast(0f),
+                )
+                val spaceCorner = CornerRadius(KeyboardVisuals.SpaceBarCornerRadius.toPx())
                 drawRoundRect(
                     color = visuals.spaceBarColor,
-                    topLeft = Offset(hInset, vInset),
-                    size = Size(
-                        width = (size.width - 2f * hInset).coerceAtLeast(0f),
-                        height = (size.height - 2f * vInset).coerceAtLeast(0f),
-                    ),
-                    cornerRadius = CornerRadius(KeyboardVisuals.SpaceBarCornerRadius.toPx()),
+                    topLeft = spaceTopLeft,
+                    size = spaceSize,
+                    cornerRadius = spaceCorner,
                 )
                 if (pressed) {
                     // 按下高亮与底色同形状，颜色取 keyPressHighlightColor
                     drawRoundRect(
                         color = visuals.keyPressHighlightColor,
-                        topLeft = Offset(hInset, vInset),
-                        size = Size(
-                            width = (size.width - 2f * hInset).coerceAtLeast(0f),
-                            height = (size.height - 2f * vInset).coerceAtLeast(0f),
-                        ),
-                        cornerRadius = CornerRadius(
-                            KeyboardVisuals.SpaceBarCornerRadius.toPx()
-                        ),
+                        topLeft = spaceTopLeft,
+                        size = spaceSize,
+                        cornerRadius = spaceCorner,
                     )
                 }
             }

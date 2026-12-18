@@ -74,7 +74,7 @@ abstract class ManagedPreferenceUi<T : Any>(
         enableUiOn: (() -> Boolean)? = null
     ) : ManagedPreferenceUi<Int>(key, enableUiOn)
 
-    class SeekBarInt(
+    open class SeekBarInt(
         @StringRes
         val title: Int,
         key: String,
@@ -90,23 +90,23 @@ abstract class ManagedPreferenceUi<T : Any>(
 
     class TwinSeekBarInt(
         @StringRes
-        val title: Int,
+        title: Int,
         @StringRes
         val label: Int,
         key: String,
-        val defaultValue: Int,
+        defaultValue: Int,
         @StringRes
         val secondaryLabel: Int,
         val secondaryKey: String,
         val secondaryDefaultValue: Int,
-        val min: Int,
-        val max: Int,
-        val unit: String = "",
-        val step: Int = 1,
+        min: Int,
+        max: Int,
+        unit: String = "",
+        step: Int = 1,
         @StringRes
-        val defaultLabel: Int? = null,
+        defaultLabel: Int? = null,
         enableUiOn: (() -> Boolean)? = null
-    ) : ManagedPreferenceUi<Int>(key, enableUiOn)
+    ) : SeekBarInt(title, key, defaultValue, min, max, unit, step, defaultLabel, enableUiOn)
 }
 
 /** 偏好项的显示标题；没有标题资源的UI返回空串。 */

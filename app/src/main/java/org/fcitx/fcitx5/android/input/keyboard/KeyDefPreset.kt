@@ -12,6 +12,7 @@ import org.fcitx.fcitx5.android.core.KeyState
 import org.fcitx.fcitx5.android.core.KeyStates
 import org.fcitx.fcitx5.android.core.KeySym
 import org.fcitx.fcitx5.android.data.InputFeedbacks
+import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Border
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Variant
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
@@ -243,6 +244,18 @@ class ReturnKey(percentWidth: Float = 0.15f) : KeyDef(
     ),
 )
 
+private fun imageSwitchAppearance(
+    @DrawableRes icon: Int,
+    percentWidth: Float,
+    variant: Variant,
+    viewId: Int,
+) = Appearance.Image(
+    src = icon,
+    percentWidth = percentWidth,
+    variant = variant,
+    viewId = viewId
+)
+
 class ImageLayoutSwitchKey(
     @DrawableRes
     icon: Int,
@@ -251,15 +264,8 @@ class ImageLayoutSwitchKey(
     variant: Variant = Variant.AltForeground,
     viewId: Int = -1
 ) : KeyDef(
-    Appearance.Image(
-        src = icon,
-        percentWidth = percentWidth,
-        variant = variant,
-        viewId = viewId
-    ),
-    setOf(
-        Behavior.Press(KeyAction.LayoutSwitchAction(to))
-    )
+    imageSwitchAppearance(icon, percentWidth, variant, viewId),
+    setOf(Behavior.Press(KeyAction.LayoutSwitchAction(to)))
 )
 
 class ImagePickerSwitchKey(
@@ -270,15 +276,8 @@ class ImagePickerSwitchKey(
     variant: Variant = Variant.AltForeground,
     viewId: Int = -1
 ) : KeyDef(
-    Appearance.Image(
-        src = icon,
-        percentWidth = percentWidth,
-        variant = variant,
-        viewId = viewId
-    ),
-    setOf(
-        Behavior.Press(KeyAction.PickerSwitchAction(to))
-    )
+    imageSwitchAppearance(icon, percentWidth, variant, viewId),
+    setOf(Behavior.Press(KeyAction.PickerSwitchAction(to)))
 )
 
 class TextPickerSwitchKey(

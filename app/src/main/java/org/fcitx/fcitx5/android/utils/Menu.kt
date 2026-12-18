@@ -47,10 +47,13 @@ fun Menu.item(
     @ColorInt iconTint: Int = 0,
     showAsAction: Boolean = false,
     onClick: Function0<Any?>? = null
-): MenuItem {
-    val item = add(title).setup(icon, iconTint, showAsAction, onClick)
-    return item
-}
+): MenuItem = item(
+    appContext.getString(title),
+    icon,
+    iconTint,
+    showAsAction,
+    onClick,
+)
 
 fun Menu.item(
     title: CharSequence,

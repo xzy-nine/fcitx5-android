@@ -265,35 +265,10 @@ class TextKeyboardState(initialReturnDrawable: Int) {
         // 空格键主文本为输入法名，语音图标按偏好显隐
         if (appearance.viewId == R.id.button_space && appearance is KeyDef.Appearance.ImageText) {
             return if (spaceVoiceIconVisible) {
-                def.withAppearance(
-                    KeyDef.Appearance.ImageText(
-                        displayText = spaceLabel,
-                        textSize = appearance.textSize,
-                        textStyle = appearance.textStyle,
-                        src = appearance.src,
-                        percentWidth = appearance.percentWidth,
-                        variant = appearance.variant,
-                        border = appearance.border,
-                        margin = appearance.margin,
-                        viewId = appearance.viewId,
-                        soundEffect = appearance.soundEffect,
-                    )
-                )
+                def.withAppearance(appearance.copyImageText(displayText = spaceLabel))
             } else {
                 // 图标隐藏 = 只剩居中主文本，等价于一个 Text 键（保留 viewId 以命中特殊形状）
-                def.withAppearance(
-                    KeyDef.Appearance.Text(
-                        displayText = spaceLabel,
-                        textSize = appearance.textSize,
-                        textStyle = appearance.textStyle,
-                        percentWidth = appearance.percentWidth,
-                        variant = appearance.variant,
-                        border = appearance.border,
-                        margin = appearance.margin,
-                        viewId = appearance.viewId,
-                        soundEffect = appearance.soundEffect,
-                    )
-                )
+                def.withAppearance(appearance.copyText(displayText = spaceLabel))
             }
         }
 
@@ -323,32 +298,13 @@ class TextKeyboardState(initialReturnDrawable: Int) {
 
             // 其余文本键只对非字母、非空白的首字符做标点映射
             is KeyDef.Appearance.ImageText -> def.withAppearance(
-                KeyDef.Appearance.ImageText(
-                    displayText = transformPlainText(appearance.displayText),
-                    textSize = appearance.textSize,
-                    textStyle = appearance.textStyle,
-                    src = appearance.src,
-                    percentWidth = appearance.percentWidth,
-                    variant = appearance.variant,
-                    border = appearance.border,
-                    margin = appearance.margin,
-                    viewId = appearance.viewId,
-                    soundEffect = appearance.soundEffect,
+                appearance.copyImageText(
+                    displayText = transformPlainText(appearance.displayText)
                 )
             )
 
             is KeyDef.Appearance.Text -> def.withAppearance(
-                KeyDef.Appearance.Text(
-                    displayText = transformPlainText(appearance.displayText),
-                    textSize = appearance.textSize,
-                    textStyle = appearance.textStyle,
-                    percentWidth = appearance.percentWidth,
-                    variant = appearance.variant,
-                    border = appearance.border,
-                    margin = appearance.margin,
-                    viewId = appearance.viewId,
-                    soundEffect = appearance.soundEffect,
-                )
+                appearance.copyText(displayText = transformPlainText(appearance.displayText))
             )
 
             // Image（caps/回车/退格/语言）在各自分支处理或原样保留
@@ -376,6 +332,32 @@ private fun KeyDef.Appearance.Image.copyImage(src: Int) = KeyDef.Appearance.Imag
     viewId = viewId,
     soundEffect = soundEffect,
 )
+
+private fun KeyDef.Appearance.Text.copyText(displayText: String) = KeyDef.Appearance.Text(
+    displayText = displayText,
+    textSize = textSize,
+    textStyle = textStyle,
+    percentWidth = percentWidth,
+    variant = variant,
+    border = border,
+    margin = margin,
+    viewId = viewId,
+    soundEffect = soundEffect,
+)
+
+private fun KeyDef.Appearance.ImageText.copyImageText(displayText: String) =
+    KeyDef.Appearance.ImageText(
+        displayText = displayText,
+        textSize = textSize,
+        textStyle = textStyle,
+        src = src,
+        percentWidth = percentWidth,
+        variant = variant,
+        border = border,
+        margin = margin,
+        viewId = viewId,
+        soundEffect = soundEffect,
+    )
 
 /**
  * 文本键盘渲染：从 [TextKeyboardState] 取键面数据，交给 [ComposeKeyboardRows] 布局。

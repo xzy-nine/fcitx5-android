@@ -73,6 +73,22 @@ class VoiceAsrService : Service() {
 
     private val binder = object : IVoiceAsrService.Stub() {
 
+        private fun resolveSpec(
+            method: String,
+            family: String,
+            roles: Array<out String>?,
+            paths: Array<out String>?,
+            language: String?,
+            inverseTextNormalization: Boolean,
+        ): VoiceModelSpec? {
+            cancelIdleRelease()
+            val spec = specOf(family, roles, paths, language, inverseTextNormalization)
+            if (spec == null) {
+                Log.e("VoiceAsrService", "$method rejected: bad spec (family=$family)")
+            }
+            return spec
+        }
+
         override fun startAsr(
             family: String,
             roles: Array<out String>?,
@@ -81,12 +97,9 @@ class VoiceAsrService : Service() {
             inverseTextNormalization: Boolean,
             cb: IVoiceAsrCallback?,
         ): Boolean {
-            cancelIdleRelease()
-            val spec = specOf(family, roles, paths, language, inverseTextNormalization)
-            if (spec == null) {
-                Log.e("VoiceAsrService", "startAsr rejected: bad spec (family=$family)")
-                return false
-            }
+            val spec = resolveSpec(
+                "startAsr", family, roles, paths, language, inverseTextNormalization
+            ) ?: return false
             Log.i(
                 "VoiceAsrService",
                 "startAsr: ${VoiceModelClassifier.describe(spec)}",
@@ -110,12 +123,9 @@ class VoiceAsrService : Service() {
             inverseTextNormalization: Boolean,
             cb: IVoiceAsrCallback?,
         ): Boolean {
-            cancelIdleRelease()
-            val spec = specOf(family, roles, paths, language, inverseTextNormalization)
-            if (spec == null) {
-                Log.e("VoiceAsrService", "prepareAsr rejected: bad spec (family=$family)")
-                return false
-            }
+            val spec = resolveSpec(
+                "prepareAsr", family, roles, paths, language, inverseTextNormalization
+            ) ?: return false
             val ready = synchronized(lock) {
                 // spec 变了就地释放，避免旧的（可能错家族的）句柄留在进程里
                 if (engine != null && engineSpec != spec) {
