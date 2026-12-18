@@ -25,7 +25,6 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.voice.VoiceModelStore
 import org.fcitx.fcitx5.android.data.voice.VoicePermissionState
-import org.fcitx.fcitx5.android.data.voice.VoiceProviderConfigEntryPoint
 import org.fcitx.fcitx5.android.data.voice.online.OnlineAsrRegistry
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
@@ -58,6 +57,7 @@ fun VoiceInputSettingsScreen(
     onBack: (() -> Unit)?,
     onOpenModels: () -> Unit,
     onOpenPreprocessDebug: () -> Unit,
+    onOpenProviderConfig: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = AppPrefs.getInstance().voice
@@ -151,7 +151,7 @@ fun VoiceInputSettingsScreen(
                                 endActions = {
                                     IconButton(
                                         onClick = {
-                                            VoiceProviderConfigEntryPoint.open(context, provider.id)
+                                            onOpenProviderConfig(provider.id)
                                         },
                                     ) {
                                         Icon(

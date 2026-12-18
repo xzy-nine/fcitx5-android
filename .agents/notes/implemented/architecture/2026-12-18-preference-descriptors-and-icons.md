@@ -12,7 +12,7 @@ Status: implemented
 
 **图标选择。** 触感相关偏好行（主页面时长/振幅、触感开关、高级子页 14 项与入口行）统一用 `R.drawable.mobile_vibrate`；其余按语义选最接近的既有矢量资源或 Miuix 图标（如 `ic_cursor_move`、`ic_split_keyboard`、`ic_baseline_space_bar_24`、`ic_baseline_language_24`、`MiuixIcons.Hide`、`Pause`、`Sidebar`、`ListView`、`Mic`、`Settings` 等）。`ThemePrefs` 以别名导入图标辅助函数与 `MiuixIcons`，避免与 `AppPrefs` 形成重复的连续 import 块。
 
-**低使用频率参数收进独立子页。** 偏好项较多的分组可以只保留高频项，并加一行 `ManagedPreferenceUi.Navigation` 入口（标题、摘要、图标）。子页用独立路由（如 `AppRoute.HapticAdvanced`）由 `Navigator.push` 压栈；`ManagedPrefsScreen` 不持有子页状态，只通过 `onOpenSubpage(key)` 把入口行的页面标识交给宿主，返回与系统返回键都走 `Navigator.pop()`，单栏与双栏栈一致。
+**低使用频率参数收进独立子页。** 偏好项较多的分组可以只保留高频项，并加一行 `ManagedPreferenceUi.Navigation` 入口（标题、摘要、图标）。子页用独立路由（如 `AppRoute.HapticAdvanced`）由 `Navigator.pushDetail` 压栈；`ManagedPrefsScreen` 不持有子页状态，只通过 `onOpenSubpage(key)` 把入口行的页面标识交给宿主，返回与系统返回键都走 `Navigator.pop()`，单栏与双栏栈一致。
 
 ## Alternatives considered
 

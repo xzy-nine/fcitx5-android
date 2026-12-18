@@ -72,7 +72,8 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
         val navigator = rememberNavigator()
         var importDictUri by remember { mutableStateOf<String?>(null) }
 
-        val navigateTo: (AppRoute) -> Unit = { appRoute -> navigator.push(appRoute) }
+        val openBranch: (AppRoute) -> Unit = { appRoute -> navigator.openBranch(appRoute) }
+        val pushDetail: (AppRoute) -> Unit = { appRoute -> navigator.pushDetail(appRoute) }
 
         LaunchedEffect(Unit) {
             shell.intents.collect { intent ->
@@ -89,25 +90,25 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                             org.fcitx.fcitx5.android.data.voice.VoiceRoutes.EXTRA
                         )) {
                             org.fcitx.fcitx5.android.data.voice.VoiceRoutes.SETTINGS -> {
-                                navigateTo(AppRoute.VoiceInputSettings)
+                                openBranch(AppRoute.VoiceInputSettings)
                                 return@collect
                             }
 
                             org.fcitx.fcitx5.android.data.voice.VoiceRoutes.MODELS -> {
-                                navigateTo(AppRoute.ModelMarket(MarketCategories.ASR))
+                                openBranch(AppRoute.ModelMarket(MarketCategories.ASR))
                                 return@collect
                             }
 
                             org.fcitx.fcitx5.android.data.voice.VoiceRoutes.PROVIDER_CONFIG -> {
                                 intent.getStringExtra(
                                     org.fcitx.fcitx5.android.data.voice.VoiceRoutes.EXTRA_PROVIDER_ID
-                                )?.let { navigateTo(AppRoute.VoiceProviderConfig(it)) }
+                                )?.let { openBranch(AppRoute.VoiceProviderConfig(it)) }
                                 return@collect
                             }
                         }
                         val route = intent.parcelable<SettingsRoute>(MainActivity.EXTRA_SETTINGS_ROUTE)
                             ?: return@collect
-                        navigateTo(route.toAppRoute())
+                        openBranch(route.toAppRoute())
                     }
                 }
             }
@@ -118,7 +119,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             uri = importDictUri,
             onConfirm = { uri ->
                 importDictUri = null
-                navigateTo(AppRoute.PinyinDictionary(uri))
+                openBranch(AppRoute.PinyinDictionary(uri))
             },
             onDismiss = { importDictUri = null },
         )
@@ -129,7 +130,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             entry<AppRoute.Index> {
                 var showSearch by remember { mutableStateOf(false) }
                 HomeScreen(
-                    onNavigate = navigateTo,
+                    onNavigate = openBranch,
                     onOpenUrl = { url ->
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     },
@@ -137,7 +138,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 )
                 if (showSearch) {
                     SettingsSearchDialog(
-                        onNavigate = navigateTo,
+                        onNavigate = openBranch,
                         onDismiss = { showSearch = false },
                     )
                 }
@@ -145,7 +146,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             entry<AppRoute.About> {
                 AboutScreen(
                     onBack = navBackIfCanPop(),
-                    onNavigate = navigateTo,
+                    onNavigate = pushDetail,
                     onOpenUrl = { url ->
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     },
@@ -165,7 +166,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             entry<AppRoute.InputMethodList> {
                 InputMethodListScreen(
                     onOpenConfig = { name, uniqueName ->
-                        navigateTo(AppRoute.InputMethodConfig(name, uniqueName))
+                        pushDetail(AppRoute.InputMethodConfig(name, uniqueName))
                     },
                     onBack = navBackIfCanPop(),
                 )
@@ -177,14 +178,14 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                         name = route.name,
                         uniqueName = route.uniqueName,
                     ),
-                    onNavigate = navigateTo,
+                    onNavigate = pushDetail,
                     onBack = navBackIfCanPop(),
                 )
             }
             entry<AppRoute.AddonList> {
                 AddonListScreen(
                     onOpenConfig = { name, uniqueName ->
-                        navigateTo(AppRoute.AddonConfig(name, uniqueName))
+                        pushDetail(AppRoute.AddonConfig(name, uniqueName))
                     },
                     onBack = navBackIfCanPop(),
                 )
@@ -196,7 +197,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                         name = route.name,
                         uniqueName = route.uniqueName,
                     ),
-                    onNavigate = navigateTo,
+                    onNavigate = pushDetail,
                     onBack = navBackIfCanPop(),
                 )
             }
@@ -206,7 +207,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             entry<AppRoute.QuickPhraseList> {
                 QuickPhraseListScreen(
                     onEdit = { fileName ->
-                        navigateTo(AppRoute.QuickPhraseEdit(fileName))
+                        pushDetail(AppRoute.QuickPhraseEdit(fileName))
                     },
                     onBack = navBackIfCanPop(),
                 )
@@ -248,10 +249,10 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                         onBack = navBackIfCanPop(),
                         highlightKey = route.highlightKey,
                         onWebDavSync = if (route.category == PrefCategory.Advanced) {
-                            { navigateTo(AppRoute.WebDavSync) }
+                            { pushDetail(AppRoute.WebDavSync) }
                         } else null,
                         onOpenSubpage = { key ->
-                            if (key == HapticAdvancedPreferences.SCREEN_KEY) navigateTo(AppRoute.HapticAdvanced)
+                            if (key == HapticAdvancedPreferences.SCREEN_KEY) pushDetail(AppRoute.HapticAdvanced)
                         },
                     )
                 }
@@ -271,10 +272,13 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 VoiceInputSettingsScreen(
                     onBack = navBackIfCanPop(),
                     onOpenModels = {
-                        navigateTo(AppRoute.ModelMarket(MarketCategories.ASR))
+                        pushDetail(AppRoute.ModelMarket(MarketCategories.ASR))
                     },
                     onOpenPreprocessDebug = {
-                        navigateTo(AppRoute.VoicePreprocessDebug)
+                        pushDetail(AppRoute.VoicePreprocessDebug)
+                    },
+                    onOpenProviderConfig = { providerId ->
+                        pushDetail(AppRoute.VoiceProviderConfig(providerId))
                     },
                 )
             }
@@ -289,7 +293,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 ModelMarketHomeScreen(
                     onBack = navBackIfCanPop(),
                     onOpenCategory = {
-                        navigateTo(AppRoute.ModelMarket(MarketCategories.routeOf(it)))
+                        pushDetail(AppRoute.ModelMarket(MarketCategories.routeOf(it)))
                     },
                 )
             }
@@ -311,11 +315,11 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                 HandwritingSettingsScreen(
                     onBack = navBackIfCanPop(),
                     onOpenModels = {
-                        navigateTo(
+                        pushDetail(
                             AppRoute.ModelMarket(MarketCategories.DIGITAL_INK)
                         )
                     },
-                    onOpenGestureDemo = { navigateTo(AppRoute.HandwritingGestureDemo) },
+                    onOpenGestureDemo = { pushDetail(AppRoute.HandwritingGestureDemo) },
                 )
             }
             entry<AppRoute.HandwritingGestureDemo> {
@@ -324,7 +328,7 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
             entry<AppRoute.RawConfigHost> { route ->
                 RawConfigHostScreen(
                     route = route,
-                    onNavigate = navigateTo,
+                    onNavigate = pushDetail,
                     onBack = navBackIfCanPop(),
                 )
             }
