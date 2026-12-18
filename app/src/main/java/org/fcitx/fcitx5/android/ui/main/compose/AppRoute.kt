@@ -36,6 +36,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data class Prefs(val category: PrefCategory, val highlightKey: String? = null) : AppRoute
 
+    /** custom: 高级触感配置子页（由按键设置页的入口行进入，独立入返回栈）。 */
+    @Serializable
+    data object HapticAdvanced : AppRoute
+
     @Serializable
     data class RawConfigHost(
         val kind: RawConfigHostType,
@@ -136,4 +140,3 @@ enum class PrefCategory {
         }
     }
 }
-

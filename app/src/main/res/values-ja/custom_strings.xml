@@ -3,4 +3,26 @@
     <string name="split_keyboard">分割キーボード</string>
     <string name="split_keyboard_blank_ratio">分割キーボードの空白比率</string>
     <string name="split_keyboard_threshold">分割キーボードのしきい値 (幅/高さ)</string>
+
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">詳細な触感設定</string>
+    <string name="button_haptic_advanced_summary">キーごとの強さとシャープさ、換算としきい値</string>
+    <string name="group_haptic_shape">キーごとの触感</string>
+    <string name="group_haptic_scaling">強さの換算</string>
+    <string name="group_haptic_thresholds">効果のしきい値</string>
+    <string name="button_haptic_press_strength">押下の強さ</string>
+    <string name="button_haptic_long_press_strength">長押しの強さ</string>
+    <string name="button_haptic_key_up_strength">キーを離す強さ</string>
+    <string name="button_haptic_press_sharpness">押下のシャープさ</string>
+    <string name="button_haptic_long_press_sharpness">長押しのシャープさ</string>
+    <string name="button_haptic_key_up_sharpness">キーを離すシャープさ</string>
+    <string name="button_haptic_duration_reference">最大強度の長さ</string>
+    <string name="button_haptic_tick_boost">ティッククリックの強さ補正</string>
+    <string name="button_haptic_min_primitive_scale">プリミティブの最小強度</string>
+    <string name="button_haptic_min_duration_scale">長さの最小係数</string>
+    <string name="button_haptic_tick_floor">ティックのシャープさ閾値</string>
+    <string name="button_haptic_thud_ceiling">サッドのシャープさ閾値</string>
+    <string name="button_haptic_tuned_click_floor">調整クリックの強さ閾値</string>
+    <string name="button_haptic_tuned_heavy_floor">調整ヘビークリックの強さ閾値</string>
 </resources>

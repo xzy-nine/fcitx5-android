@@ -49,6 +49,7 @@ import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.data.InputFeedbacks
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
@@ -185,7 +186,7 @@ fun InputMethodListScreen(
                                         // by the IME service, so sync it here too or the
                                         // "FollowingSystem" mode would short-circuit the vibration.
                                         InputFeedbacks.syncSystemPrefs()
-                                        InputFeedbacks.hapticFeedback(dragView, longPress = true)
+                                        InputFeedbacks.hapticFeedback(dragView, KeyHaptic.LongPress)
                                         dragFrom = index
                                         dragTarget = index
                                         dragOffset = 0f

@@ -1,4 +1,6 @@
 {
   "version": 1,
-  "files": {}
+  "files": {
+    "feature/2026-12-01-vibration-default-and-miui-linear-motor.md": "sha256:8607b49acc5c29a3cf2dc2a011c2408bb52df8a0caded1bad34da9c8ef984f8a"
+  }
 }

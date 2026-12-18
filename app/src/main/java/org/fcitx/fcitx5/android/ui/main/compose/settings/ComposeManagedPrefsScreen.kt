@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +100,7 @@ fun ManagedPrefsScreen(
     highlightKey: String? = null,
     showTopBar: Boolean = true,
     onWebDavSync: (() -> Unit)? = null,
+    onOpenSubpage: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -213,6 +216,7 @@ fun ManagedPrefsScreen(
             },
             onImportClick = { confirmImport = true },
             onWebDav = onWebDavSync,
+            onOpenSubpage = onOpenSubpage,
         )
     }
 
@@ -267,6 +271,7 @@ private fun ManagedGroupCard(
     fireChange: (String) -> Unit,
     currentHighlight: String?,
     highlightColor: Color,
+    onOpenSubpage: (String) -> Unit,
 ) {
     val context = LocalContext.current
     Card(
@@ -280,6 +285,7 @@ private fun ManagedGroupCard(
                 fireChange = fireChange,
                 isHighlight = ui.titleString(context) == currentHighlight,
                 highlightColor = highlightColor,
+                onOpenSubpage = onOpenSubpage,
             )
         }
     }
@@ -296,6 +302,7 @@ private fun ManagedHighlightRow(
     fireChange: (String) -> Unit,
     isHighlight: Boolean,
     highlightColor: Color,
+    onOpenSubpage: (String) -> Unit,
 ) {
     Box(Modifier.background(if (isHighlight) highlightColor else Color.Transparent)) {
         ManagedPrefRow(
@@ -303,6 +310,7 @@ private fun ManagedHighlightRow(
             prefs = prefs,
             version = version,
             fireChange = fireChange,
+            onOpenSubpage = onOpenSubpage,
         )
     }
 }
@@ -324,6 +332,7 @@ private fun LazyListScope.renderSettingsContent(
     onExportData: () -> Unit,
     onImportClick: () -> Unit,
     onWebDav: (() -> Unit)?,
+    onOpenSubpage: (String) -> Unit,
 ) {
     if (category.groups.isEmpty()) {
         item {
@@ -334,6 +343,7 @@ private fun LazyListScope.renderSettingsContent(
                 fireChange = fireChange,
                 currentHighlight = currentHighlight,
                 highlightColor = highlightColor,
+                onOpenSubpage = onOpenSubpage,
             )
         }
     } else {
@@ -349,11 +359,12 @@ private fun LazyListScope.renderSettingsContent(
                     fireChange = fireChange,
                     currentHighlight = currentHighlight,
                     highlightColor = highlightColor,
+                    onOpenSubpage = onOpenSubpage,
                 )
             }
         }
     }
-    if (isAdvanced) {
+    if (isAdvanced && category === AppPrefs.getInstance().advanced) {
         item {
             SmallTitle(text = stringResource(R.string.data_management))
         }
@@ -404,15 +415,60 @@ private fun managedPrefIcon(icon: ImageVector) {
     )
 }
 
+/** 用矢量资源作为设置行图标。 */
+@Composable
+private fun managedPrefIcon(@DrawableRes icon: Int) {
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = null,
+        tint = MiuixTheme.colorScheme.onBackground,
+        modifier = Modifier
+            .padding(end = 12.dp)
+            .size(22.dp),
+    )
+}
+
+/** 触感相关偏好行统一使用新图标，其余行保留各自分类的图标。 */
+private fun isHapticPrefKey(key: String): Boolean = key.startsWith("button_vibration_") || key.startsWith("haptic_")
+
+@Composable
+private fun managedPrefIcon(key: String, fallback: ImageVector) {
+    if (isHapticPrefKey(key)) managedPrefIcon(R.drawable.mobile_vibrate) else managedPrefIcon(fallback)
+}
+
 @Composable
 private fun ManagedPrefRow(
     ui: ManagedPreferenceUi<*>,
     prefs: Map<String, ManagedPreference<*>>,
     version: Int,
     fireChange: (String) -> Unit,
+    onOpenSubpage: (String) -> Unit,
 ) {
     val context = LocalContext.current
     when (ui) {
+        is ManagedPreferenceUi.Navigation -> {
+            ArrowPreference(
+                title = stringResource(ui.title),
+                summary = ui.summary?.let { stringResource(it) },
+                enabled = ui.isEnabled(),
+                onClick = { onOpenSubpage(ui.key) },
+                startAction = {
+                    if (ui.icon != 0) {
+                        Icon(
+                            painter = painterResource(ui.icon),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onBackground,
+                            modifier = Modifier
+                                .padding(end = 12.dp)
+                                .size(22.dp),
+                        )
+                    } else {
+                        managedPrefIcon(ui.icon)
+                    }
+                },
+            )
+        }
+
         is ManagedPreferenceUi.Switch -> {
             val pref = prefs[ui.key] as? ManagedPreference.PBool ?: return
             var checked by remember(version) { mutableStateOf(pref.getValue()) }
@@ -426,7 +482,7 @@ private fun ManagedPrefRow(
                     fireChange(ui.key)
                 },
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(MiuixIcons.Tune) },
+                startAction = { managedPrefIcon(ui.key, MiuixIcons.Tune) },
             )
         }
 
@@ -441,7 +497,7 @@ private fun ManagedPrefRow(
                 selectedIndex = currentIndex,
                 title = stringResource(ui.title),
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(MiuixIcons.Settings) },
+                startAction = { managedPrefIcon(ui.key, MiuixIcons.Settings) },
                 onSelectedIndexChange = { index ->
                     @Suppress("UNCHECKED_CAST")
                     (pref as ManagedPreference.PStringLike<Any>)
@@ -468,7 +524,7 @@ private fun ManagedPrefRow(
                     step = 1f,
                     suffix = ui.unit,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(MiuixIcons.Edit) },
+                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
                 )
             } else {
                 ArrowPreference(
@@ -477,7 +533,7 @@ private fun ManagedPrefRow(
                     onClick = { showDialog = true },
                     holdDownState = showDialog,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(MiuixIcons.Edit) },
+                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
                 )
             }
             if (showDialog) {
@@ -512,7 +568,7 @@ private fun ManagedPrefRow(
                 step = ui.step.toFloat(),
                 suffix = ui.unit,
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(MiuixIcons.Timer) },
+                startAction = { managedPrefIcon(ui.key, MiuixIcons.Timer) },
             )
         }
 
@@ -526,7 +582,7 @@ private fun ManagedPrefRow(
                 onClick = { expanded = !expanded },
                 holdDownState = expanded,
                 enabled = ui.isEnabled(),
-                startAction = { managedPrefIcon(MiuixIcons.VerticalSplit) },
+                startAction = { managedPrefIcon(ui.key, MiuixIcons.VerticalSplit) },
                 bottomAction = {
                     AnimatedVisibility(expanded && ui.isEnabled()) {
                         Column {
@@ -568,7 +624,7 @@ private fun ManagedPrefRow(
                     decimals = ui.decimals,
                     suffix = ui.unit,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(MiuixIcons.Edit) },
+                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
                 )
             } else {
                 var showDialog by remember { mutableStateOf(false) }
@@ -578,7 +634,7 @@ private fun ManagedPrefRow(
                     onClick = { showDialog = true },
                     holdDownState = showDialog,
                     enabled = ui.isEnabled(),
-                    startAction = { managedPrefIcon(MiuixIcons.Edit) },
+                    startAction = { managedPrefIcon(ui.key, MiuixIcons.Edit) },
                 )
                 if (showDialog) {
                     EditValueDialog(

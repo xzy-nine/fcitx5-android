@@ -5,19 +5,16 @@
 package org.fcitx.fcitx5.android.data
 
 import android.media.AudioManager
-import android.os.Build
-import android.os.VibrationEffect
 import android.provider.Settings
-import android.view.HapticFeedbackConstants
 import android.view.View
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceEnum
-import org.fcitx.fcitx5.android.utils.MiuiHapticFeedback
+import org.fcitx.fcitx5.android.utils.HapticPlayer
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.audioManager
 import org.fcitx.fcitx5.android.utils.getSystemSettings
-import org.fcitx.fcitx5.android.utils.vibrator
 
 object InputFeedbacks {
 
@@ -49,71 +46,29 @@ object InputFeedbacks {
     private val buttonPressVibrationAmplitude by keyboardPrefs.buttonPressVibrationAmplitude
     private val buttonLongPressVibrationAmplitude by keyboardPrefs.buttonLongPressVibrationAmplitude
 
-    private val vibrator = appContext.vibrator
-
-    private val hasAmplitudeControl =
-        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) && vibrator.hasAmplitudeControl()
-
-    fun hapticFeedback(view: View, longPress: Boolean = false, keyUp: Boolean = false) {
+    /**
+     * 播放一次按键触感。
+     *
+     * 偏好的时长为 0 表示交给系统触感常量；其余时长在有组合原语马达上折算为强度，在其他马达上作为
+     * one-shot 的脉冲长度。振幅为 0 表示系统默认强度。播放细节见 [HapticPlayer]。
+     */
+    fun hapticFeedback(view: View, kind: KeyHaptic = KeyHaptic.Press) {
         when (hapticOnKeyPress) {
             InputFeedbackMode.Enabled -> {}
             InputFeedbackMode.Disabled -> return
             InputFeedbackMode.FollowingSystem -> if (!systemHapticFeedback) return
         }
-        if (keyUp && !hapticOnKeyUp) return
-        val duration: Long
-        val amplitude: Int
-        val hfc: Int
-        if (longPress) {
-            duration = buttonLongPressVibrationMilliseconds.toLong()
-            amplitude = buttonLongPressVibrationAmplitude
-            hfc = HapticFeedbackConstants.LONG_PRESS
-        } else {
-            duration = buttonPressVibrationMilliseconds.toLong()
-            amplitude = buttonPressVibrationAmplitude
-            hfc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && keyUp) {
-                HapticFeedbackConstants.KEYBOARD_RELEASE
-            } else {
-                HapticFeedbackConstants.KEYBOARD_TAP
-            }
-        }
-
-        // 小米设备优先使用 MIUI 线性马达效果；其他系统或调用失败时回退下方标准振动 API。
-        if (duration != 0L && amplitude != 0 &&
-            MiuiHapticFeedback.install(view.context) &&
-            MiuiHapticFeedback.perform(
-                MiuiHapticFeedback.effectId(longPress, keyUp),
-                amplitude / 255.0
-            )
-        ) {
-            return
-        }
-
-        // there is `VibrationEffect.DEFAULT_AMPLITUDE` but no default duration;
-        // also `VibrationEffect.createOneShot()` only accepts positive duration.
-        // so changing amplitude without changing duration makes no sense
-        if (duration != 0L) {
-            // on Android 13, if system haptic feedback was disabled, `vibrator.vibrate()` won't work
-            // but `view.performHapticFeedback()` with `FLAG_IGNORE_GLOBAL_SETTING` still works
-            if (hasAmplitudeControl && amplitude != 0) {
-                vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude))
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val ve = VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE)
-                vibrator.vibrate(ve)
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(duration)
-            }
-        } else {
-            var flags = HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
-            if (hapticOnKeyPress == InputFeedbackMode.Enabled) {
-                // it says "Starting TIRAMISU only privileged apps can ignore user settings for touch feedback"
-                // but we still seem to be able to use `FLAG_IGNORE_GLOBAL_SETTING`
-                @Suppress("DEPRECATION")
-                flags = flags or HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-            }
-            view.performHapticFeedback(hfc, flags)
-        }
+        if (kind == KeyHaptic.KeyUp && !hapticOnKeyUp) return
+        val longPress = kind == KeyHaptic.LongPress
+        val duration = if (longPress) buttonLongPressVibrationMilliseconds else buttonPressVibrationMilliseconds
+        val amplitude = if (longPress) buttonLongPressVibrationAmplitude else buttonPressVibrationAmplitude
+        HapticPlayer.play(
+            view = view,
+            kind = kind,
+            amplitude = amplitude,
+            durationMs = duration,
+            force = hapticOnKeyPress == InputFeedbackMode.Enabled
+        )
     }
 
     enum class SoundEffect {

@@ -13,6 +13,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.InputFeedbacks.InputFeedbackMode
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingEngineKind
 import org.fcitx.fcitx5.android.data.voice.VoiceModelCatalog
 import org.fcitx.fcitx5.android.input.bar.ToolbarHeight
@@ -121,6 +122,14 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             buttonPressVibrationAmplitude = primary
             buttonLongPressVibrationAmplitude = secondary
         }
+
+        /** 进入高级触感配置子页的入口行；子页本身登记在同一键盘分类下。 */
+        val hapticAdvancedScreen = ManagedPreferenceUi.Navigation(
+            R.string.button_haptic_advanced_title,
+            HapticAdvancedPreferences.SCREEN_KEY,
+            summary = R.string.button_haptic_advanced_summary,
+            icon = R.drawable.mobile_vibrate,
+        ).also { it.registerUi() }
 
         val soundOnKeyPress = enumList(
             R.string.button_sound,
@@ -396,6 +405,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                     buttonLongPressVibrationMilliseconds.key,
                     buttonPressVibrationAmplitude.key,
                     buttonLongPressVibrationAmplitude.key,
+                    hapticAdvancedScreen.key,
                     soundOnKeyPress.key,
                     soundOnKeyPressVolume.key,
                 )),
@@ -809,6 +819,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     val internal = Internal().register()
+    val hapticAdvanced = HapticAdvancedPreferences(sharedPreferences).register()
     val keyboard = Keyboard().register()
     val candidates = Candidates().register()
     val clipboard = Clipboard().register()
@@ -853,6 +864,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                     it.value.putValueTo(this@edit)
                 }
             }
+            hapticAdvanced.managedPreferences.forEach {
+                it.value.putValueTo(this@edit)
+            }
         }
     }
 
@@ -865,6 +879,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         fun init(sharedPreferences: SharedPreferences) {
             if (instance != null)
                 return
+            installHapticTuning(sharedPreferences)
             instance = AppPrefs(sharedPreferences)
             sharedPreferences.registerOnSharedPreferenceChangeListener(getInstance().onSharedPreferenceChangeListener)
         }

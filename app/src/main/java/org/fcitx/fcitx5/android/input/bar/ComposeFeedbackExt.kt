@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.InputFeedbacks
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 
 /**
@@ -68,13 +69,13 @@ fun Modifier.inputFeedback(
     return this.pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false)
-            InputFeedbacks.hapticFeedback(view, longPress = longPress)
+            InputFeedbacks.hapticFeedback(view, if (longPress) KeyHaptic.LongPress else KeyHaptic.Press)
             InputFeedbacks.soundEffect(soundEffect)
             // 等待松开后触发 keyUp 反馈
             do {
                 val event = awaitPointerEvent()
             } while (event.changes.any { it.pressed })
-            InputFeedbacks.hapticFeedback(view, longPress = false, keyUp = true)
+            InputFeedbacks.hapticFeedback(view, KeyHaptic.KeyUp)
         }
     }
 }
@@ -161,7 +162,7 @@ fun Modifier.repeatableClick(
                 // 在下一次 delay 立即抛出 CancellationException，循环随即停止，效果等价。
                 repeatJob.cancel()
                 interactionSource.tryEmit(PressInteraction.Release(PressInteraction.Press(down.position)))
-                InputFeedbacks.hapticFeedback(view, longPress = false, keyUp = true)
+                InputFeedbacks.hapticFeedback(view, KeyHaptic.KeyUp)
             }
 
             // 未进入重复且正常抬起 → 单击

@@ -3,4 +3,26 @@
     <string name="split_keyboard">Teclado dividido</string>
     <string name="split_keyboard_blank_ratio">Proporción de espacio en blanco del teclado dividido</string>
     <string name="split_keyboard_threshold">Umbral del teclado dividido (An/Al)</string>
+
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">Háptica avanzada</string>
+    <string name="button_haptic_advanced_summary">Intensidad y nitidez por tecla, conversión y umbrales</string>
+    <string name="group_haptic_shape">Respuesta por tecla</string>
+    <string name="group_haptic_scaling">Conversión de intensidad</string>
+    <string name="group_haptic_thresholds">Umbrales de efecto</string>
+    <string name="button_haptic_press_strength">Intensidad al pulsar</string>
+    <string name="button_haptic_long_press_strength">Intensidad de pulsación larga</string>
+    <string name="button_haptic_key_up_strength">Intensidad al soltar</string>
+    <string name="button_haptic_press_sharpness">Nitidez al pulsar</string>
+    <string name="button_haptic_long_press_sharpness">Nitidez de pulsación larga</string>
+    <string name="button_haptic_key_up_sharpness">Nitidez al soltar</string>
+    <string name="button_haptic_duration_reference">Duración a intensidad máxima</string>
+    <string name="button_haptic_tick_boost">Realce del toque leve</string>
+    <string name="button_haptic_min_primitive_scale">Intensidad mínima del primitivo</string>
+    <string name="button_haptic_min_duration_scale">Factor mínimo de duración</string>
+    <string name="button_haptic_tick_floor">Umbral de nitidez del toque</string>
+    <string name="button_haptic_thud_ceiling">Umbral de nitidez del golpe</string>
+    <string name="button_haptic_tuned_click_floor">Umbral de intensidad del clic</string>
+    <string name="button_haptic_tuned_heavy_floor">Umbral de intensidad del clic fuerte</string>
 </resources>

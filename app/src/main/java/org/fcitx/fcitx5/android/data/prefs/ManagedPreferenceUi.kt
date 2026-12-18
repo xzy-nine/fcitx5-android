@@ -4,6 +4,7 @@
  */
 package org.fcitx.fcitx5.android.data.prefs
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 
@@ -87,6 +88,22 @@ abstract class ManagedPreferenceUi<T : Any>(
         enableUiOn: (() -> Boolean)? = null
     ) : ManagedPreferenceUi<Int>(key, enableUiOn)
 
+    /**
+     * 进入独立设置子页的入口行。
+     *
+     * 自身不绑定偏好值；[key] 为页面标识，[icon] 为该页入口使用的矢量图标（`0` 表示用通用图标）。
+     * 点击行为由宿主页面决定。
+     */
+    class Navigation(
+        @StringRes
+        val title: Int,
+        key: String,
+        @StringRes
+        val summary: Int? = null,
+        @DrawableRes
+        val icon: Int = 0,
+        enableUiOn: (() -> Boolean)? = null
+    ) : ManagedPreferenceUi<String>(key, enableUiOn)
     class TwinSeekBarInt(
         @StringRes
         title: Int,
@@ -116,5 +133,6 @@ fun ManagedPreferenceUi<*>.titleString(context: android.content.Context): String
     is EditTextFloatUi -> context.getString(ui.title)
     is ManagedPreferenceUi.SeekBarInt -> context.getString(ui.title)
     is ManagedPreferenceUi.TwinSeekBarInt -> context.getString(ui.title)
+    is ManagedPreferenceUi.Navigation -> context.getString(ui.title)
     else -> ""
 }

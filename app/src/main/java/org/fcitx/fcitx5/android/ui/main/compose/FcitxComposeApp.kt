@@ -54,6 +54,8 @@ import org.fcitx.fcitx5.android.data.market.MarketCategories
 import org.fcitx.fcitx5.android.ui.main.compose.screens.VoiceProviderConfigScreen
 import org.fcitx.fcitx5.android.ui.main.compose.screens.VoicePreprocessDebugScreen
 import org.fcitx.fcitx5.android.ui.main.compose.settings.ManagedPrefsScreen
+import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.prefs.HapticAdvancedPreferences
 import org.fcitx.fcitx5.android.utils.parcelable
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.utils.parcelable
@@ -248,8 +250,18 @@ fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
                         onWebDavSync = if (route.category == PrefCategory.Advanced) {
                             { navigateTo(AppRoute.WebDavSync) }
                         } else null,
+                        onOpenSubpage = { key ->
+                            if (key == HapticAdvancedPreferences.SCREEN_KEY) navigateTo(AppRoute.HapticAdvanced)
+                        },
                     )
                 }
+            }
+            // custom: 高级触感配置子页，独立路由以保留正确的返回栈
+            entry<AppRoute.HapticAdvanced> {
+                ManagedPrefsScreen(
+                    category = AppPrefs.getInstance().hapticAdvanced,
+                    onBack = navBackIfCanPop(),
+                )
             }
             entry<AppRoute.WebDavSync> {
                 WebDavSyncScreen(onBack = navBackIfCanPop())

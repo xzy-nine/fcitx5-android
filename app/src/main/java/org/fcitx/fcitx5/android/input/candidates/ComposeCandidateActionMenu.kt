@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.core.CandidateAction
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.data.InputFeedbacks
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import org.fcitx.fcitx5.android.input.dependency.fcitx
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.ui.AppListPopup
@@ -85,7 +86,7 @@ class ComposeCandidateActionMenu :
             watchCandidates(version)
             val decorView = service.window.window?.decorView
             if (decorView != null && decorView.isAttachedToWindow) {
-                InputFeedbacks.hapticFeedback(decorView, longPress = true)
+                InputFeedbacks.hapticFeedback(decorView, KeyHaptic.LongPress)
             }
         }
     }

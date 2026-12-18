@@ -41,6 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.InputFeedbacks
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -145,7 +146,7 @@ internal fun ClipboardSegmentFlow(
                         delay(longPressTimeout)
                         if (dragState.moved) return@launch
                         dragState.dragging = true
-                        InputFeedbacks.hapticFeedback(view, longPress = true)
+                        InputFeedbacks.hapticFeedback(view, KeyHaptic.LongPress)
                         dragState.applyRange(segments.size, currentOnSelectionChange)
                     }
 

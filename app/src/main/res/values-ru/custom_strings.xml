@@ -3,4 +3,26 @@
     <string name="split_keyboard">Разделенная клавиатура</string>
     <string name="split_keyboard_blank_ratio">Доля пустого пространства разделенной клавиатуры</string>
     <string name="split_keyboard_threshold">Порог разделенной клавиатуры (Ш/В)</string>
+
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">Расширенная тактильная обратная связь</string>
+    <string name="button_haptic_advanced_summary">Сила и резкость для каждой клавиши, пересчёт и пороги</string>
+    <string name="group_haptic_shape">Отклик по клавишам</string>
+    <string name="group_haptic_scaling">Пересчёт силы</string>
+    <string name="group_haptic_thresholds">Пороги эффектов</string>
+    <string name="button_haptic_press_strength">Сила нажатия</string>
+    <string name="button_haptic_long_press_strength">Сила долгого нажатия</string>
+    <string name="button_haptic_key_up_strength">Сила отпускания</string>
+    <string name="button_haptic_press_sharpness">Резкость нажатия</string>
+    <string name="button_haptic_long_press_sharpness">Резкость долгого нажатия</string>
+    <string name="button_haptic_key_up_sharpness">Резкость отпускания</string>
+    <string name="button_haptic_duration_reference">Длительность при полной силе</string>
+    <string name="button_haptic_tick_boost">Усиление лёгкого щелчка</string>
+    <string name="button_haptic_min_primitive_scale">Минимальная сила примитива</string>
+    <string name="button_haptic_min_duration_scale">Минимальный коэффициент длительности</string>
+    <string name="button_haptic_tick_floor">Порог резкости щелчка</string>
+    <string name="button_haptic_thud_ceiling">Порог резкости тяжёлого удара</string>
+    <string name="button_haptic_tuned_click_floor">Порог силы щелчка</string>
+    <string name="button_haptic_tuned_heavy_floor">Порог силы тяжёлого щелчка</string>
 </resources>

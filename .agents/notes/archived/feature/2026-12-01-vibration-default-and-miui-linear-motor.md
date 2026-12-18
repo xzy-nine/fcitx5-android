@@ -1,6 +1,7 @@
 # Agent Note: 按键振动默认值与 MIUI 线性马达优先
 
 Status: implemented
+Archived: 2026-12-18
 
 ## Problem
 

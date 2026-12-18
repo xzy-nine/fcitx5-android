@@ -61,6 +61,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.InputFeedbacks
+import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs.PunctuationPosition
@@ -739,7 +740,7 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
     if (env.spec.longPressPopup != null) {
         longPressJob = env.scope.launch {
             delay(env.longPressDelay().toLong())
-            InputFeedbacks.hapticFeedback(env.view, longPress = true)
+            InputFeedbacks.hapticFeedback(env.view, KeyHaptic.LongPress)
             // 不置 longPressTriggered：弹层不消费长按（长按监听返回 false），
             // 因此不抑制松手时的 Press。
             env.showLongPressPopup()
@@ -748,7 +749,7 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
         val longPressAction = env.spec.longPressAction
         longPressJob = env.scope.launch {
             delay(env.longPressDelay().toLong())
-            InputFeedbacks.hapticFeedback(env.view, longPress = true)
+            InputFeedbacks.hapticFeedback(env.view, KeyHaptic.LongPress)
             longPressTriggered = true
             env.action(longPressAction)
         }
@@ -777,9 +778,8 @@ private suspend fun AwaitPointerEventScope.runKeyGesture(env: KeyGestureEnv) {
             if (!change.pressed) {
                 // ---- UP：先处理弹层触发，再关预览气泡 ----
                 change.consume()
-                // 松手反馈走 KEYBOARD_RELEASE 分支（keyUp = true 时 hapticFeedback 的非长按分支），
-                // 用按压振动时长/幅度 + KEYBOARD_RELEASE 常量；长按分支会让 keyUp 参数形同虚设
-                InputFeedbacks.hapticFeedback(env.view, longPress = false, keyUp = true)
+                // 松手反馈用按压时长与幅度播放，系统常量路径对应 KEYBOARD_RELEASE
+                InputFeedbacks.hapticFeedback(env.view, KeyHaptic.KeyUp)
                 // 注意顺序：弹层的 onPopupTrigger 必须先于 Preview 的 DismissAction。若先 Dismiss
                 // 会 removeContainer，
                 // 随后的 TriggerAction 拿不到待触发动作 → 只会上屏默认值或什么都不上屏。

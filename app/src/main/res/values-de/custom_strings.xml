@@ -3,4 +3,26 @@
     <string name="split_keyboard">Geteilte Tastatur</string>
     <string name="split_keyboard_blank_ratio">Leerraumverhältnis der geteilten Tastatur</string>
     <string name="split_keyboard_threshold">Schwellenwert der geteilten Tastatur (B/H)</string>
+
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">Erweiterte Haptik</string>
+    <string name="button_haptic_advanced_summary">Stärke und Schärfe je Taste, Umrechnung und Schwellen</string>
+    <string name="group_haptic_shape">Verhalten je Taste</string>
+    <string name="group_haptic_scaling">Stärkeumrechnung</string>
+    <string name="group_haptic_thresholds">Effektschwellen</string>
+    <string name="button_haptic_press_strength">Stärke beim Drücken</string>
+    <string name="button_haptic_long_press_strength">Stärke bei langem Druck</string>
+    <string name="button_haptic_key_up_strength">Stärke beim Loslassen</string>
+    <string name="button_haptic_press_sharpness">Schärfe beim Drücken</string>
+    <string name="button_haptic_long_press_sharpness">Schärfe bei langem Druck</string>
+    <string name="button_haptic_key_up_sharpness">Schärfe beim Loslassen</string>
+    <string name="button_haptic_duration_reference">Dauer bei voller Stärke</string>
+    <string name="button_haptic_tick_boost">Verstärkung leichter Klicks</string>
+    <string name="button_haptic_min_primitive_scale">Minimale Primitivstärke</string>
+    <string name="button_haptic_min_duration_scale">Minimaler Dauerfaktor</string>
+    <string name="button_haptic_tick_floor">Schärfeschwelle für leichte Klicks</string>
+    <string name="button_haptic_thud_ceiling">Schärfeschwelle für schwere Klicks</string>
+    <string name="button_haptic_tuned_click_floor">Stärkeschwelle für Klicks</string>
+    <string name="button_haptic_tuned_heavy_floor">Stärkeschwelle für schwere Klicks</string>
 </resources>

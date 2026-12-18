@@ -392,4 +392,25 @@
     <string name="voice_preprocess_fallback_no_speech_dropped">未检测到语音，已丢弃</string>
     <string name="voice_preprocess_low_level">拾音电平偏低，门限按相对值推算</string>
     <string name="voice_preprocess_truncated">已按输出上限截断</string>
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">高级触感</string>
+    <string name="button_haptic_advanced_summary">逐键强度与锐度、折算与档位阈值</string>
+    <string name="group_haptic_shape">逐键手感</string>
+    <string name="group_haptic_scaling">强度折算</string>
+    <string name="group_haptic_thresholds">效果阈值</string>
+    <string name="button_haptic_press_strength">按下强度</string>
+    <string name="button_haptic_long_press_strength">长按强度</string>
+    <string name="button_haptic_key_up_strength">松开强度</string>
+    <string name="button_haptic_press_sharpness">按下锐度</string>
+    <string name="button_haptic_long_press_sharpness">长按锐度</string>
+    <string name="button_haptic_key_up_sharpness">松开锐度</string>
+    <string name="button_haptic_duration_reference">满强度时长</string>
+    <string name="button_haptic_tick_boost">微弱点击强度补偿</string>
+    <string name="button_haptic_min_primitive_scale">组合原语最小强度</string>
+    <string name="button_haptic_min_duration_scale">时长最小折算系数</string>
+    <string name="button_haptic_tick_floor">清脆点击锐度阈值</string>
+    <string name="button_haptic_thud_ceiling">厚重点击锐度阈值</string>
+    <string name="button_haptic_tuned_click_floor">调校点击强度阈值</string>
+    <string name="button_haptic_tuned_heavy_floor">调校重击强度阈值</string>
 </resources>

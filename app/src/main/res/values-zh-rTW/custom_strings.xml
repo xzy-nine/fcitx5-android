@@ -194,4 +194,26 @@
     <string name="voice_preprocess_fallback_no_speech_dropped">未偵測到語音，已丟棄</string>
     <string name="voice_preprocess_low_level">收音電平偏低，門限按相對值推算</string>
     <string name="voice_preprocess_truncated">已按輸出上限截斷</string>
+
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">進階觸感</string>
+    <string name="button_haptic_advanced_summary">逐鍵強度與銳度、折算與檔位閾值</string>
+    <string name="group_haptic_shape">逐鍵手感</string>
+    <string name="group_haptic_scaling">強度折算</string>
+    <string name="group_haptic_thresholds">效果閾值</string>
+    <string name="button_haptic_press_strength">按下強度</string>
+    <string name="button_haptic_long_press_strength">長按強度</string>
+    <string name="button_haptic_key_up_strength">鬆開強度</string>
+    <string name="button_haptic_press_sharpness">按下銳度</string>
+    <string name="button_haptic_long_press_sharpness">長按銳度</string>
+    <string name="button_haptic_key_up_sharpness">鬆開銳度</string>
+    <string name="button_haptic_duration_reference">滿強度時長</string>
+    <string name="button_haptic_tick_boost">微弱點擊強度補償</string>
+    <string name="button_haptic_min_primitive_scale">組合原語最小強度</string>
+    <string name="button_haptic_min_duration_scale">時長最小折算係數</string>
+    <string name="button_haptic_tick_floor">清脆點擊銳度閾值</string>
+    <string name="button_haptic_thud_ceiling">厚重點擊銳度閾值</string>
+    <string name="button_haptic_tuned_click_floor">調校點擊強度閾值</string>
+    <string name="button_haptic_tuned_heavy_floor">調校重擊強度閾值</string>
 </resources>

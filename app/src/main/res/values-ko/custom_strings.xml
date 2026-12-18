@@ -3,4 +3,26 @@
     <string name="split_keyboard">분할 키보드</string>
     <string name="split_keyboard_blank_ratio">분할 키보드 공백 비율</string>
     <string name="split_keyboard_threshold">분할 키보드 임계값 (너비/높이)</string>
+
+
+    <!-- Custom: advanced haptic tuning -->
+    <string name="button_haptic_advanced_title">고급 진동 설정</string>
+    <string name="button_haptic_advanced_summary">키별 세기와 선명도, 환산과 임계값</string>
+    <string name="group_haptic_shape">키별 진동감</string>
+    <string name="group_haptic_scaling">세기 환산</string>
+    <string name="group_haptic_thresholds">효과 임계값</string>
+    <string name="button_haptic_press_strength">누름 세기</string>
+    <string name="button_haptic_long_press_strength">길게 누름 세기</string>
+    <string name="button_haptic_key_up_strength">떼기 세기</string>
+    <string name="button_haptic_press_sharpness">누름 선명도</string>
+    <string name="button_haptic_long_press_sharpness">길게 누름 선명도</string>
+    <string name="button_haptic_key_up_sharpness">떼기 선명도</string>
+    <string name="button_haptic_duration_reference">최대 세기 지속 시간</string>
+    <string name="button_haptic_tick_boost">틱 클릭 세기 보정</string>
+    <string name="button_haptic_min_primitive_scale">프리미티브 최소 세기</string>
+    <string name="button_haptic_min_duration_scale">지속 시간 최소 계수</string>
+    <string name="button_haptic_tick_floor">틱 선명도 임계값</string>
+    <string name="button_haptic_thud_ceiling">썸 선명도 임계값</string>
+    <string name="button_haptic_tuned_click_floor">튜닝 클릭 세기 임계값</string>
+    <string name="button_haptic_tuned_heavy_floor">튜닝 강한 클릭 세기 임계값</string>
 </resources>
