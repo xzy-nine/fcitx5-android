@@ -7,13 +7,14 @@ import org.gradle.api.JavaVersion
 
 object Versions {
 
-    // NOTE: miuix 0.9.4-rc01 ships JVM 21 bytecode, so project bytecode target must be >= 21
+    // NOTE: miuix 0.9.5-rc06 ships JVM 21 bytecode, so project bytecode target must be >= 21
     val java = JavaVersion.VERSION_21
-    // NOTE: miuix 0.9.4-rc01 (+ androidx compose 1.12.0-rc01) requires compileSdk >= 37 and minSdk >= 24
+    // NOTE: miuix 0.9.5-rc06 (+ androidx compose 1.13.0) requires compileSdk >= 37 and minSdk >= 24
     // custom: bump minSdk to 26 for jieba-analysis WordDictionary.loadUserDict(Path) which
     // relies on java.nio.file.Files.newBufferedReader (API 26+)
     // custom: bump minSdk to 33 to support miuix-blur (RenderEffect/API 33) for the frosted top bar
     const val compileSdk = 37
+    const val compileSdkMinor = 2
     const val minSdk = 33
     // custom: 目标 SDK 37 才会启用 Android 17 的本地网络访问限制
     // （targetSdk < 37 时局域网访问由 INTERNET 隐式授予，ACCESS_LOCAL_NETWORK 不生效）

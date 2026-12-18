@@ -28,14 +28,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -115,11 +113,10 @@ fun HandwritingGestureDemoScreen(onBack: (() -> Unit)?) {
  */
 @Composable
 private fun GestureTryCanvas() {
-    val context = LocalContext.current
+    val (context, scope) = rememberPageScope()
 
     val points = remember { mutableStateListOf<StrokePoint>() }
     var result by remember { mutableStateOf<HandwritingStrokeKind?>(null) }
-    val scope = rememberCoroutineScope()
     val inkColor = MiuixTheme.colorScheme.onSurface
 
     Column(modifier = Modifier.padding(horizontal = 12.dp)) {

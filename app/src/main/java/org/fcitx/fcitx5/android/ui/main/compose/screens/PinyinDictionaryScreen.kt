@@ -6,18 +6,14 @@
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,7 +24,6 @@ import org.fcitx.fcitx5.android.data.pinyin.PinyinDictManager
 import org.fcitx.fcitx5.android.data.pinyin.dict.LibIMEDictionary
 import org.fcitx.fcitx5.android.data.pinyin.dict.PinyinDictionary
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
-import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.utils.importErrorDialog
@@ -41,20 +36,14 @@ import androidx.compose.ui.res.stringResource
  */
 @Composable
 fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-pinyin-dict") }
-    var entries by remember { mutableStateOf<List<PinyinDictionary>>(emptyList()) }
+    val (context, scope) = rememberPageScope()
+    val fcitx: FcitxConnection = rememberFcitxConnection("compose-pinyin-dict")
+    var entries by remember { mutableStateOf(PinyinDictManager.listDictionaries()) }
     var pendingDelete by remember { mutableStateOf<LibIMEDictionary?>(null) }
 
     fun reload() {
         entries = PinyinDictManager.listDictionaries()
         fcitx.runIfReady { reloadPinyinDict() }
-    }
-
-    DisposableEffect(Unit) {
-        entries = PinyinDictManager.listDictionaries()
-        onDispose { FcitxDaemon.disconnect("compose-pinyin-dict") }
     }
 
     fun importUri(uri: Uri) {
@@ -72,10 +61,8 @@ fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) importUri(uri)
+    val importLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
+        importUri(uri)
     }
 
     LaunchedEffect(initialUri) {

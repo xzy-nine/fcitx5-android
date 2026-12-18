@@ -7,12 +7,10 @@ package org.fcitx.fcitx5.android.ui.main.compose.screens
 
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,7 +20,6 @@ import org.fcitx.fcitx5.android.core.getPunctuationConfig
 import org.fcitx.fcitx5.android.data.punctuation.PunctuationManager
 import org.fcitx.fcitx5.android.data.punctuation.PunctuationMapEntry
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
-import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsEmptyPlaceholder
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleThreeFieldDialog
@@ -37,8 +34,8 @@ fun PunctuationScreen(
     lang: String?,
     onBack: (() -> Unit)?,
 ) {
-    val scope = rememberCoroutineScope()
-    val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-punctuation") }
+    val (_, scope) = rememberPageScope()
+    val fcitx: FcitxConnection = rememberFcitxConnection("compose-punctuation")
     val effectiveLang = lang ?: "zh_CN"
     var loading by remember { mutableStateOf(true) }
     var loadFailed by remember { mutableStateOf(false) }
@@ -68,12 +65,6 @@ fun PunctuationScreen(
             loadFailed = true
         }
         loading = false
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            FcitxDaemon.disconnect("compose-punctuation")
-        }
     }
 
     fun save() {

@@ -13,10 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -49,10 +47,11 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import timber.log.Timber
@@ -96,8 +95,7 @@ private fun WebDavLoginDialog(
     onSave: (serverUrl: String, username: String, password: String, deviceName: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     // Android 17 起访问局域网 WebDAV 服务器需要「本地网络」权限
     val localNetworkGate = rememberLocalNetworkPermissionGate()
     var show by remember { mutableStateOf(true) }
@@ -148,7 +146,7 @@ private fun WebDavLoginDialog(
                 trailingIcon = {
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(
-                            imageVector = if (showPassword) MiuixIcons.Hide else MiuixIcons.Show,
+                            painter = rememberSymbolPainter(if (showPassword) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                             contentDescription = null,
                         )
                     }
@@ -220,8 +218,7 @@ private fun WebDavLoginDialog(
 
 @Composable
 fun WebDavSyncScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     // Android 17 起访问局域网 WebDAV 服务器需要「本地网络」权限
     val localNetworkGate = rememberLocalNetworkPermissionGate()
     val initial = remember { WebDavSyncConfig.load() }

@@ -19,10 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +37,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -50,8 +49,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  */
 @Composable
 fun BroadcastScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     val prefs = AppPrefs.getInstance().broadcast
     var enabled by remember { mutableStateOf(prefs.enabled.getValue()) }
     var pairingCode by remember { mutableStateOf("") }
@@ -124,9 +122,9 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
                         onClick = { copyPairingCode() },
                         startAction = {
                             Icon(
-                                MiuixIcons.Lock,
-                                null,
-                                Modifier.size(22.dp),
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Lock),
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         },

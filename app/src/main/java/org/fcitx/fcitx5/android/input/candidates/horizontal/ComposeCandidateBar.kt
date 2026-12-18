@@ -54,8 +54,9 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
  * 候选列表容器。
@@ -466,7 +467,7 @@ private fun ExpandButton(
         minHeight = size,
     ) {
         Icon(
-            if (isExpanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+            painter = rememberSymbolPainter(if (isExpanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1),
             contentDescription = stringResource(
                 if (isExpanded) R.string.candidate_collapse else R.string.candidate_expand
             ),

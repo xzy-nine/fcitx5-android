@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.market.MarketCategories
@@ -51,7 +50,7 @@ private fun ModelCategoryEntry(
     category: MarketCategory,
     onOpen: (MarketCategory) -> Unit,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     // 同步查询（downloadedCount / selectedModelId）不是 Compose State，靠 revision 驱动重组
     // 读 revision 即订阅重组（downloadedCount / selectedModelId 是同步查询、不是 State）
     val revision by category.revision.collectAsState()

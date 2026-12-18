@@ -14,7 +14,8 @@ import org.fcitx.fcitx5.android.R
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /** 页面新增用的悬浮按钮：带 16dp 外边距与加号图标。 */
 @Composable
@@ -23,6 +24,6 @@ fun AddFloatingActionButton(onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.padding(16.dp),
     ) {
-        Icon(MiuixIcons.Add, stringResource(R.string.add))
+        Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
     }
 }

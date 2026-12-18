@@ -10,7 +10,6 @@
  */
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.market.MarketCategory
 import org.fcitx.fcitx5.android.data.market.MarketDownloadState
@@ -52,11 +52,12 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -68,7 +69,7 @@ fun ModelMarketScreen(
     category: MarketCategory,
     onBack: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     // 同步查询（isDownloaded / selectedModelId）不是 Compose State，靠 revision 驱动重组
     val revision by category.revision.collectAsState()
     val models by category.models.collectAsState()
@@ -79,10 +80,8 @@ fun ModelMarketScreen(
     val importingName by category.importingName.collectAsState()
     val selectedModelId = remember(revision, category) { category.selectedModelId(context) }
     // 手动导入清单外模型（仅支持导入的分类）。走 SAF GetContent，不需要存储权限。
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) category.importModel(context, uri)
+    val importLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
+        category.importModel(context, uri)
     }
     // 系统语言（或用户已选语言）对应的基础语言键：该语言及其全部地区变体置顶
     val preferredKeys = remember(revision, category) {
@@ -137,14 +136,14 @@ fun ModelMarketScreen(
             if (category.supportsImport) {
                 IconButton(onClick = { importLauncher.launch("*/*") }) {
                     Icon(
-                        imageVector = MiuixIcons.Add,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                         contentDescription = stringResource(R.string.market_model_import),
                     )
                 }
             }
             IconButton(onClick = { category.refreshIndex(context) }) {
                 Icon(
-                    imageVector = MiuixIcons.Refresh,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                     contentDescription = stringResource(R.string.market_index_refresh),
                 )
             }
@@ -367,7 +366,7 @@ private fun ModelGroupCard(
             )
             Spacer(Modifier.width(4.dp))
             Icon(
-                imageVector = if (expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                painter = rememberSymbolPainter(if (expanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
@@ -503,7 +502,7 @@ private fun ModelStateLine(model: MarketModel, downloaded: Boolean, includeSize:
 private fun DeleteModelButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
-            imageVector = MiuixIcons.Delete,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
             contentDescription = stringResource(R.string.market_model_delete),
             modifier = Modifier.size(20.dp),
         )

@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -37,10 +36,11 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -48,7 +48,7 @@ fun VoiceProviderConfigScreen(
     providerId: String,
     onBack: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     val provider = OnlineAsrRegistry.byId(providerId)
     val title = provider?.let { stringResource(it.nameRes) }
         ?: stringResource(R.string.voice_online_provider)
@@ -78,7 +78,7 @@ fun VoiceProviderConfigScreen(
                     summary = stringResource(R.string.voice_provider_configured),
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Ok,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 8.dp),
@@ -119,7 +119,7 @@ private fun SettingField(setting: OnlineSetting) {
                 {
                     IconButton(onClick = { visible = !visible }) {
                         Icon(
-                            imageVector = if (visible) MiuixIcons.Hide else MiuixIcons.Show,
+                            painter = rememberSymbolPainter(if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                             contentDescription = null,
                         )
                     }

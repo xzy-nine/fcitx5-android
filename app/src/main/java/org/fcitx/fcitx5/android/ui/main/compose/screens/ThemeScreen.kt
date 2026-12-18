@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,7 +67,8 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.UUID
@@ -78,8 +78,7 @@ import java.util.UUID
  */
 @Composable
 fun ThemeScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     var selectedTab by remember { mutableIntStateOf(0) }
     val pagerState = rememberPagerState { 2 }
     var themes by remember { mutableStateOf(ThemeManager.getAllThemes()) }
@@ -201,7 +200,7 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
                     onClick = { showNewDialog = true },
                     modifier = Modifier.padding(16.dp),
                 ) {
-                    Icon(MiuixIcons.Add, stringResource(R.string.add))
+                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
                 }
             }
         },

@@ -9,16 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -40,10 +36,12 @@ import org.fcitx.fcitx5.android.utils.queryFileName
 import org.fcitx.fcitx5.android.utils.toast
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Import
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Import
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -55,17 +53,10 @@ fun DataScreen(
     onBack: (() -> Unit)?,
     onOpenWebDavSync: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val fcitx = remember { FcitxDaemon.connect("compose-data-settings") }
+    val (context, scope) = rememberPageScope()
+    val fcitx = rememberFcitxConnection("compose-data-settings")
     var exportTime by remember { mutableLongStateOf(0L) }
     var confirmImport by remember { mutableStateOf(false) }
-
-    DisposableEffect(fcitx) {
-        onDispose {
-            FcitxDaemon.disconnect("compose-data-settings")
-        }
-    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -129,7 +120,7 @@ fun DataScreen(
                             context.toast(e)
                         }
                     },
-                    startAction = { dataRowIcon(MiuixIcons.Folder) },
+                    startAction = { dataRowIcon(MiuixIcons.Symbol.Folder) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.export_user_data),
@@ -141,19 +132,19 @@ fun DataScreen(
                             exportLauncher.launch("fcitx5-android_${iso8601UTCDateTime(exportTime)}.zip")
                         }
                     },
-                    startAction = { dataRowIcon(MiuixIcons.UploadCloud) },
+                    startAction = { dataRowIcon(MiuixIcons.Symbol.UploadCloud) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.import_user_data),
                     summary = stringResource(R.string.data_import_summary),
                     onClick = { confirmImport = true },
-                    startAction = { dataRowIcon(MiuixIcons.Import) },
+                    startAction = { dataRowIcon(MiuixIcons.Symbol.Import) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.webdav_settings_title),
                     summary = stringResource(R.string.webdav_advanced_summary),
                     onClick = onOpenWebDavSync,
-                    startAction = { dataRowIcon(MiuixIcons.UploadCloud) },
+                    startAction = { dataRowIcon(MiuixIcons.Symbol.UploadCloud) },
                 )
             }
         }
@@ -173,9 +164,9 @@ fun DataScreen(
 }
 
 @Composable
-private fun dataRowIcon(icon: ImageVector) {
+private fun dataRowIcon(symbol: VariableSymbol) {
     Icon(
-        imageVector = icon,
+        painter = rememberSymbolPainter(symbol),
         contentDescription = null,
         tint = MiuixTheme.colorScheme.onBackground,
         modifier = Modifier

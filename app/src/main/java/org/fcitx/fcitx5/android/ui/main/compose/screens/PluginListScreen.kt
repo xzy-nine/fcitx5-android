@@ -22,10 +22,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -42,8 +40,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
  * Compose renderer for the plugin list (replaces the View-based PluginFragment).
@@ -51,8 +50,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
  */
 @Composable
 fun PluginListScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     var synced by remember { mutableStateOf<DataManager.PluginSet?>(null) }
     var detected by remember { mutableStateOf<DataManager.PluginSet?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -152,7 +150,7 @@ fun PluginListScreen(onBack: (() -> Unit)?) {
                     ArrowPreference(
                         title = stringResource(R.string.plugin_needs_reload),
                         startAction = {
-                            Icon(MiuixIcons.Info, null, Modifier.size(20.dp))
+                            Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Info), null, Modifier.size(20.dp))
                         },
                         onClick = {
                             DataManager.addOnNextSyncedCallback {

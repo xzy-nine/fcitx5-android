@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
  * 可移动按钮的图标按钮（工具栏行与更多页按钮池共用）。
@@ -130,7 +131,7 @@ fun ToolbarButtonIcon(
             modifier = modifier,
         )
         is ToolbarIcon.Vector -> Icon(
-            imageVector = icon.image,
+            painter = rememberSymbolPainter(icon.symbol),
             contentDescription = contentDescription,
             tint = tint,
             modifier = modifier,

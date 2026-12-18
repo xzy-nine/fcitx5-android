@@ -7,22 +7,18 @@ package org.fcitx.fcitx5.android.ui.main.compose.screens
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.data.voice.VoicePermissionHelper
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.voice.VoiceModelStore
 import org.fcitx.fcitx5.android.data.voice.VoicePermissionState
 import org.fcitx.fcitx5.android.data.voice.online.OnlineAsrRegistry
@@ -34,10 +30,11 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -59,27 +56,14 @@ fun VoiceInputSettingsScreen(
     onOpenPreprocessDebug: () -> Unit,
     onOpenProviderConfig: (String) -> Unit,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     val prefs = AppPrefs.getInstance().voice
     val kbdPrefs = AppPrefs.getInstance().keyboard
 
     // ManagedPreference 不是 Compose State：用版本号驱动重组（与 ManagedPrefsScreen 同一做法）。
     // 本页同时读 voice 与 keyboard 两个分类（preferredVoiceInput 属于 keyboard），
     // 监听器须在两个 provider 上都注册——provider 的 fireChange 只通知注册在它自己身上的监听器。
-    var version by remember { mutableIntStateOf(0) }
-    DisposableEffect(prefs, kbdPrefs) {
-        val listener = object : ManagedPreferenceProvider.OnChangeListener {
-            override fun onChange(key: String) {
-                version += 1
-            }
-        }
-        prefs.registerOnChangeListener(listener)
-        kbdPrefs.registerOnChangeListener(listener)
-        onDispose {
-            prefs.unregisterOnChangeListener(listener)
-            kbdPrefs.unregisterOnChangeListener(listener)
-        }
-    }
+    val version = rememberPreferenceVersion(prefs, kbdPrefs)
 
     val enabled = remember(version) { prefs.voiceInputEnabled.getValue() }
     val useLocal = remember(version) { prefs.voiceUseLocal.getValue() }
@@ -155,7 +139,7 @@ fun VoiceInputSettingsScreen(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Tune,
+                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune),
                                             contentDescription = stringResource(R.string.voice_provider_settings),
                                             modifier = Modifier.size(20.dp),
                                         )

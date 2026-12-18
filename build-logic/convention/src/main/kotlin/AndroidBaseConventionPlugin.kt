@@ -16,6 +16,7 @@ open class AndroidBaseConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         target.extensions.configure<CommonExtension> {
             compileSdk = Versions.compileSdk
+            compileSdkMinor = Versions.compileSdkMinor
             buildToolsVersion = target.buildToolsVersion
             defaultConfig.apply {
                 minSdk = Versions.minSdk

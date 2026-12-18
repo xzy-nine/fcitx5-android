@@ -1792,7 +1792,7 @@ private class StylusInkView(
     }
 
     /** 会话结束时丢弃未完成的笔画（该笔不会再收到 UP）。 */
-    fun cancelCurrentStroke() = synchronized(lock) {
+    fun cancelCurrentStroke(): Unit = synchronized(lock) {
         if (current == null) return
         current = null
         invalidate()

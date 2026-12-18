@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,14 +24,14 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.AddonInfo
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
-import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -45,8 +44,7 @@ fun AddonListScreen(
     onOpenConfig: (String, String) -> Unit,
     onBack: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
-    val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-addonlist") }
+    val fcitx: FcitxConnection = rememberFcitxConnection("compose-addonlist")
     val scope = remember {
         CoroutineScope(SupervisorJob() + Dispatchers.Main)
     }
@@ -73,7 +71,6 @@ fun AddonListScreen(
         }
         onDispose {
             fcitx.runIfReady { save() }
-            FcitxDaemon.disconnect("compose-addonlist")
             scope.cancel()
         }
     }
@@ -126,7 +123,7 @@ fun AddonListScreen(
                             IconButton(
                                 onClick = { onOpenConfig(entry.displayName, entry.uniqueName) },
                             ) {
-                                Icon(MiuixIcons.Tune, stringResource(R.string.edit), Modifier.size(20.dp))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune), stringResource(R.string.edit), Modifier.size(20.dp))
                             }
                         }
                     },

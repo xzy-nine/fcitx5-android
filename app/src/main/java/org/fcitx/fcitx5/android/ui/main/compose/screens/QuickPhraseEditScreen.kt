@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +42,7 @@ fun QuickPhraseEditScreen(
     fileName: String,
     onBack: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     val quickPhrase: QuickPhrase? = remember(fileName) {
         QuickPhraseManager.listQuickPhrase().firstOrNull { it.file.name == fileName }
     }

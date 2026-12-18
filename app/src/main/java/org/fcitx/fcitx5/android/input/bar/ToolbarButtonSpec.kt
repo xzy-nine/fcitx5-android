@@ -5,10 +5,10 @@
 package org.fcitx.fcitx5.android.input.bar
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.graphics.vector.ImageVector
 import org.fcitx.fcitx5.android.R
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 
 /**
  * 按钮图标的两种来源。
@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.icon.extended.Edit
  */
 sealed interface ToolbarIcon {
     data class Res(val id: Int) : ToolbarIcon
-    data class Vector(val image: ImageVector) : ToolbarIcon
+    data class Vector(val symbol: VariableSymbol) : ToolbarIcon
 }
 
 /**
@@ -42,7 +42,7 @@ object ToolbarButtonSpec {
         ToolbarButton.Clipboard -> ToolbarIcon.Res(R.drawable.ic_clipboard)
         ToolbarButton.Tune -> ToolbarIcon.Res(R.drawable.ic_baseline_tune_24)
         ToolbarButton.Voice -> ToolbarIcon.Res(R.drawable.ic_baseline_keyboard_voice_24)
-        ToolbarButton.Handwriting -> ToolbarIcon.Vector(MiuixIcons.Edit)
+        ToolbarButton.Handwriting -> ToolbarIcon.Vector(MiuixIcons.Symbol.Edit)
         ToolbarButton.SplitKeyboard -> ToolbarIcon.Res(
             if (splitKeyboardEnabled) R.drawable.ic_baseline_keyboard_24
             else R.drawable.ic_split_keyboard

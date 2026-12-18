@@ -11,14 +11,11 @@
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
@@ -28,7 +25,6 @@ import org.fcitx.fcitx5.android.data.handwriting.GoogleDigitalInkEngine
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingEngineKind
 import org.fcitx.fcitx5.android.data.handwriting.XiaomiHandwritingEngine
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -55,20 +51,11 @@ fun HandwritingSettingsScreen(
     onOpenModels: () -> Unit,
     onOpenGestureDemo: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     val prefs = AppPrefs.getInstance().handwriting
 
     // ManagedPreference 不是 Compose State：用版本号驱动重组（与语音设置页同一做法）
-    var version by remember { mutableIntStateOf(0) }
-    DisposableEffect(prefs) {
-        val listener = object : ManagedPreferenceProvider.OnChangeListener {
-            override fun onChange(key: String) {
-                version += 1
-            }
-        }
-        prefs.registerOnChangeListener(listener)
-        onDispose { prefs.unregisterOnChangeListener(listener) }
-    }
+    val version = rememberPreferenceVersion(prefs)
 
     val enabled = remember(version) { prefs.handwritingInputEnabled.getValue() }
     val autoCommit = remember(version) { prefs.handwritingAutoCommit.getValue() }

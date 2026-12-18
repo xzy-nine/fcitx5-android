@@ -61,9 +61,10 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.ui.res.stringResource
@@ -140,7 +141,7 @@ fun InputMethodListScreen(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(MiuixIcons.Back, stringResource(R.string.back), Modifier.size(24.dp))
+                            Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Back), stringResource(R.string.back), Modifier.size(24.dp))
                         }
                     }
                 },
@@ -152,7 +153,7 @@ fun InputMethodListScreen(
                 FloatingActionButton(
                     onClick = { showAddPicker = true },
                 ) {
-                    Icon(MiuixIcons.Add, stringResource(R.string.add))
+                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
                 }
             }
         },
@@ -223,7 +224,7 @@ fun InputMethodListScreen(
                             cardModifier = Modifier.fillMaxWidth(),
                             trailing = {
                                 // drag handle: non-interactive decoration, excluded from a11y tree
-                                Icon(MiuixIcons.More, null, Modifier.size(20.dp))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), null, Modifier.size(20.dp))
                             },
                         )
                     }

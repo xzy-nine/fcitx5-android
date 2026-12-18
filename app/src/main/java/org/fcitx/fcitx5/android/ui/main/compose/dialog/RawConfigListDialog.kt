@@ -36,10 +36,11 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.window.WindowListPopup
@@ -147,7 +148,7 @@ fun RawConfigListEditDialog(
                                 },
                                 enabled = index > 0,
                             ) {
-                                Icon(MiuixIcons.ExpandLess, null, Modifier.size(20.dp))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandLess), null, Modifier.size(20.dp))
                             }
                             IconButton(
                                 onClick = {
@@ -158,10 +159,10 @@ fun RawConfigListEditDialog(
                                 },
                                 enabled = index < entries.lastIndex,
                             ) {
-                                Icon(MiuixIcons.ExpandMore, null, Modifier.size(20.dp))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1), null, Modifier.size(20.dp))
                             }
                             IconButton(onClick = { entries.removeAt(index) }) {
-                                Icon(MiuixIcons.Delete, null, Modifier.size(20.dp))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), null, Modifier.size(20.dp))
                             }
                         }
                     }
@@ -207,7 +208,7 @@ fun RawConfigListEditDialog(
                                     }
                                 },
                             ) {
-                                Icon(MiuixIcons.Add, null, Modifier.size(20.dp))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), null, Modifier.size(20.dp))
                             }
                         }
                     }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
@@ -23,28 +22,30 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.AppRecording
-import top.yukonga.miuix.kmp.icon.extended.Backup
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.Merge
-import top.yukonga.miuix.kmp.icon.extended.Messages
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.MoreCircle
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Store
-import top.yukonga.miuix.kmp.icon.extended.Translate
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.AppRecording
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Merge
+import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Store
+import top.yukonga.miuix.kmp.icon.symbol.Translate
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private data class HomeDestination(
     @StringRes val title: Int,
-    val icon: ImageVector,
+    val icon: VariableSymbol,
     val route: AppRoute,
 )
 
@@ -61,14 +62,14 @@ fun HomeScreen(
         actions = {
             IconButton(onClick = onSearch) {
                 Icon(
-                    MiuixIcons.Search,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                     contentDescription = stringResource(R.string.search),
                     modifier = Modifier.size(24.dp),
                 )
             }
             IconButton(onClick = { onOpenUrl(Const.faqUrl) }) {
                 Icon(
-                    MiuixIcons.Help,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Help),
                     contentDescription = stringResource(R.string.help),
                     modifier = Modifier.size(24.dp),
                 )
@@ -115,7 +116,7 @@ private fun HomeCard(
             ArrowPreference(
                 title = stringResource(dest.title),
                 startAction = {
-                    Icon(dest.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                    Icon(painter = rememberSymbolPainter(dest.icon), contentDescription = null, modifier = Modifier.size(24.dp))
                 },
                 onClick = { onNavigate(dest.route) },
             )
@@ -124,36 +125,36 @@ private fun HomeCard(
 }
 
 private val homeFcitxItems = listOf(
-    HomeDestination(R.string.global_options, MiuixIcons.Tune, AppRoute.RawConfigHost(
+    HomeDestination(R.string.global_options, MiuixIcons.Symbol.Tune, AppRoute.RawConfigHost(
         RawConfigHostType.GlobalConfig)),
-    HomeDestination(R.string.input_methods, MiuixIcons.Translate, AppRoute.InputMethodList),
-    HomeDestination(R.string.addons, MiuixIcons.Merge, AppRoute.AddonList),
-    HomeDestination(R.string.developer, MiuixIcons.Info, AppRoute.Developer),
-    HomeDestination(R.string.about, MiuixIcons.MoreCircle, AppRoute.About),
-    HomeDestination(R.string.data_management, MiuixIcons.Backup, AppRoute.Data),
+    HomeDestination(R.string.input_methods, MiuixIcons.Symbol.Translate, AppRoute.InputMethodList),
+    HomeDestination(R.string.addons, MiuixIcons.Symbol.Merge, AppRoute.AddonList),
+    HomeDestination(R.string.developer, MiuixIcons.Symbol.Info, AppRoute.Developer),
+    HomeDestination(R.string.about, MiuixIcons.Symbol.MoreCircle, AppRoute.About),
+    HomeDestination(R.string.data_management, MiuixIcons.Symbol.Backup, AppRoute.Data),
 )
 
 private val homePhysicalKeyboardItems = listOf(
-    HomeDestination(R.string.hotkey, MiuixIcons.Tune, AppRoute.RawConfigHost(RawConfigHostType.PhysicalHotkey)),
-    HomeDestination(R.string.candidates_window, MiuixIcons.ListView, AppRoute.Prefs(PrefCategory.Candidates)),
+    HomeDestination(R.string.hotkey, MiuixIcons.Symbol.Tune, AppRoute.RawConfigHost(RawConfigHostType.PhysicalHotkey)),
+    HomeDestination(R.string.candidates_window, MiuixIcons.Symbol.ListView, AppRoute.Prefs(PrefCategory.Candidates)),
 )
 
 private val homeAndroidItems = listOf(
-    HomeDestination(R.string.virtual_keyboard, MiuixIcons.GridView, AppRoute.Prefs(PrefCategory.Keyboard)),
-    HomeDestination(R.string.clipboard, MiuixIcons.Copy, AppRoute.Prefs(PrefCategory.Clipboard)),
-    HomeDestination(R.string.emoji_and_symbols, MiuixIcons.Messages, AppRoute.Prefs(PrefCategory.Symbols)),
-    HomeDestination(R.string.plugins, MiuixIcons.Layers, AppRoute.PluginList),
-    HomeDestination(R.string.advanced, MiuixIcons.More, AppRoute.Prefs(PrefCategory.Advanced)),
+    HomeDestination(R.string.virtual_keyboard, MiuixIcons.Symbol.GridView, AppRoute.Prefs(PrefCategory.Keyboard)),
+    HomeDestination(R.string.clipboard, MiuixIcons.Symbol.Copy, AppRoute.Prefs(PrefCategory.Clipboard)),
+    HomeDestination(R.string.emoji_and_symbols, MiuixIcons.Symbol.Messages, AppRoute.Prefs(PrefCategory.Symbols)),
+    HomeDestination(R.string.plugins, MiuixIcons.Symbol.Layers, AppRoute.PluginList),
+    HomeDestination(R.string.advanced, MiuixIcons.Symbol.More, AppRoute.Prefs(PrefCategory.Advanced)),
 )
 
 /** custom: 分支特有功能（上游没有的能力集中在这里，避免混进上游分组） */
 private val homeCustomItems = listOf(
-    HomeDestination(R.string.voice_input, MiuixIcons.AppRecording, AppRoute.VoiceInputSettings),
-    HomeDestination(R.string.handwriting_input, MiuixIcons.Edit, AppRoute.HandwritingSettings),
+    HomeDestination(R.string.voice_input, MiuixIcons.Symbol.AppRecording, AppRoute.VoiceInputSettings),
+    HomeDestination(R.string.handwriting_input, MiuixIcons.Symbol.Edit, AppRoute.HandwritingSettings),
     // 模型市场父页（各分类入口）；各设置页仍直达自己的分类子页
     HomeDestination(
         R.string.voice_model_market,
-        MiuixIcons.Store,
+        MiuixIcons.Symbol.Store,
         AppRoute.ModelMarketHome,
     ),
 )

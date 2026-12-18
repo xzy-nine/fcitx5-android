@@ -18,10 +18,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -40,21 +38,18 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceUi
 import org.fcitx.fcitx5.android.data.prefs.titleString
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.EditValueDialog
 import org.fcitx.fcitx5.android.ui.main.compose.screens.PageScaffold
+import org.fcitx.fcitx5.android.ui.main.compose.screens.rememberPageScope
+import org.fcitx.fcitx5.android.ui.main.compose.screens.rememberPreferenceVersion
 import org.fcitx.fcitx5.android.data.prefs.EditTextFloatUi
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.VerticalSplit
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -77,20 +72,8 @@ fun ManagedPrefsScreen(
     showTopBar: Boolean = true,
     onOpenSubpage: (String) -> Unit = {},
 ) {
-    val context = LocalContext.current
-    var version by remember { mutableIntStateOf(0) }
-
-    DisposableEffect(category) {
-        val listener = object : ManagedPreferenceProvider.OnChangeListener {
-            override fun onChange(key: String) {
-                version += 1
-            }
-        }
-        category.registerOnChangeListener(listener)
-        onDispose {
-            category.unregisterOnChangeListener(listener)
-        }
-    }
+    val context = rememberPageScope().context
+    val version = rememberPreferenceVersion(category)
 
     val highlightColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.15f)
     val listState = rememberLazyListState()
@@ -270,7 +253,7 @@ private fun PrefIconRow(icon: PrefIcon) {
         )
 
         is PrefIcon.Vector -> Icon(
-            imageVector = icon.image,
+            painter = rememberSymbolPainter(icon.symbol),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onBackground,
             modifier = Modifier

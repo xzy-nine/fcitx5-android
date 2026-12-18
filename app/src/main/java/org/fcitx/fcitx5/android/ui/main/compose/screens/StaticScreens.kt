@@ -13,10 +13,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
@@ -59,7 +57,6 @@ fun AboutScreen(
     onNavigate: (AppRoute) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
-    val context = LocalContext.current
     PageScaffold(title = stringResource(R.string.about), onBack = onBack) {
         item {
             SettingsCard {
@@ -115,7 +112,7 @@ fun LicensesScreen(
     onBack: (() -> Unit)?,
     onOpenUrl: (String) -> Unit,
 ) {
-    val context = LocalContext.current
+    val (context, _) = rememberPageScope()
     var libs by remember { mutableStateOf<List<Library>?>(null) }
     var multiLicenseTarget by remember { mutableStateOf<Pair<String, List<License>>?>(null) }
 
@@ -192,8 +189,7 @@ fun LicensesScreen(
 
 @Composable
 fun DeveloperScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     var restartConfirm by remember { mutableStateOf(false) }
     var syncConfirm by remember { mutableStateOf(false) }
     var nukeConfirm by remember { mutableStateOf(false) }

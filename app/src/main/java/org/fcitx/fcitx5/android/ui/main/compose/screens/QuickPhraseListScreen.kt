@@ -5,16 +5,13 @@
 
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,8 +37,7 @@ fun QuickPhraseListScreen(
     onEdit: (String) -> Unit,
     onBack: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     var entries by remember {
         mutableStateOf(QuickPhraseManager.listQuickPhrase())
     }
@@ -53,10 +49,7 @@ fun QuickPhraseListScreen(
         entries = QuickPhraseManager.listQuickPhrase()
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val importLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
         scope.launch {
             val fileName = context.contentResolver.queryFileName(uri)
                 ?: return@launch

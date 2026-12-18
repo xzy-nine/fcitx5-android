@@ -7,14 +7,11 @@ package org.fcitx.fcitx5.android.ui.main.compose.screens
 
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,7 +20,6 @@ import org.fcitx.fcitx5.android.core.reloadPinyinCustomPhrase
 import org.fcitx.fcitx5.android.data.pinyin.CustomPhraseManager
 import org.fcitx.fcitx5.android.data.pinyin.customphrase.PinyinCustomPhrase
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
-import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleThreeFieldDialog
@@ -50,9 +46,8 @@ private data class TranslateAndLabels(
  */
 @Composable
 fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val fcitx: FcitxConnection = remember { FcitxDaemon.connect("compose-pinyin-custom-phrase") }
+    val (context, scope) = rememberPageScope()
+    val fcitx: FcitxConnection = rememberFcitxConnection("compose-pinyin-custom-phrase")
     var loading by remember { mutableStateOf(true) }
     val listState = rememberEditableListState<PinyinCustomPhrase>()
     val entries = listState.entries
@@ -82,10 +77,6 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
             CustomPhraseManager.load()?.toList() ?: emptyList()
         }
         loading = false
-    }
-
-    DisposableEffect(Unit) {
-        onDispose { FcitxDaemon.disconnect("compose-pinyin-custom-phrase") }
     }
 
     fun save() {

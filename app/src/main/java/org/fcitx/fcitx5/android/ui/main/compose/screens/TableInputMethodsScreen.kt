@@ -8,16 +8,13 @@ package org.fcitx.fcitx5.android.ui.main.compose.screens
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
@@ -44,8 +41,7 @@ private var IMPORT_ID = 0
  */
 @Composable
 fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val (context, scope) = rememberPageScope()
     var entries by remember { mutableStateOf(TableManager.inputMethods()) }
     var deleteTarget by remember { mutableStateOf<TableBasedInputMethod?>(null) }
     var replaceTarget by remember { mutableStateOf<TableBasedInputMethod?>(null) }
@@ -81,10 +77,7 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
         )
     }
 
-    val zipLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val zipLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
         scope.launch {
             val fileName = context.contentResolver.queryFileName(uri) ?: return@launch
             if (!fileName.endsWith(".zip")) {
@@ -108,11 +101,8 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
         }
     }
 
-    val replaceLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val im = replaceTarget ?: return@rememberLauncherForActivityResult
+    val replaceLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
+        val im = replaceTarget ?: return@rememberUriLauncher
         scope.launch {
             replaceTarget = null
             val dictName = context.contentResolver.queryFileName(uri) ?: return@launch

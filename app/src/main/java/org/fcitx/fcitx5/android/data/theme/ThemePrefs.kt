@@ -18,7 +18,10 @@ import org.fcitx.fcitx5.android.data.prefs.PrefIcon
 import org.fcitx.fcitx5.android.data.prefs.drawableIcon as iconOf
 import org.fcitx.fcitx5.android.data.prefs.miuixIcon as vectorOf
 import top.yukonga.miuix.kmp.icon.MiuixIcons as Icons
-import top.yukonga.miuix.kmp.icon.extended.*
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HorizontalSplit
+import top.yukonga.miuix.kmp.icon.symbol.Theme
 
 class ThemePrefs(sharedPreferences: SharedPreferences) :
     ManagedPreferenceCategory(R.string.theme, sharedPreferences) {
@@ -40,15 +43,15 @@ class ThemePrefs(sharedPreferences: SharedPreferences) :
         return pref
     }
 
-    val keyBorder = switch(R.string.key_border, "key_border", true, icon = vectorOf(Icons.GridView))
+    val keyBorder = switch(R.string.key_border, "key_border", true, icon = vectorOf(Icons.Symbol.GridView))
 
     val keyBorderStroke = switch(
         R.string.key_border_stroke, "key_border_stroke", true,
-        icon = vectorOf(Icons.GridView),
+        icon = vectorOf(Icons.Symbol.GridView),
         enableUiOn = { keyBorder.getValue() }
     )
 
-    val keyRippleEffect = switch(R.string.key_ripple_effect, "key_ripple_effect", true, icon = vectorOf(Icons.Theme))
+    val keyRippleEffect = switch(R.string.key_ripple_effect, "key_ripple_effect", true, icon = vectorOf(Icons.Symbol.Theme))
 
     val keyHorizontalMargin: ManagedPreference.PInt
     val keyHorizontalMarginLandscape: ManagedPreference.PInt
@@ -65,7 +68,7 @@ class ThemePrefs(sharedPreferences: SharedPreferences) :
             0,
             24,
             "dp",
-            icon = vectorOf(Icons.GridView)
+            icon = vectorOf(Icons.Symbol.GridView)
         )
         keyHorizontalMargin = primary
         keyHorizontalMarginLandscape = secondary
@@ -86,16 +89,16 @@ class ThemePrefs(sharedPreferences: SharedPreferences) :
             0,
             24,
             "dp",
-            icon = vectorOf(Icons.GridView)
+            icon = vectorOf(Icons.Symbol.GridView)
         )
         keyVerticalMargin = primary
         keyVerticalMarginLandscape = secondary
     }
 
-    val keyRadius = int(R.string.key_radius, "key_radius", 10, 0, 48, "dp", icon = vectorOf(Icons.GridView))
+    val keyRadius = int(R.string.key_radius, "key_radius", 10, 0, 48, "dp", icon = vectorOf(Icons.Symbol.GridView))
 
     val textEditingButtonRadius =
-        int(R.string.text_editing_button_radius, "text_editing_button_radius", 8, 0, 48, "dp", icon = vectorOf(Icons.Edit))
+        int(R.string.text_editing_button_radius, "text_editing_button_radius", 8, 0, 48, "dp", icon = vectorOf(Icons.Symbol.Edit))
 
     val clipboardEntryRadius =
         int(R.string.clipboard_entry_radius, "clipboard_entry_radius", 12, 0, 48, "dp", icon = iconOf(R.drawable.ic_clipboard))
@@ -123,7 +126,7 @@ class ThemePrefs(sharedPreferences: SharedPreferences) :
         R.string.navbar_background,
         "navbar_background",
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) NavbarBackground.Full else NavbarBackground.ColorOnly,
-        icon = vectorOf(Icons.HorizontalSplit),
+        icon = vectorOf(Icons.Symbol.HorizontalSplit),
         // 35+ forces edge to edge
         enableUiOn = { Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM }
     ).apply {
