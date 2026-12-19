@@ -41,6 +41,7 @@ import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineStart
@@ -161,6 +163,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         window.window?.let {
             navbarMgr.evaluate(it, isVirtualKeyboard)
         }
+        // 虚拟键盘恢复时面板重新进入组合；物理模式隐藏面板后触摸区域可能仍是物理模式的划分，
+        // 而恢复后的面板若回到原位不会触发几何回调，故在这里显式请求重算。
+        if (isVirtualKeyboard) requestInsetsRecompute()
     }
 
     // custom: 触控笔 UI 模式：进入后**撤下键盘**，IME 只剩浮动工具箱。
@@ -290,7 +295,15 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                         containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         contentWindowInsets = WindowInsets(0),
                         snackbarHost = {
-                            org.fcitx.fcitx5.android.input.ui.AppSnackbarHost(rootSnackbarHost)
+                            // 根 Scaffold 铺满 IME 窗口，Snackbar 默认贴窗口底边；
+                            // Full 导航栏背景下这段底边落在系统导航栏之下，按面板预留的 inset 上移。
+                            val navBarInsetDp = with(LocalDensity.current) {
+                                (inputView.value?.panelState?.navBarInsetPx ?: 0).toDp()
+                            }
+                            org.fcitx.fcitx5.android.input.ui.AppSnackbarHost(
+                                state = rootSnackbarHost,
+                                modifier = Modifier.padding(bottom = navBarInsetDp),
+                            )
                         },
                     ) {
                         Box(
