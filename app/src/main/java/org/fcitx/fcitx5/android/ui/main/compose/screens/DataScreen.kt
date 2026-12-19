@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,6 +71,8 @@ fun DataScreen(
                     }
                 }
                 context.toast(R.string.done)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 context.toast(e)
             }
@@ -97,6 +100,8 @@ fun DataScreen(
                 // delay exit to ensure Notification and Toast have been created
                 delay(400.milliseconds)
                 AppUtil.exit()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 FcitxDaemon.startFcitx()
                 context.importErrorDialog(e)

@@ -33,13 +33,15 @@ object UserDataDirectories {
         beforeCopy: ((File) -> Unit)? = null,
     ): T = ZipInputStream(src).use { zipStream ->
         withTempDir { tempDir ->
-            val extracted = zipStream.extract(tempDir)
-            val metadataFile = extracted.find { it.name == "metadata.json" }
-                ?: errorRuntime(R.string.exception_user_data_metadata)
+            val topLevel = zipStream.extract(tempDir)
+            val importRoot = if (topLevel.size == 1 && topLevel[0].isDirectory) topLevel[0] else tempDir
+            val metadataFile = File(importRoot, "metadata.json")
+            if (!metadataFile.exists())
+                errorRuntime(R.string.exception_user_data_metadata)
             val metadata = decode(metadataFile.readText())
             if (!verify(metadata))
                 errorRuntime(R.string.exception_user_data_package_name_mismatch)
-            importPartitions(tempDir, beforeCopy)
+            importPartitions(importRoot, beforeCopy)
             metadata
         }
     }

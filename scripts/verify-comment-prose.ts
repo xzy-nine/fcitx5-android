@@ -10,7 +10,7 @@
  * 模板自身出现解释性注释应改写或就地豁免，不积累存量。
  *
  * 用法：tsx scripts/verify-comment-prose.ts [--staged] [--update]
- *   --staged  只查本次暂存的 scripts 目录 TypeScript 文件，供 pre-commit 使用。
+ *   --staged  只查 git 暂存区的 scripts 目录 TypeScript 文件，供 pre-commit 使用。
  *   --update  按当前扫描结果重写基线。
  *
  * @module scripts/verify-comment-prose
