@@ -41,17 +41,18 @@ import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineStart
@@ -85,6 +86,7 @@ import org.fcitx.fcitx5.android.input.clipboard.ClipboardDictFeeder
 import org.fcitx.fcitx5.android.input.cursor.CursorRange
 import org.fcitx.fcitx5.android.input.cursor.CursorTracker
 import org.fcitx.fcitx5.android.input.handwriting.StylusHandwritingController
+import org.fcitx.fcitx5.android.input.panel.ImePanel
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
 import org.fcitx.fcitx5.android.utils.alpha
@@ -161,6 +163,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         window.window?.let {
             navbarMgr.evaluate(it, isVirtualKeyboard)
         }
+        // 虚拟键盘恢复时面板重新进入组合；物理模式隐藏面板后触摸区域可能仍是物理模式的划分，
+        // 而恢复后的面板若回到原位不会触发几何回调，故在这里显式请求重算。
+        if (isVirtualKeyboard) requestInsetsRecompute()
     }
 
     // custom: 触控笔 UI 模式：进入后**撤下键盘**，IME 只剩浮动工具箱。
@@ -253,124 +258,132 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     /**
      * Builds the IME input view as a single root [ComposeView].
      *
-     * The [InputView] is embedded through `AndroidView` as the bottom layer of the root
-     * composition, and all Compose layers (key popups / floating candidates / keyboard tune /
-     * toolbar drag / global dialogs) are placed above it inside the same composition.
-     * A sibling ComposeView above InputView would swallow every touch because Miuix's Scaffold
-     * attaches a full-size pointer node to its Surface.
+     * The panel and all Compose layers (key popups / floating candidates / keyboard tune /
+     * toolbar drag / global dialogs) are rendered in one root composition, with the root
+     * [Scaffold] providing the popup and snackbar host for every window.
      *
-     * The child's lifetime is driven by [DisposableEffect] inside the root composition, keyed on
-     * the theme / rebuild counter / stylus mode: a key change (or the composition itself being
-     * disposed when this host is replaced) removes the old instance and installs a fresh one.
+     * The [InputView] lifetime is driven by [DisposableEffect] inside the root composition, keyed on
+     * the theme / rebuild counter / stylus mode. The root view also listens to window insets and
+     * writes the navigation bar inset into the panel state.
      */
     private fun createComposeInputView(): View {
-        return ComposeView(this).apply {
-            setContent {
-                // 深浅跟随键盘主题（themeState），与各窗口宿主口径一致：
-                // IME 底色由 fcitx 主题决定，常与系统深浅不一致
-                val keyboardIsLight = androidx.compose.ui.graphics.Color(
-                    themeState.value.colors.keyboardColor
-                ).luminance() > 0.5f
-                val colorSchemeMode = if (keyboardIsLight) ColorSchemeMode.Light
-                else ColorSchemeMode.Dark
-                MiuixTheme(controller = remember(colorSchemeMode) { ThemeController(colorSchemeMode) }) {
-                    // 根组合自带一层 Scaffold：它负责渲染在这里的弹层（重置确认、输入法选择）。
-                    // MiuixPopupHost 由 CompositionLocal 传递、跨不过 ComposeView 边界，
-                    // 因此各 InputWindow 另有自己的 Scaffold（见 createComposeWindowView）；
-                    // miuix 支持多个 Scaffold 并存，各自管理隔离的弹层状态。
-                    val rootSnackbarHost = remember { SnackbarHostState() }
-                    CompositionLocalProvider(
-                        org.fcitx.fcitx5.android.input.ui.LocalAppSnackbarHost provides rootSnackbarHost,
-                    ) {
+        val root = ComposeView(this)
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val navBarInset = if (prefs.advanced.ignoreSystemWindowInsets.getValue()) {
+                0
+            } else {
+                getNavBarBottomInset(insets)
+            }
+            inputView.value?.panelState?.navBarInsetPx = navBarInset
+            insets
+        }
+        root.setContent {
+            // 深浅跟随键盘主题（themeState），IME 底色由 fcitx 主题决定，常与系统深浅不一致
+            val keyboardIsLight = androidx.compose.ui.graphics.Color(
+                themeState.value.colors.keyboardColor
+            ).luminance() > 0.5f
+            val colorSchemeMode = if (keyboardIsLight) ColorSchemeMode.Light
+            else ColorSchemeMode.Dark
+            MiuixTheme(controller = remember(colorSchemeMode) { ThemeController(colorSchemeMode) }) {
+                // 根组合是全部窗口与全局层的唯一弹层／Snackbar 宿主。
+                val rootSnackbarHost = remember { SnackbarHostState() }
+                CompositionLocalProvider(
+                    org.fcitx.fcitx5.android.input.ui.LocalAppSnackbarHost provides rootSnackbarHost,
+                ) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         contentWindowInsets = WindowInsets(0),
                         snackbarHost = {
-                            org.fcitx.fcitx5.android.input.ui.AppSnackbarHost(rootSnackbarHost)
+                            // 根 Scaffold 铺满 IME 窗口，Snackbar 默认贴窗口底边；
+                            // Full 导航栏背景下这段底边落在系统导航栏之下，按面板预留的 inset 上移。
+                            val navBarInsetDp = with(LocalDensity.current) {
+                                (inputView.value?.panelState?.navBarInsetPx ?: 0).toDp()
+                            }
+                            org.fcitx.fcitx5.android.input.ui.AppSnackbarHost(
+                                state = rootSnackbarHost,
+                                modifier = Modifier.padding(bottom = navBarInsetDp),
+                            )
                         },
                     ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .onSizeChanged { ColdStartTrace.markOnce("rootBoxSized") }
-                    ) {
-                        val theme = themeState.value
-                        val nonce = recreateNonce.value
-                        val stylusUi = stylusUiActive.value
-                        // InputView 由组合生命周期驱动：键变化或组合销毁时移除旧实例。
-                        // 触控笔 UI 下不创建（键盘压根不在，触摸交给应用）。
-                        DisposableEffect(theme, nonce, stylusUi) {
-                            if (!stylusUi) {
-                                val created = InputView(this@FcitxInputMethodService, fcitx, theme)
-                                inputView.value = created
-                                inputDeviceMgr.setInputView(created)
-                                // A recreated InputView is blank: [InputView.startInput] only ever
-                                // runs from onStartInputView, so replay the ongoing session here to
-                                // feed EditorInfo/capFlags to the keyboard components and to the
-                                // return key drawable.
-                                currentEditorInfo?.let { info ->
-                                    created.startInput(info, capabilityFlags, currentRestarting)
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .onSizeChanged { ColdStartTrace.markOnce("rootBoxSized") }
+                        ) {
+                            val theme = themeState.value
+                            val nonce = recreateNonce.value
+                            val stylusUi = stylusUiActive.value
+                            // InputView 由组合生命周期驱动：键变化或组合销毁时释放旧实例。
+                            // 触控笔 UI 下不创建（键盘不显示，触摸交给应用）。
+                            DisposableEffect(theme, nonce, stylusUi) {
+                                if (!stylusUi) {
+                                    val created = InputView(this@FcitxInputMethodService, fcitx, theme)
+                                    inputView.value = created
+                                    inputDeviceMgr.setInputView(created)
+                                    // A recreated InputView is blank: replay the ongoing session here to
+                                    // feed EditorInfo/capFlags to the keyboard components and to the
+                                    // return key drawable.
+                                    currentEditorInfo?.let { info ->
+                                        created.startInput(info, capabilityFlags, currentRestarting)
+                                    }
+                                    root.requestApplyInsets()
+                                    onDispose {
+                                        created.release()
+                                        if (inputView.value === created) inputView.value = null
+                                        inputDeviceMgr.clearInputView(created)
+                                    }
+                                } else {
+                                    onDispose { }
                                 }
-                                onDispose {
-                                    if (inputView.value === created) inputView.value = null
-                                    inputDeviceMgr.clearInputView(created)
-                                }
-                            } else {
-                                onDispose { }
                             }
-                        }
-                        ColdStartTrace.markOnce("inputViewSynced")
-                        inputView.value?.let { iv ->
-                            key(iv) {
-                                AndroidView(
-                                    factory = { iv },
+                            ColdStartTrace.markOnce("inputViewSynced")
+                            val iv = inputView.value
+                            if (iv != null && iv.panelState.keyboardVisible) {
+                                // 面板以 InputView 实例为键：实例替换时重建整棵面板组合，
+                                // 回调与候选内容随之重新绑定；同一实例内的重组复用状态。
+                                key(iv) {
+                                    ImePanel(iv, Modifier.fillMaxSize())
+                                }
+                            }
+                            // 全局覆盖层：位于面板之上，无 pointer handler 的区域触摸穿透到面板。
+                            if (iv != null) {
+                                iv.popup.PopupOverlayContent(Modifier.fillMaxSize())
+                                ColdStartTrace.markOnce("overlay:popup")
+                                floatingCandidates.state.OverlayContent(Modifier.fillMaxSize())
+                                ColdStartTrace.markOnce("overlay:floatingCandidates")
+                                // Custom: 键盘调校浮层（Compose IME 覆盖层）
+                                iv.keyboardTune.OverlayContent(Modifier.fillMaxSize())
+                                ColdStartTrace.markOnce("overlay:keyboardTune")
+                                // Custom: 工具栏布局拖动浮层（幽灵图标 + 目标槽高亮）。
+                                org.fcitx.fcitx5.android.input.bar.ToolbarDragOverlay(
+                                    drag = iv.toolbarEdit.drag,
                                     modifier = Modifier.fillMaxSize(),
                                 )
+                                ColdStartTrace.markOnce("overlay:toolbarDrag")
+                                GlobalLayerHost(
+                                    toolbarEdit = iv.toolbarEdit,
+                                    clipboardDeleteAll = iv.clipboardDeleteAll,
+                                    candidateActionMenu = iv.candidateActionMenu,
+                                    clipboardActionMenu = iv.clipboardActionMenu,
+                                    statusAreaMenu = iv.statusAreaMenu,
+                                )
+                                // 输入法选择层与「缺少输入法」提示：同为根组合的 miuix 弹层
+                                org.fcitx.fcitx5.android.input.dialog.InputMethodPickerOverlay(
+                                    component = iv.inputMethodPicker,
+                                )
+                            }
+                            // 冷启动阶段计时：覆盖层组合首次完成
+                            SideEffect {
+                                ColdStartTrace.markOnce("compose")
+                                ColdStartTrace.pass("root")
                             }
                         }
-                        // 按键弹窗层 / 候选操作菜单覆盖层：宿主在 InputView 之上，
-                        // 无 pointer handler 的区域触摸穿透到下层 InputView。
-                        val iv = inputView.value
-                        if (iv != null) {
-                            iv.popup.PopupOverlayContent(Modifier.fillMaxSize())
-                            ColdStartTrace.markOnce("overlay:popup")
-                            floatingCandidates.state.OverlayContent(Modifier.fillMaxSize())
-                            ColdStartTrace.markOnce("overlay:floatingCandidates")
-                            // Custom: 键盘调校浮层（Compose IME 覆盖层）
-                            iv.keyboardTune.OverlayContent(Modifier.fillMaxSize())
-                            ColdStartTrace.markOnce("overlay:keyboardTune")
-                            // Custom: 工具栏布局拖动浮层（幽灵图标 + 目标槽高亮）。
-                            // 挂在覆盖层组合是为了铺满整个 IME 窗口：被拖按钮与落点分处两个
-                            // ComposeView，只有窗口绝对坐标才能让两者互相命中。
-                            org.fcitx.fcitx5.android.input.bar.ToolbarDragOverlay(
-                                drag = iv.toolbarEdit.drag,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            ColdStartTrace.markOnce("overlay:toolbarDrag")
-                            GlobalLayerHost(
-                                toolbarEdit = iv.toolbarEdit,
-                                clipboardDeleteAll = iv.clipboardDeleteAll,
-                                candidateActionMenu = iv.candidateActionMenu,
-                                clipboardActionMenu = iv.clipboardActionMenu,
-                                statusAreaMenu = iv.statusAreaMenu,
-                            )
-                            // 输入法选择层与「缺少输入法」提示：同为根组合的 miuix 弹层
-                            org.fcitx.fcitx5.android.input.dialog.InputMethodPickerOverlay(
-                                component = iv.inputMethodPicker,
-                            )
-                        }
-                        // 冷启动阶段计时：覆盖层组合首次完成
-                        SideEffect {
-                            ColdStartTrace.markOnce("compose")
-                            ColdStartTrace.pass("root")
-                        }
-                    }
-                    }
                     }
                 }
             }
         }
+        return root
     }
 
     private fun replaceInputViews(theme: Theme) {
@@ -889,8 +902,6 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
-    private var inputViewLocation = intArrayOf(0, 0)
-
     override fun onComputeInsets(outInsets: Insets) {
         // custom: 触控笔 UI：
         // IME 整体不占可见区（contentTopInsets = visibleTopInsets = 屏幕底），
@@ -919,13 +930,18 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             return
         }
         if (inputDeviceMgr.isVirtualKeyboard) {
-            inputView.value?.keyboardView?.getLocationInWindow(inputViewLocation)
             outInsets.apply {
-                // contentTopInsets 取工具栏顶：keyboardView 顶部加上预编辑栏与顶部延伸带高度，
-                // 抵消这两段不计入 IME 可见区的部分。
-                val topPx = inputViewLocation[1] +
-                        (inputView.value?.composePreedit?.heightPx?.value ?: 0) +
-                        (inputView.value?.topExtensionPx ?: 0)
+                // contentTopInsets 取工具栏顶：以面板实测的工具栏位置为准，
+                // 首帧尚未上报时按窗口高度减去工具栏、键盘、底部留白与导航栏 inset 推算。
+                val iv = inputView.value
+                val topPx = if (iv != null) {
+                    val s = iv.panelState
+                    s.toolbarTopInWindowPx.takeIf { it >= 0 }
+                        ?: (decorView.height - iv.toolbarHeightPx - s.keyboardHeightPx -
+                                s.bottomPaddingPx - s.navBarInsetPx)
+                } else {
+                    0
+                }
                 contentTopInsets = topPx
                 visibleTopInsets = topPx
                 touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE

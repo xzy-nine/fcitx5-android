@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * IME 顶部圆角**半径**（dp）：键盘体（[InputView] 的 customBackground）圆角裁剪用。
+ * IME 顶部圆角**半径**（dp）：IME 面板背景层的顶部圆角裁剪用。
  */
 const val IME_TOP_CORNER_RADIUS_DP = 16
 

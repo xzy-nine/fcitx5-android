@@ -5,7 +5,6 @@
 package org.fcitx.fcitx5.android.input.editing
 
 import android.view.KeyEvent
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,15 +17,13 @@ import org.fcitx.fcitx5.android.input.bar.rememberToolbarVisuals
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcastReceiver
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardWindow
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.clipboardManager
 import org.mechdancer.dependency.manager.must
 
 class TextEditingWindow : InputWindow.ExtendedInputWindow<TextEditingWindow>(),
-    ComposeWindow, InputBroadcastReceiver {
+    InputBroadcastReceiver {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
@@ -45,8 +42,6 @@ class TextEditingWindow : InputWindow.ExtendedInputWindow<TextEditingWindow>(),
     private fun sendDirectionKey(keyEventCode: Int) {
         service.sendCombinationKeyEvents(keyEventCode, shift = hasSelection || userSelection)
     }
-
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
 
     @Composable
     override fun Content() {

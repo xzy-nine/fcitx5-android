@@ -351,8 +351,8 @@ class ComposeCandidateComponent :
                 onCandidateLongClick = { index, candidate, windowOffset ->
                     // windowOffset 已是「窗口绝对坐标」（由 CandidateItem 用自身
                     // positionInWindow() + 长按点换算），可直接作为菜单锚点。
-                    // 候选词所在的 ComposeView 与 InputView 同处一棵 View 树
-                    // （window == decorView），故与 showCandidateActionMenu 的坐标约定一致。
+                    // 候选词与工具栏、面板同处根组合，候选坐标与
+                    // showCandidateActionMenu 的窗口绝对坐标约定一致。
                     inputView.showCandidateActionMenu(
                         index,
                         candidate.text,

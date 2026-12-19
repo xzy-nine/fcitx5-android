@@ -5,10 +5,6 @@
 package org.fcitx.fcitx5.android.ui.main.settings.theme
 
 import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Rect
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -44,18 +38,7 @@ import org.fcitx.fcitx5.android.input.keyboard.buildKeyboardVisualsFromPrefs
 import org.fcitx.fcitx5.android.input.keyboard.gapRatioFromBlankPercent
 import org.fcitx.fcitx5.android.input.keyboard.isSplitAllowedByRatio
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
-
-/** 把主题背景 Drawable 转为 Compose 可绘制的位图。 */
-internal fun Drawable.toPreviewImageBitmap(): ImageBitmap {
-    if (this is BitmapDrawable && bitmap != null) return bitmap.asImageBitmap()
-    val width = intrinsicWidth.coerceAtLeast(1)
-    val height = intrinsicHeight.coerceAtLeast(1)
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    bounds = Rect(0, 0, width, height)
-    draw(canvas)
-    return bitmap.asImageBitmap()
-}
+import org.fcitx.fcitx5.android.utils.toImageBitmap
 
 /**
  * 设置页主题预览：按主题渲染 IME 的工具栏与文本键盘。
@@ -108,7 +91,7 @@ fun ThemePreviewContent(
     val drawable = remember(theme, background, visuals.bordered) {
         background ?: theme.backgroundDrawable(visuals.bordered)
     }
-    val image = remember(drawable) { drawable.toPreviewImageBitmap() }
+    val image = remember(drawable) { drawable.toImageBitmap() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         InputFeedbacks.syncSystemPrefs()
     }

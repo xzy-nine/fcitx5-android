@@ -13,13 +13,11 @@ import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.bar.ToolbarIconButton
 import org.fcitx.fcitx5.android.input.bar.rememberToolbarVisuals
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.clipboardManager
 import org.fcitx.fcitx5.android.utils.toast
 
-class EditorInfoWindow : InputWindow.ExtendedInputWindow<EditorInfoWindow>(), ComposeWindow {
+class EditorInfoWindow : InputWindow.ExtendedInputWindow<EditorInfoWindow>() {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
 
@@ -43,8 +41,6 @@ class EditorInfoWindow : InputWindow.ExtendedInputWindow<EditorInfoWindow>(), Co
     override val title by lazy {
         context.getString(R.string.editor_info_inspector)
     }
-
-    override fun onCreateView() = createComposeWindowView(context) { Content() }
 
     override fun barExtension(): (@Composable () -> Unit) = {
         val visuals = rememberToolbarVisuals()

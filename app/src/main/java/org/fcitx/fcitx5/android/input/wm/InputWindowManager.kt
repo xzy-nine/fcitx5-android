@@ -1,180 +1,144 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2023 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.input.wm
 
-import android.view.View
-import android.widget.FrameLayout
-import androidx.compose.ui.platform.ComposeView
-import androidx.transition.Transition
-import androidx.transition.TransitionManager
-import androidx.transition.TransitionSet
-import org.fcitx.fcitx5.android.R
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcastReceiver
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcaster
-import org.fcitx.fcitx5.android.input.dependency.UniqueViewComponent
-import org.fcitx.fcitx5.android.input.dependency.context
 import org.mechdancer.dependency.DynamicScope
+import org.mechdancer.dependency.Dependent
+import org.mechdancer.dependency.UniqueComponent
+import org.mechdancer.dependency.manager.ManagedHandler
+import org.mechdancer.dependency.manager.managedHandler
 import org.mechdancer.dependency.manager.must
 import org.mechdancer.dependency.minusAssign
 import org.mechdancer.dependency.plusAssign
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.frameLayout
-import splitties.views.dsl.core.lParams
-import splitties.views.dsl.core.matchParent
 import timber.log.Timber
 
-class InputWindowManager : UniqueViewComponent<InputWindowManager, FrameLayout>(),
+class InputWindowManager :
+    UniqueComponent<InputWindowManager>(),
+    Dependent,
+    ManagedHandler by managedHandler(),
     InputBroadcastReceiver {
 
-    private val context by manager.context()
     private val broadcaster: InputBroadcaster by manager.must()
     private lateinit var scope: DynamicScope
 
-    private val essentialWindows = mutableMapOf<EssentialWindow.Key, Pair<InputWindow, View?>>()
+    private val essentialWindows = mutableMapOf<EssentialWindow.Key, InputWindow>()
 
-    private var currentWindow: InputWindow? = null
-    private var currentView: View? = null
+    private val currentWindowState = mutableStateOf<InputWindow?>(null)
 
-    private val disableAnimation by AppPrefs.getInstance().advanced.disableAnimation
+    val currentWindow: InputWindow?
+        get() = currentWindowState.value
 
-    private fun prepareAnimation(
-        exitAnimation: Transition?,
-        enterAnimation: Transition?,
-        remove: View,
-        add: View
-    ) {
-        if (disableAnimation)
-            return
-        enterAnimation?.addTarget(add)
-        exitAnimation?.addTarget(remove)
-        TransitionManager.beginDelayedTransition(view, TransitionSet().apply {
-            enterAnimation?.let { addTransition(it) }
-            exitAnimation?.let { addTransition(it) }
-            duration = 100
-        })
-    }
+    private val disableAnimation = AppPrefs.getInstance().advanced.disableAnimation
 
     /**
-     * Associate essential window with its key and add it to scope
-     * If [createView] is `true`, the view will be created immediately.
-     * Otherwise, it will be created on first attach
+     * 关联 essential 窗口与其 key，并加入作用域。
      */
-    fun <R> addEssentialWindow(
-        window: R,
-        createView: Boolean = false
-    ) where R : InputWindow, R : EssentialWindow {
+    fun <R> addEssentialWindow(window: R) where R : InputWindow, R : EssentialWindow {
         if (window.key in essentialWindows) {
-            if (essentialWindows[window.key]!!.first === window)
+            if (essentialWindows[window.key] === window)
                 Timber.d("Skip adding essential window $window")
             else
                 throw IllegalStateException("${window.key} is already occupied")
         }
         scope += window
-        val view = if (createView) createWindowView(window) else null
-        essentialWindows[window.key] = window to view
-    }
-
-    /**
-     * 创建窗口的 View：Compose 窗口走统一的 ComposeView 宿主，其余维持 `onCreateView()` 兜底。
-     *
-     * essential 与非 essential 两条路径共用（D1）：KeyboardWindow 这类 essential 窗口也需要
-     * Compose 宿主，且它的 View 会被缓存复用、不 `disposeComposition()`。
-     */
-    private fun createWindowView(window: InputWindow): View = if (window is ComposeWindow) {
-        createComposeWindowView(context) { window.Content() }
-    } else {
-        window.onCreateView()
+        essentialWindows[window.key] = window
     }
 
     fun getEssentialWindow(windowKey: EssentialWindow.Key) =
-        essentialWindows[windowKey]?.first
+        essentialWindows[windowKey]
             ?: throw IllegalArgumentException("Unable to find essential window associated with $windowKey")
 
     /**
-     * Attach an essential window by key
+     * Attach an essential window by key.
      * IMPORTANT: the window key must be known,
      * i.e. the essential window should be added first via [addEssentialWindow].
-     * Moreover, [attachWindow] can also add the essential window with key.
      */
     fun attachWindow(windowKey: EssentialWindow.Key) {
-        essentialWindows[windowKey]?.let { (window, _) ->
-            attachWindow(window)
-        } ?: throw IllegalStateException("$windowKey is not a known essential window key")
+        essentialWindows[windowKey]?.let { attachWindow(it) }
+            ?: throw IllegalStateException("$windowKey is not a known essential window key")
     }
 
-    /**
-     * Remove an essential window
-     */
     fun removeEssentialWindow(windowKey: EssentialWindow.Key) {
-        val (window, _) = essentialWindows[windowKey]
+        val window = essentialWindows[windowKey]
             ?: throw IllegalStateException("$windowKey is not a known essential window key")
         if (currentWindow === window)
             throw IllegalStateException("$windowKey cannot be removed when it's active")
-        // remove from scope
         scope -= window
-        // remove from map
         essentialWindows.remove(windowKey)
     }
 
     /**
-     * Attach a new window, removing the old one
-     * This function initialize the view for windows and save it for essential windows.
-     * [attachWindow] includes the operation done by [addEssentialWindow].
+     * Attach a new window, removing the old one.
      */
     fun attachWindow(window: InputWindow) {
         if (window === currentWindow)
             Timber.d("Skip attaching $window")
-        val newView = if (window is EssentialWindow) {
-            // keep the view for essential windows
-            essentialWindows[window.key]?.second ?: createWindowView(window)
-                .also { essentialWindows[window.key] = window to it }
-        } else {
-            // add the new window to scope, except essential windows (they are always in scope)
-            scope += window
-            createWindowView(window)
-        }
         if (currentWindow != null) {
             val oldWindow = currentWindow!!
-            val oldView = currentView!!
-            prepareAnimation(
-                oldWindow.exitAnimation(window),
-                window.enterAnimation(oldWindow),
-                oldView,
-                newView
-            )
-            // notify the window that it will be detached
             oldWindow.onDetached()
-            // remove the old window from layout
-            view.removeView(oldView)
-            // 释放非 essential Compose 窗口的 Composition，避免泄漏
-            if (oldWindow !is EssentialWindow && oldView is ComposeView) {
-                oldView.disposeComposition()
-            }
-            // broadcast the old window was removed from layout
             broadcaster.onWindowDetached(oldWindow)
             Timber.d("Detach $oldWindow")
-            // finally remove the old window from scope only if it's not an essential window,
             if (oldWindow !is EssentialWindow)
                 scope -= oldWindow
         }
-        // call before attached for essential window
+        if (window !is EssentialWindow)
+            scope += window
         if (window is EssentialWindow)
             window.beforeAttached()
-        // add the new window to layout
-        view.apply { add(newView, lParams(matchParent, matchParent)) }
-        currentView = newView
-        Timber.d("Attach $window")
-        // notify the window it was attached
         window.onAttached()
-        currentWindow = window
-        // broadcast the new window was added to layout
+        currentWindowState.value = window
         broadcaster.onWindowAttached(window)
+        Timber.d("Attach $window")
     }
 
-    override val view: FrameLayout by lazy { context.frameLayout(R.id.input_window) }
+    /**
+     * 当前窗口的 Compose 内容，窗口切换由窗口自身的 enter/exit 动画驱动。
+     */
+    @Composable
+    fun InputWindowContent(modifier: Modifier = Modifier) {
+        val window = currentWindow
+        AnimatedContent(
+            targetState = window,
+            modifier = modifier,
+            transitionSpec = {
+                if (disableAnimation.getValue()) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    val target = targetState
+                    val initial = initialState
+                    val enter = if (target != null) {
+                        target.enterAnimation(initial ?: target)
+                    } else {
+                        EnterTransition.None
+                    }
+                    val exit = if (initial != null) {
+                        initial.exitAnimation(target ?: initial)
+                    } else {
+                        ExitTransition.None
+                    }
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                }
+            },
+            contentKey = { it },
+            label = "InputWindow",
+        ) { current ->
+            current?.Content()
+        }
+    }
 
     override fun onScopeSetupFinished(scope: DynamicScope) {
         this.scope = scope

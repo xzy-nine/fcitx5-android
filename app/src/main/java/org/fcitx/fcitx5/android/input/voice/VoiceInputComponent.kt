@@ -39,7 +39,7 @@ import timber.log.Timber
  *   复用 fcitx 自己的 composing/选区状态机（不自行写 InputConnection）；
  * - 语音入口的路由（内置面板 vs 回落外部语音输入法）。
  *
- * **面板不再是独立 InputWindow**：改为 [panelVisible] 驱动的覆盖层（见 [VoiceInputCoverHost]），
+ * 面板不是独立 InputWindow：它是 [panelVisible] 驱动的覆盖层（见 [VoicePanelHost]），
  * 键盘窗口保持 attach —— 这样工具栏可见可用、空格长按的手势也不会被窗口切换打断
  * （「物理松手停止」靠键盘侧对长按动作补的 release 回调）。
  */
@@ -74,8 +74,6 @@ class VoiceInputComponent : UniqueComponent<VoiceInputComponent>(), Dependent,
     /** 面板是否显示（覆盖层可见性）。 */
     private val _panelVisible = MutableStateFlow(false)
     val panelVisible: StateFlow<Boolean> = _panelVisible.asStateFlow()
-
-    var panelVisibleListener: ((Boolean) -> Unit)? = null
 
     private var session: VoiceSession? = null
     private var savedMediaVolume = -1
@@ -157,7 +155,6 @@ class VoiceInputComponent : UniqueComponent<VoiceInputComponent>(), Dependent,
         autoReturnOnCommit = returnToKeyboardOnCommit
         committedThisSession = false
         _panelVisible.value = true
-        panelVisibleListener?.invoke(true)
         VoicePermissionState.refresh(context)
         _state.value = _state.value.copy(isVoiceMode = true)
         session().warmUp()
@@ -169,7 +166,6 @@ class VoiceInputComponent : UniqueComponent<VoiceInputComponent>(), Dependent,
         if (!_panelVisible.value) return
         cancelPendingHoldStop()
         _panelVisible.value = false
-        panelVisibleListener?.invoke(false)
         autoReturnOnCommit = false
         committedThisSession = false
         onPanelHidden()
@@ -327,12 +323,11 @@ class VoiceInputComponent : UniqueComponent<VoiceInputComponent>(), Dependent,
     }
 
     /**
-     * 组件销毁（InputView 从窗口摘除）：释放语音会话资源并恢复媒体音量。
+     * 组件销毁（[org.fcitx.fcitx5.android.input.InputView.release]）：释放语音会话资源并恢复媒体音量。
      * 之后组件不应再被使用（DynamicScope 已随 detach 清空）。
      */
     fun release() {
         cancelPendingHoldStop()
-        panelVisibleListener = null
         session?.release()
         session = null
         unmuteMedia()

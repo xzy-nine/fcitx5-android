@@ -290,7 +290,7 @@ fun HandwritingKeyboardLayout(
         scheduleRecognition()
     }
 
-    // 不画整体背景：沿用键盘主题底（`InputView.customBackground`），键区另画「非按键底」色带
+    // 不画整体背景：沿用键盘主题底（`ImePanel` 背景层），键区另画「非按键底」色带
     Column(modifier = modifier.fillMaxSize()) {
 
         Row(modifier = Modifier.fillMaxWidth().weight(1f)) {

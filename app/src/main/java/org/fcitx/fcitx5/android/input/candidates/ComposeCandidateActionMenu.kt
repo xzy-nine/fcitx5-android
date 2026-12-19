@@ -55,7 +55,7 @@ data class CandidateActionMenuState(
 /**
  * 候选操作菜单。
  *
- * 由根组合在 AndroidView(InputView) 之上渲染。外壳用 AppListPopup（miuix OverlayListPopup），
+ * 由根组合在 ImePanel 之上渲染。外壳用 AppListPopup（miuix OverlayListPopup），
  * 定位由 PopupPositionProvider 按窗口绝对锚点计算。候选变化时菜单自动消失。
  */
 class ComposeCandidateActionMenu :

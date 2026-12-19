@@ -32,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.utils.toImageBitmap
 import top.yukonga.miuix.kmp.basic.Icon
 
 enum class ThemeThumbnailState { Normal, Selected, LightMode, DarkMode }
@@ -51,7 +52,7 @@ fun ThemeThumbnail(
 ) {
     val shape = RoundedCornerShape(8.dp)
     val foreground = Color(theme.colors.altKeyTextColor)
-    val backgroundImage = remember(theme) { theme.backgroundDrawable().toPreviewImageBitmap() }
+    val backgroundImage = remember(theme) { theme.backgroundDrawable().toImageBitmap() }
     Box(
         modifier
             .size(128.dp, 92.dp)

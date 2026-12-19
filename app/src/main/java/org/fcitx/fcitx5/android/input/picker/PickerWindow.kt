@@ -4,7 +4,8 @@
  */
 package org.fcitx.fcitx5.android.input.picker
 
-import android.view.View
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
@@ -19,7 +20,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.transition.Transition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -36,16 +36,13 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
 import org.fcitx.fcitx5.android.input.popup.PopupAction
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.EssentialWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.mechdancer.dependency.manager.must
 
 /**
- * Picker 窗口（符号 / Emoji / 颜文字），批次 D-3：由 View 改为 [ComposeWindow]；
- * 排版形态与「展开候选页」一致：
+ * Picker 窗口（符号 / Emoji / 颜文字），排版形态与「展开候选页」一致：
  *
  * - 排版 = [ComposePickerSplitUi]（左栏分类标签 + 中栏上下滚动网格 + 右栏竖排键盘），
  *   三模块（符号 / 表情 / 颜文字）共用同一份实现，风格与展开候选页统一；
@@ -66,7 +63,7 @@ class PickerWindow(
     private val popupPreview: Boolean = true,
     private val followKeyBorder: Boolean = true,
     private val policy: PickerPolicy = DefaultPickerPolicy()
-) : InputWindow.ExtendedInputWindow<PickerWindow>(), EssentialWindow, ComposeWindow {
+) : InputWindow.ExtendedInputWindow<PickerWindow>(), EssentialWindow {
 
     enum class Key : EssentialWindow.Key {
         Symbol,
@@ -116,6 +113,9 @@ class PickerWindow(
     /** [onAttached] 重建分类后自增，驱动 Content 重算平铺分类并复位滚动。 */
     private var modelVersion by mutableIntStateOf(0)
 
+    /** 已完成初始滚动的 [modelVersion]；-1 表示尚未滚动。 */
+    private var initialScrollVersion = -1
+
     /**
      * 提交符号后自增，驱动 Content 重算平铺分类。
      *
@@ -123,9 +123,9 @@ class PickerWindow(
      */
     private var recentVersion by mutableIntStateOf(0)
 
-    override fun enterAnimation(lastWindow: InputWindow): Transition? = null
+    override fun enterAnimation(lastWindow: InputWindow): EnterTransition = EnterTransition.None
 
-    override fun exitAnimation(nextWindow: InputWindow): Transition? = null
+    override fun exitAnimation(nextWindow: InputWindow): ExitTransition = ExitTransition.None
 
     private val keyActionListener = KeyActionListener { action, source ->
         // 右栏上/下翻：位移一整屏行数（复用展开候选页的纯函数与路由约定 "U"/"D"）
@@ -187,9 +187,6 @@ class PickerWindow(
         }
     }
 
-    /** 兜底路径：wm 对 [ComposeWindow] 会走统一 ComposeView 宿主，正常不会调用到这里。 */
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
-
     @Composable
     override fun Content() {
         // 捕获带 MonotonicFrameClock 的 Compose 作用域，供翻页/锚点动画使用（见 scrollPage）
@@ -204,7 +201,10 @@ class PickerWindow(
         // 与 View 一致：初始位置是首个真实符号分类（跳过「⟳最近使用」）；
         // modelVersion 重建（emoji 字形过滤等偏好变化）后同样回到该位置
         LaunchedEffect(modelVersion) {
-            gridState.scrollToItem(gridLayout.sectionStarts.getOrNull(1) ?: 0)
+            if (modelVersion != initialScrollVersion) {
+                initialScrollVersion = modelVersion
+                gridState.scrollToItem(gridLayout.sectionStarts.getOrNull(1) ?: 0)
+            }
         }
 
         // 可见范围变化（等价原来的「翻页」）时关掉长按弹层 / 预览气泡。

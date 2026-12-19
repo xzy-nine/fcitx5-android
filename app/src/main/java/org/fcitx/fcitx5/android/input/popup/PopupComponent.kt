@@ -111,9 +111,9 @@ class PopupComponent :
     /**
      * 弹窗层 Compose 覆盖层内容。
      *
-     * 由根组合（`FcitxInputMethodService.createComposeInputView`）在 `AndroidView(InputView)` 之上
-     * 调用，与键盘内容同处单一 Composition，替代原先独立的 `root` ComposeView 宿主。
-     * 本层**不接收触摸**：Box 无任何 pointer handler，触摸穿透到下方 `AndroidView(InputView)`；
+     * 由根组合（`FcitxInputMethodService.createComposeInputView`）在 ImePanel 之上
+     * 调用，与键盘内容同处单一 Composition。
+     * 本层**不接收触摸**：Box 无任何 pointer handler，触摸穿透到下方 ImePanel；
      * 手势仍由 Compose 键盘侧（`ComposeKey` / `ComposePickerPage` / `ComposeRecentSymbolsPanel`）
      * 捕获后经 [listener] 转发。
      *
