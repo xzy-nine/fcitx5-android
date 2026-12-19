@@ -171,11 +171,9 @@ fun ComposeToolbar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                // 四角裁圆：
-                //  · 上两角与 ImePanel 背景层的圆角裁剪路径重合，
-                //    这里一并写上是为了不依赖父级裁剪，将来父级不再裁也不塌；
-                //  · **下两角是工具栏与键盘区的分界**，必须自己裁 —— IME 的下缘在屏幕边缘，
-                //    由屏幕自身的圆角代劳，所以 IME 不裁下缘，但工具栏下缘不在屏幕边缘。
+                // 四角裁圆：工具栏独立裁剪四角，不依赖父级裁剪。
+                // **下两角是工具栏与键盘区的分界**，必须自己裁 —— IME 的下缘在屏幕边缘，
+                // 由屏幕自身的圆角代劳，所以 IME 不裁下缘，但工具栏下缘不在屏幕边缘。
                 .clip(RoundedCornerShape(16.dp))
                 .background(visuals.barColor)
         ) {

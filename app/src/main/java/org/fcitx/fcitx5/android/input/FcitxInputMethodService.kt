@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -326,7 +327,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                             ColdStartTrace.markOnce("inputViewSynced")
                             val iv = inputView.value
                             if (iv != null && iv.panelState.keyboardVisible) {
-                                ImePanel(iv, Modifier.fillMaxSize())
+                                // 面板以 InputView 实例为键：实例替换时重建整棵面板组合，
+                                // 回调与候选内容随之重新绑定；同一实例内的重组复用状态。
+                                key(iv) {
+                                    ImePanel(iv, Modifier.fillMaxSize())
+                                }
                             }
                             // 全局覆盖层：位于面板之上，无 pointer handler 的区域触摸穿透到面板。
                             if (iv != null) {

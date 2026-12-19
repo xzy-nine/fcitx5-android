@@ -35,7 +35,7 @@ sealed class InputWindow : Dependent {
     @Composable
     abstract fun Content()
 
-    /** 窗口被设为当前窗口之后调用。 */
+    /** 窗口成为当前窗口之前调用；此时窗口管理器的当前窗口仍是旧窗口。 */
     abstract fun onAttached()
 
     /** 窗口不再作为当前窗口之前调用。 */

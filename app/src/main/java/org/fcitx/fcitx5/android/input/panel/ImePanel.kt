@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.input.ColdStartTrace
+import org.fcitx.fcitx5.android.input.IME_TOP_CORNER_RADIUS_DP
 import org.fcitx.fcitx5.android.input.ImeTopExtension
 import org.fcitx.fcitx5.android.input.InputView
 import org.fcitx.fcitx5.android.input.voice.VoicePanelHost
@@ -252,7 +253,7 @@ private fun BackgroundLayer(
     Box(
         modifier = modifier.drawWithContent {
             val top = preeditHeightPx.coerceAtMost(size.height.toInt()).toFloat()
-            val radius = with(density) { 16.dp.toPx() }
+            val radius = with(density) { IME_TOP_CORNER_RADIUS_DP.dp.toPx() }
             val path = Path().apply {
                 moveTo(0f, top + radius)
                 quadraticBezierTo(0f, top, radius, top)
