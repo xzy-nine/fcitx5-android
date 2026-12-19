@@ -7,7 +7,6 @@ package org.fcitx.fcitx5.android.input
 
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
 import android.view.inputmethod.EditorInfo
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
@@ -26,7 +25,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
     private fun setupInputViewEvents(isVirtual: Boolean) {
         val iv = inputView ?: return
         iv.handleEvents = isVirtual
-        iv.visibility = if (isVirtual) View.VISIBLE else View.GONE
+        iv.panelState.keyboardVisible = isVirtual
     }
 
     private fun setupFloatingCandidatesEvents(isVirtual: Boolean) {

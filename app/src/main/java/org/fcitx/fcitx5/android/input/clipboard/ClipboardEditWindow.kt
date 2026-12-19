@@ -5,7 +5,6 @@
 package org.fcitx.fcitx5.android.input.clipboard
 
 import android.content.ClipData
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,10 +22,8 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.clipboardManager
 import org.mechdancer.dependency.manager.must
 
@@ -40,7 +37,7 @@ class ClipboardEditWindow(
     private val entryId: Int = -1,
     private val useLastEntry: Boolean = false,
     private val returnToClipboard: Boolean = false
-) : InputWindow.ExtendedInputWindow<ClipboardEditWindow>(), ComposeWindow {
+) : InputWindow.ExtendedInputWindow<ClipboardEditWindow>() {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
@@ -54,8 +51,6 @@ class ClipboardEditWindow(
     )
     private val segments: StateFlow<List<String>> = _segments.asStateFlow()
     private val insertSpace: StateFlow<Boolean> = _insertSpace.asStateFlow()
-
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
 
     @Composable
     override fun Content() {

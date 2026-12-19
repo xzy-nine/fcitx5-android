@@ -61,7 +61,7 @@ private val MenuActiveCircleSize = 34.dp
  * 按键弹窗层渲染。
  *
  * 由根组合（`FcitxInputMethodService.createComposeInputView`）经 `PopupComponent.OverlayContent()`
- * 渲染在 `AndroidView(InputView)` 之上。
+ * 渲染在 ImePanel 之上。
  * 本层**不接收触摸**：所有手势都由 Compose 键盘侧捕获 —— `ComposeKey`（含数字键盘的符号滑块）、
  * `ComposePickerPage`、`ComposeRecentSymbolsPanel` —— 再通过 [PopupActionListener] 的
  * `ChangeFocusAction` / `TriggerAction` 转发进来，因此这里只做绘制。

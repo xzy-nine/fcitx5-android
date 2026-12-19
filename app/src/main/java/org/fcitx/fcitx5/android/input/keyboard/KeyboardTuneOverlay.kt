@@ -66,10 +66,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * The overlay never covers the toolbar, so the toolbar toggle stays reachable.
  *
- * Ported from the old View `KeyboardTuneOverlay` to a Compose IME overlay layer:
- * the root `Box(fillMaxSize)` fills the IME window, so all coordinates are
- * window-absolute. [TuneMetrics.keyboardRect]/[TuneMetrics.bottomRect] are therefore
- * reported in window-absolute coordinates by the provider in [InputView].
+ * The root `Box(fillMaxSize)` fills the IME window, so all coordinates are window-absolute.
+ * [TuneMetrics.keyboardRect]/[TuneMetrics.bottomRect] are reported in window-absolute
+ * coordinates from the panel state geometry.
  */
 data class TuneMetrics(
     val isLandscape: Boolean,
@@ -325,9 +324,8 @@ class KeyboardTuneCompose(
 
             else -> return
         }
-        // 等 IME 窗口（windowManager.view）完成布局、约束更新生效后再刷新，
-        // 否则卡片读到的 keyboardRect 还是旧的键盘高度。由 InputView 在 updateKeyboardSize
-        // 后通过 doOnLayout{ refresh() } 触发，这里无需手动 syncBox。
+        // 刷新由面板组合依据 panelState.keyboardBodyRectInWindow 与 bottomPaddingPx
+        // 的 LaunchedEffect 在几何更新后触发。
     }
 
     @Composable

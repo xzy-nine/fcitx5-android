@@ -1,15 +1,15 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2023 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.input.wm
 
-import android.view.Gravity
-import android.view.View
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.Composable
-import androidx.transition.Fade
-import androidx.transition.Slide
-import androidx.transition.Transition
 import org.fcitx.fcitx5.android.input.dependency.context
 import org.mechdancer.dependency.Dependent
 import org.mechdancer.dependency.IUniqueComponent
@@ -23,31 +23,22 @@ sealed class InputWindow : Dependent {
 
     protected val context by manager.context()
 
-    /**
-     * Animation when the window is added to the layout
-     */
-    open fun enterAnimation(lastWindow: InputWindow): Transition? = Slide().apply {
-        slideEdge = Gravity.TOP
-    }
+    /** 窗口加入组合时的进场动画。 */
+    open fun enterAnimation(lastWindow: InputWindow): EnterTransition =
+        slideInVertically(animationSpec = tween(100), initialOffsetY = { -it })
 
-    /**
-     * Animation when the window is removed from the layout
-     */
-    open fun exitAnimation(nextWindow: InputWindow): Transition? = Fade()
+    /** 窗口离开组合时的退场动画。 */
+    open fun exitAnimation(nextWindow: InputWindow): ExitTransition =
+        fadeOut(animationSpec = tween(100))
 
-    /**
-     * After the window was set up in dynamic scope
-     */
-    abstract fun onCreateView(): View
+    /** 窗口的 Compose 内容。 */
+    @Composable
+    abstract fun Content()
 
-    /**
-     * After the view was added to window manager's layout
-     */
+    /** 窗口被设为当前窗口之后调用。 */
     abstract fun onAttached()
 
-    /**
-     * Before the view is removed from window manager's layout
-     */
+    /** 窗口不再作为当前窗口之前调用。 */
     abstract fun onDetached()
 
     final override fun handle(scopeEvent: ScopeEvent) = manager.handle(scopeEvent)

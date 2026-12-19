@@ -7,9 +7,11 @@ package org.fcitx.fcitx5.android.input.keyboard
 import android.content.Intent
 import android.content.res.Configuration
 import android.text.InputType
-import android.view.Gravity
-import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -22,7 +24,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
-import androidx.transition.Slide
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.CapabilityFlags
 import org.fcitx.fcitx5.android.core.InputMethodEntry
@@ -35,25 +36,23 @@ import org.fcitx.fcitx5.android.input.handwriting.HandwritingKeyboardLayout
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.EssentialWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.ui.main.SymbolSliderEditActivity
 import org.mechdancer.dependency.manager.must
 
 /**
  * 键盘窗口。
  *
- * - 视图由 `InputWindowManager` 的统一 ComposeView 宿主承载，essential 窗口的 Composition 被缓存；
+ * - 内容由根组合的 `InputWindowContent` 渲染，essential 窗口常驻作用域；
  * - 布局切换写 [currentLayout] 这个 Compose 状态；
  * - 键盘尺寸由 `Modifier.onSizeChanged` 上报，首次布局即上报一次；
  * - 按键与弹层出口透传，按键 id 由 [ComposeKey] 依布局位置生成；
  * - 窗口生命周期回调写状态层。
  */
 class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), EssentialWindow,
-    ComposeWindow, InputBroadcastReceiver {
+    InputBroadcastReceiver {
 
     private val service by manager.inputMethodService()
     private val fcitx by manager.fcitx()
@@ -83,18 +82,12 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
 
     private val prefs = org.fcitx.fcitx5.android.data.prefs.AppPrefs.getInstance().keyboard
 
-    override fun enterAnimation(lastWindow: InputWindow) = Slide().apply {
-        slideEdge = Gravity.BOTTOM
-    }.takeIf {
-        // disable animation switching between picker
-        lastWindow !is PickerWindow
-    }
+    override fun enterAnimation(lastWindow: InputWindow): EnterTransition =
+        if (lastWindow is PickerWindow) EnterTransition.None
+        else slideInVertically(animationSpec = tween(100), initialOffsetY = { it })
 
-    override fun exitAnimation(nextWindow: InputWindow) =
-        super.exitAnimation(nextWindow).takeIf {
-            // disable animation switching between picker
-            nextWindow !is PickerWindow
-        }
+    override fun exitAnimation(nextWindow: InputWindow): ExitTransition =
+        if (nextWindow is PickerWindow) ExitTransition.None else super.exitAnimation(nextWindow)
 
     /**
      * 键盘的动作监听器。
@@ -117,12 +110,6 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
     }
 
     private val popupActionListener: PopupActionListener by lazy { popup.listener }
-
-    /**
-     * 兜底路径：`InputWindowManager` 对 [ComposeWindow] 会走统一的 ComposeView 宿主，
-     * 正常不会调用到这里；保留实现以防窗口被非 Compose 路径创建。
-     */
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
 
     // -----------------------------------------------------------------------
     // Content（Compose 渲染）
@@ -315,5 +302,4 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         context.startActivity(intent)
     }
 }
-
 

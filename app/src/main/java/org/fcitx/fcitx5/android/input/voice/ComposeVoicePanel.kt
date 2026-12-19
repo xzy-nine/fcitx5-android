@@ -97,19 +97,17 @@ private const val CLOSE_BUTTON_EXTRA_UP_DP = 16
 /**
  * custom: IME 语音面板的覆盖层宿主。
  *
- * 面板不是独立 `InputWindow`（那会顶掉键盘窗口 → 工具栏不可见、空格长按的手势被 CANCEL），
- * 而是挂在键盘窗口容器之上的 Compose 覆盖层：键盘窗口保持 attach，空格键的指针流不断，
- * 物理松手才能被键盘侧收到并停止识别（见 `CommonKeyActionListener.onKeyActionRelease`）。
+ * 面板不是独立 `InputWindow`，而是 IME 面板窗口区内的 Compose 覆盖层：键盘窗口保持 attach，
+ * 工具栏可见可用，空格键的指针流不断，物理松手才能被键盘侧收到并停止识别
+ * （见 `CommonKeyActionListener.onKeyActionRelease`）。可见性由调用方按 `panelVisible` 门控。
  */
 @Composable
 fun VoicePanelHost(
     voice: VoiceInputComponent,
     keyActionListener: KeyActionListener?,
 ) {
-    val visible by voice.panelVisible.collectAsState()
-    // 不可见时不组合内容（宿主 View 的 GONE 由 InputView 经 panelVisibleListener 直接控制，
-    // 从而既不挡键盘触摸、也不会把面板卡在隐藏态）
-    if (!visible) return
+    // 冷启动阶段计时：语音面板首次可见组合
+    org.fcitx.fcitx5.android.input.ColdStartTrace.markOnce("voicePanelComposed")
 
     val view = LocalView.current
     LaunchedEffect(Unit) { VoicePermissionState.refresh(view.context) }

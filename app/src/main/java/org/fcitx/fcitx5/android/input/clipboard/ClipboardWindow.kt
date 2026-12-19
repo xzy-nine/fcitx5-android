@@ -6,7 +6,6 @@
 package org.fcitx.fcitx5.android.input.clipboard
 
 import android.content.Intent
-import android.view.View
 import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +38,8 @@ import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.Transition
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.TransitionEvent.ClipboardListeningUpdated
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.EventStateMachine
 import org.mechdancer.dependency.manager.must
 import kotlin.time.Duration.Companion.milliseconds
@@ -61,7 +58,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * 交互：点击条目上屏、长按出操作菜单（置顶/取消置顶/编辑/分享/删除）、
  * 条目内实体气泡点击上屏片段、工具栏“删除全部”按钮经 Compose 确认层二次确认。
  */
-class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), ComposeWindow {
+class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>() {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val windowManager: InputWindowManager by manager.must()
@@ -118,8 +115,6 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>(), Comp
         ClipboardStateMachine.TransitionEvent,
         ClipboardStateMachine.BooleanKey
         >
-
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
 
     /**
      * 窗口内容。

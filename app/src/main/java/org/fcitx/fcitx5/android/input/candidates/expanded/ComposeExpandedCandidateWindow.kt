@@ -6,7 +6,6 @@
 package org.fcitx.fcitx5.android.input.candidates.expanded
 
 import android.content.res.Configuration
-import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
@@ -45,10 +44,8 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.mechdancer.dependency.manager.must
 
 /**
@@ -59,15 +56,13 @@ import org.mechdancer.dependency.manager.must
  * 偏好是列数上限。
  *
  * 职责分配：
- * - 窗口壳与生命周期：本类。类头与 `onCreateView()` 写法参照 [KeyboardWindow]（非 essential
- *   Compose 窗口每次 attach 都新建实例、detach 时 `disposeComposition()`）；
+ * - 窗口壳与生命周期：本类。非 essential 窗口每次 attach 都新建实例，离开组合后状态自动释放；
  * - 渲染：`ComposeExpandedCandidatesUi`（标签栏 + 表格 + 内嵌键盘）；
  * - 数据：`CandidatesPagingSource` 分页 + [ComposeCandidateComponent] 的 `total` /
  *   `expandedCandidateOffset`（不直接订阅 `CandidateListEvent`）。
  */
 class ComposeExpandedCandidateWindow :
     InputWindow.SimpleInputWindow<ComposeExpandedCandidateWindow>(),
-    ComposeWindow,
     InputBroadcastReceiver {
 
     private val service by manager.inputMethodService()
@@ -165,12 +160,6 @@ class ComposeExpandedCandidateWindow :
             commonKeyActionListener.listener.onKeyAction(action, source)
         }
     }
-
-    /**
-     * 兜底路径：`InputWindowManager` 对 [ComposeWindow] 走统一 ComposeView 宿主，
-     * 正常不会调用到这里；保留实现以防窗口被非 Compose 路径创建。
-     */
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
 
     @Composable
     override fun Content() {

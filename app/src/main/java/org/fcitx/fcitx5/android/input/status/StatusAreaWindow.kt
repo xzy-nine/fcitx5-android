@@ -5,7 +5,6 @@
 package org.fcitx.fcitx5.android.input.status
 
 import android.os.Build
-import android.view.View
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,10 +26,8 @@ import org.fcitx.fcitx5.android.input.dependency.fcitx
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.editorinfo.EditorInfoWindow
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
-import org.fcitx.fcitx5.android.input.wm.ComposeWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
-import org.fcitx.fcitx5.android.input.wm.createComposeWindowView
 import org.fcitx.fcitx5.android.utils.AppUtil
 import org.mechdancer.dependency.manager.must
 
@@ -44,7 +41,7 @@ import org.mechdancer.dependency.manager.must
  * 顶栏右侧固定位留给工具栏布局的「编辑 / 完成」。
  */
 class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
-    InputBroadcastReceiver, ComposeWindow {
+    InputBroadcastReceiver {
 
     private val service: FcitxInputMethodService by manager.inputMethodService()
     private val fcitx: FcitxConnection by manager.fcitx()
@@ -77,8 +74,6 @@ class StatusAreaWindow : InputWindow.ExtendedInputWindow<StatusAreaWindow>(),
             }
         }
     }
-
-    override fun onCreateView(): View = createComposeWindowView(context) { Content() }
 
     /**
      * 窗口内容。
