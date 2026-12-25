@@ -63,22 +63,25 @@ import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.input.bar.LongPressDelayProvider
 import org.fcitx.fcitx5.android.input.bar.inputFeedback
 import org.fcitx.fcitx5.android.input.ui.rememberAppSnackbar
-import top.yukonga.miuix.kmp.basic.Button
+import org.fcitx.fcitx5.android.ui.app.AppBadge
+import org.fcitx.fcitx5.android.ui.app.AppButton
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppCircularProgressIndicator
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppSurface
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import org.fcitx.fcitx5.android.ui.app.AppDropdownItem
+import org.fcitx.fcitx5.android.ui.app.AppListPopup
+import org.fcitx.fcitx5.android.ui.app.AppPopupRow
+import org.fcitx.fcitx5.android.ui.app.AppPullToRefresh
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppIcon
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarResult
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -172,13 +175,22 @@ fun ClipboardListContent(
         when (state) {
             ClipboardStateMachine.State.EnableListening -> EnableListeningUi(callbacks.onEnableListening)
             ClipboardStateMachine.State.AddMore -> AddMoreUi()
-            ClipboardStateMachine.State.Normal -> ClipboardEntryList(
-                entries,
-                maskSensitive,
-                callbacks,
-                onRetry,
-                onLongPress,
-            )
+            ClipboardStateMachine.State.Normal -> {
+                val isRefreshing = entries.loadState.refresh is LoadState.Loading
+                AppPullToRefresh(
+                    isRefreshing = isRefreshing,
+                    onRefresh = { onRetry() },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    ClipboardEntryList(
+                        entries,
+                        maskSensitive,
+                        callbacks,
+                        onRetry,
+                        onLongPress,
+                    )
+                }
+            }
         }
         // 撤销入口：每次删除都重新弹一条 Snackbar，动作即撤销。
         // key 用数量而非「是否为空」：连续删除时计数要立刻刷新，而不是等上一条播完。
@@ -252,7 +264,7 @@ private fun PagingFooterLoading() {
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(
+        AppCircularProgressIndicator(
             progress = null,
             size = 24.dp,
             strokeWidth = 3.dp,
@@ -270,7 +282,7 @@ private fun PagingFooterError(onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(
+        AppTextButton(
             text = stringResource(R.string.retry),
             onClick = onRetry,
             modifier = Modifier.inputFeedback(),
@@ -317,7 +329,7 @@ private fun ClipboardEntryCard(
             )
         }
     Box(modifier = Modifier.fillMaxWidth()) {
-        Card(
+        AppCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .inputFeedback()
@@ -344,7 +356,7 @@ private fun ClipboardEntryCard(
             // 按压反馈由 miuix 的 Sink 提供；手势由 tapHandler 处理。
             pressFeedbackType = PressFeedbackType.Sink,
         ) {
-            Text(
+            AppText(
                 text = display,
                 color = MiuixTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
@@ -361,13 +373,13 @@ private fun ClipboardEntryCard(
                     chips.forEach { entity ->
                         val show =
                             entity.value.take(12) + if (entity.value.length > 12) "…" else ""
-                        Surface(
+                        org.fcitx.fcitx5.android.ui.app.AppClickableSurface(
                             onClick = { onChipClick(entity.value) },
                             modifier = Modifier.inputFeedback(),
                             shape = RoundedCornerShape(10.dp),
                             color = MiuixTheme.colorScheme.secondaryContainer,
                         ) {
-                            Text(
+                            AppText(
                                 text = show,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 fontSize = 12.sp,
@@ -379,16 +391,11 @@ private fun ClipboardEntryCard(
                 }
             }
         }
-        // 钉住标记叠加在右下角
+        // 钉住标记：右下角徽标（Miuix Badge）
         if (entry.pinned) {
-            Icon(
-                painter = painterResource(R.drawable.ic_outline_push_pin_24),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(12.dp)
-                    .padding(end = 2.dp, bottom = 2.dp),
+            AppBadge(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 2.dp),
+                containerColor = MiuixTheme.colorScheme.primary,
             )
         }
     }
@@ -401,20 +408,20 @@ private fun EnableListeningUi(onEnable: () -> Unit) {
             .fillMaxWidth()
             .padding(12.dp),
     ) {
-        Text(
+        AppText(
             text = stringResource(R.string.clipboard_listening_disabled),
             color = MiuixTheme.colorScheme.onSurface,
             fontSize = 14.sp,
             modifier = Modifier.padding(12.dp, 8.dp),
         )
-        Button(
+        AppButton(
             onClick = onEnable,
             modifier = Modifier
                 .align(Alignment.End)
                 .inputFeedback(),
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
-            Text(
+            AppText(
                 text = stringResource(R.string.enable_listening),
                 fontSize = 14.sp,
             )
@@ -429,14 +436,14 @@ private fun AddMoreUi() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
+        AppIcon(
             painter = painterResource(R.drawable.ic_baseline_content_paste_24),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.size(90.dp),
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Text(
+        AppText(
             text = stringResource(R.string.clipboard_empty_hint),
             color = MiuixTheme.colorScheme.onSurface,
             fontSize = 14.sp,
@@ -477,90 +484,49 @@ fun ClipboardActionMenuOverlay(component: ClipboardActionMenuComponent) {
         }
     }
     val optionSize = 4
-    OverlayListPopup(
+    val haptic = LocalHapticFeedback.current
+    val iconTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val actions = listOf(
+        AppDropdownItem(
+            text = if (pinned) stringResource(R.string.unpin) else stringResource(R.string.pin),
+            icon = { modifier -> AppIcon(painter = painterResource(R.drawable.ic_baseline_push_pin_24), contentDescription = null, tint = iconTint, modifier = modifier.size(20.dp)) },
+            onClick = { if (pinned) callbacks.onUnpin(entry.id) else callbacks.onPin(entry.id) },
+        ),
+        AppDropdownItem(
+            text = stringResource(R.string.edit),
+            icon = { modifier -> AppIcon(painter = painterResource(R.drawable.ic_baseline_edit_24), contentDescription = null, tint = iconTint, modifier = modifier.size(20.dp)) },
+            onClick = { callbacks.onEdit(entry.id) },
+        ),
+        AppDropdownItem(
+            text = stringResource(R.string.share),
+            icon = { modifier -> AppIcon(painter = painterResource(R.drawable.ic_baseline_share_24), contentDescription = null, tint = iconTint, modifier = modifier.size(20.dp)) },
+            onClick = { callbacks.onShare(entry) },
+        ),
+        AppDropdownItem(
+            text = stringResource(R.string.delete),
+            icon = { modifier -> AppIcon(painter = painterResource(R.drawable.ic_baseline_delete_24), contentDescription = null, tint = iconTint, modifier = modifier.size(20.dp)) },
+            onClick = { callbacks.onDelete(entry.id) },
+        ),
+    )
+    AppListPopup(
         show = component.visible,
-        popupPositionProvider = positionProvider,
+        positionProvider = positionProvider,
         alignment = PopupPositionProvider.Align.TopStart,
         enableWindowDim = true,
         onDismissRequest = { component.dismiss() },
         onDismissFinished = { component.onDismissFinished() },
     ) {
-        ListPopupColumn {
-            ActionMenuItem(
-                iconResId = R.drawable.ic_baseline_push_pin_24,
-                text = if (pinned) stringResource(R.string.unpin) else stringResource(R.string.pin),
+        actions.forEachIndexed { index, item ->
+            AppPopupRow(
+                item = item,
                 optionSize = optionSize,
-                index = 0,
-                onDismiss = { component.dismiss() },
-            ) {
-                if (pinned) callbacks.onUnpin(entry.id) else callbacks.onPin(entry.id)
-            }
-            ActionMenuItem(
-                iconResId = R.drawable.ic_baseline_edit_24,
-                text = stringResource(R.string.edit),
-                optionSize = optionSize,
-                index = 1,
-                onDismiss = { component.dismiss() },
-            ) { callbacks.onEdit(entry.id) }
-            ActionMenuItem(
-                iconResId = R.drawable.ic_baseline_share_24,
-                text = stringResource(R.string.share),
-                optionSize = optionSize,
-                index = 2,
-                onDismiss = { component.dismiss() },
-            ) { callbacks.onShare(entry) }
-            ActionMenuItem(
-                iconResId = R.drawable.ic_baseline_delete_24,
-                text = stringResource(R.string.delete),
-                optionSize = optionSize,
-                index = 3,
-                onDismiss = { component.dismiss() },
-            ) { callbacks.onDelete(entry.id) }
+                index = index,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    component.dismiss()
+                    item.onClick?.invoke()
+                },
+            )
         }
     }
-}
-
-/**
- * 弹层菜单中的一行，复用 miuix [DropdownImpl]：
- * 自带 `selectable` + `LocalIndication` 按压高亮、图标格与行内边距规范。
- */
-/**
- * 弹层菜单中的一行，复用 miuix [DropdownImpl]。
- *
- * 点击后**先收起菜单再执行动作**：DropdownImpl 自身不负责关闭宿主弹层，
- * 缺这一步会让菜单停在原地 —— 删除条目时尤其明显，被删的那条已从列表消失而菜单还在。
- */
-@Composable
-private fun ActionMenuItem(
-    iconResId: Int,
-    text: String,
-    optionSize: Int,
-    index: Int,
-    onDismiss: () -> Unit,
-    onClick: () -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    val iconTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val item = DropdownItem(
-        text = text,
-        icon = { modifier ->
-            Icon(
-                painter = painterResource(iconResId),
-                contentDescription = null,
-                tint = iconTint,
-                modifier = modifier.size(20.dp),
-            )
-        },
-    )
-    DropdownImpl(
-        item = item,
-        optionSize = optionSize,
-        isSelected = false,
-        index = index,
-        onSelectedIndexChange = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onDismiss()
-            onClick()
-        },
-    )
 }

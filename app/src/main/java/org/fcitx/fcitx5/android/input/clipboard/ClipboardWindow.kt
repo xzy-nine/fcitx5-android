@@ -28,6 +28,11 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.bar.ToolbarIconButton
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import org.fcitx.fcitx5.android.input.bar.rememberToolbarVisuals
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.BooleanKey.ClipboardDbEmpty
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.BooleanKey.ClipboardListeningEnabled
@@ -224,6 +229,15 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>() {
 
     override fun barExtension(): (@Composable () -> Unit) = {
         val visuals = rememberToolbarVisuals()
+        AppIconButton(
+            onClick = { invalidatePaging() },
+        ) {
+            AppIcon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                contentDescription = context.getString(R.string.retry),
+                tint = visuals.iconColor,
+            )
+        }
         ToolbarIconButton(
             onClick = {
                 service.lifecycleScope.launch {

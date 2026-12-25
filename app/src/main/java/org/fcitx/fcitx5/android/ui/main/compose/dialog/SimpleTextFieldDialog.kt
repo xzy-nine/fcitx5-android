@@ -16,8 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.window.WindowDialog
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppTextField
 
 private data class FieldSpec(
     val label: String,
@@ -34,7 +35,7 @@ private fun SimpleFieldsDialog(
 ) {
     var show by remember { mutableStateOf(true) }
     var texts by remember { mutableStateOf(fields.map { TextFieldValue(it.value) }) }
-    WindowDialog(
+    AppDialog(
         show = show,
         title = title,
         onDismissRequest = {
@@ -44,7 +45,7 @@ private fun SimpleFieldsDialog(
     ) {
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
             fields.forEachIndexed { index, field ->
-                TextField(
+                AppTextField(
                     value = texts[index],
                     onValueChange = { updated ->
                         texts = texts.toMutableList().also { it[index] = updated }
@@ -57,7 +58,7 @@ private fun SimpleFieldsDialog(
                 )
             }
         }
-        DialogConfirmCancelButtons(
+        AppConfirmButtons(
             onCancel = {
                 show = false
                 onDismiss()

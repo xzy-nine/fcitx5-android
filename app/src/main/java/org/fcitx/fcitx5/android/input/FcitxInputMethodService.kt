@@ -290,7 +290,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 // 根组合是全部窗口与全局层的唯一弹层／Snackbar 宿主。
                 val rootSnackbarHost = remember { SnackbarHostState() }
                 CompositionLocalProvider(
-                    org.fcitx.fcitx5.android.input.ui.LocalAppSnackbarHost provides rootSnackbarHost,
+                    org.fcitx.fcitx5.android.ui.app.LocalAppSnackbarHost provides rootSnackbarHost,
                 ) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
@@ -302,7 +302,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                             val navBarInsetDp = with(LocalDensity.current) {
                                 (inputView.value?.panelState?.navBarInsetPx ?: 0).toDp()
                             }
-                            org.fcitx.fcitx5.android.input.ui.AppSnackbarHost(
+                            org.fcitx.fcitx5.android.ui.app.AppSnackbarHost(
                                 state = rootSnackbarHost,
                                 modifier = Modifier.padding(bottom = navBarInsetDp),
                             )

@@ -27,19 +27,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
 import org.fcitx.fcitx5.android.data.broadcast.BroadcastSecurityManager
 import org.fcitx.fcitx5.android.data.broadcast.db.PairedAppEntity
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.toast
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Lock
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -50,6 +51,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun BroadcastScreen(onBack: (() -> Unit)?) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     val prefs = AppPrefs.getInstance().broadcast
     var enabled by remember { mutableStateOf(prefs.enabled.getValue()) }
     var pairingCode by remember { mutableStateOf("") }
@@ -96,7 +98,7 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
             }
         }
         clipboard.setPrimaryClip(clip)
-        context.toast(R.string.pairing_code_copied)
+        snackbar.show(R.string.pairing_code_copied)
     }
 
     PageScaffold(
@@ -109,19 +111,19 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 2.dp),
             ) {
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.broadcast_enable),
                     summary = stringResource(R.string.broadcast_enable_summary),
                     checked = enabled,
                     onCheckedChange = { setEnabled(it) },
                 )
                 if (enabled) {
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = stringResource(R.string.pairing_code),
                         summary = pairingCode,
                         onClick = { copyPairingCode() },
                         startAction = {
-                            Icon(
+                            AppIcon(
                                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Lock),
                                 contentDescription = null,
                                 modifier = Modifier.size(22.dp),
@@ -134,7 +136,7 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
         }
         if (enabled) {
             item {
-                SmallTitle(text = stringResource(R.string.paired_apps))
+                AppSmallTitle(text = stringResource(R.string.paired_apps))
             }
         }
         if (enabled && pairedApps.isEmpty()) {
@@ -144,7 +146,7 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp),
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.no_paired_apps),
                         modifier = Modifier.padding(16.dp),
                     )
@@ -157,7 +159,7 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 2.dp),
                 ) {
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = app.appName.ifEmpty { app.packageName },
                         summary = app.packageName,
                         onClick = { revokeTarget = app },
@@ -176,12 +178,13 @@ fun BroadcastScreen(onBack: (() -> Unit)?) {
                     withContext(Dispatchers.IO) {
                         BroadcastSecurityManager.revokePairing(app.packageName)
                     }
-                    context.toast(context.getString(R.string.app_revoked, app.packageName))
+                    snackbar.show(context.getString(R.string.app_revoked, app.packageName))
                     revokeTarget = null
                     reloadApps()
                 }
             },
             onDismiss = { revokeTarget = null },
-        )
+        
+)
     }
 }

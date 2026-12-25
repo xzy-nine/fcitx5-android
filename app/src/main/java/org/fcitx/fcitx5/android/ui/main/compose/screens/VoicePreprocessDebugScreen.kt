@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.voice.VoiceModelStore
 import org.fcitx.fcitx5.android.data.voice.VoicePermissionHelper
@@ -77,14 +78,16 @@ import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceSpan
 import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceUtteranceRecorder
 import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceWaveform
 import org.fcitx.fcitx5.android.data.voice.preprocess.VoiceWavWriter
-import org.fcitx.fcitx5.android.ui.main.compose.settings.NumberSliderInput
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.toast
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppDropdownPreference
+import org.fcitx.fcitx5.android.ui.app.AppHintText
+import org.fcitx.fcitx5.android.ui.app.AppSliderPreference
+import org.fcitx.fcitx5.android.ui.main.compose.settings.formatNumber
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.util.Locale
@@ -191,6 +194,7 @@ private data class RecognitionTrial(
 @Composable
 fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     val sampleRate = VoicePreprocessConfig.SAMPLE_RATE
 
     var config by remember { mutableStateOf(VoicePreprocessConfig()) }
@@ -216,7 +220,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
     LaunchedEffect(Unit) { VoicePermissionState.refresh(context) }
 
     val recorder = remember {
-        VoiceUtteranceRecorder(onLevel = { level = it }, onError = { context.toast(it) })
+        VoiceUtteranceRecorder(onLevel = { level = it }, onError = { snackbar.show(it) })
     }
     val player = remember { VoicePcmPlayer() }
     DisposableEffect(Unit) {
@@ -312,7 +316,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
             level = 0f
             recordedMs = samples.size * 1000 / sampleRate
             raw = samples
-            if (samples.isEmpty()) context.toast(R.string.voice_preprocess_no_audio)
+            if (samples.isEmpty()) snackbar.show(R.string.voice_preprocess_no_audio)
         }
     }
 
@@ -380,7 +384,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
             },
             onError = {
                 playTarget = PlayTarget.None
-                context.toast(it)
+                snackbar.show(it)
             },
         )
     }
@@ -408,7 +412,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         contentBottomPadding = 24.dp,
     ) {
         item {
-            Text(
+            AppText(
                 text = stringResource(R.string.voice_preprocess_debug_summary),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = 13.sp,
@@ -417,10 +421,10 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         }
 
         // ---- 识别引擎（仅本页试验用） ----
-        item { SmallTitle(text = stringResource(R.string.voice_preprocess_engine)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_preprocess_engine)) }
         item {
             SettingsCard {
-                WindowDropdownPreference(
+                AppDropdownPreference(
                     items = engineLabels,
                     selectedIndex = engineIndex.coerceIn(0, (engineLabels.size - 1).coerceAtLeast(0)),
                     title = stringResource(R.string.voice_preprocess_engine_target),
@@ -436,12 +440,12 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         }
 
         // ---- 录音 ----
-        item { SmallTitle(text = stringResource(R.string.voice_preprocess_record)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_preprocess_record)) }
         item {
             SettingsCard {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(
                                 if (recording) R.string.voice_preprocess_stop
                                 else R.string.voice_preprocess_start
@@ -449,7 +453,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                             onClick = { if (recording) finishRecording() else startRecording() },
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text(
+                        AppText(
                             text = when {
                                 recording -> stringResource(
                                     R.string.voice_preprocess_recorded,
@@ -470,13 +474,13 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                     Spacer(Modifier.height(8.dp))
                     LevelBar(level = if (recording) level else 0f)
                     if (!permissionGranted) {
-                        Text(
+                        AppText(
                             text = stringResource(R.string.voice_record_permission_missing),
                             color = MiuixTheme.colorScheme.primary,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(top = 8.dp),
                         )
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(R.string.voice_grant_permission),
                             onClick = {
                                 VoicePermissionHelper.requestRecordAudioPermission(context)
@@ -484,7 +488,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                         )
                     }
                     if (limitReached) {
-                        Text(
+                        AppText(
                             text = stringResource(
                                 R.string.voice_preprocess_limit_reached,
                                 VoiceUtteranceRecorder.DEFAULT_MAX_DURATION_MS / 1000,
@@ -494,7 +498,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }
-                    Text(
+                    AppText(
                         text = stringResource(R.string.voice_preprocess_record_hint),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         fontSize = 12.sp,
@@ -505,107 +509,111 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         }
 
         // ---- 参数 ----
-        item { SmallTitle(text = stringResource(R.string.voice_preprocess_params)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_preprocess_params)) }
         item {
             SettingsCard {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    NumberSliderInput(
+                Column {
+                    AppSliderPreference(
                         value = config.snrMarginDb,
                         onValueChange = { config = config.copy(snrMarginDb = it) },
-                        label = stringResource(R.string.voice_preprocess_margin),
-                        range = 2f..20f,
-                        step = 0.5f,
-                        decimals = 1,
+                        title = stringResource(R.string.voice_preprocess_margin),
+                        valueText = "${formatNumber(config.snrMarginDb, 1)} dB",
+                        valueRange = 2f..20f,
+                        steps = 35,
                     )
-                    NumberSliderInput(
+                    AppSliderPreference(
                         value = config.minSpeechMs.toFloat(),
                         onValueChange = { config = config.copy(minSpeechMs = it.toInt()) },
-                        label = stringResource(R.string.voice_preprocess_min_speech),
-                        range = 60f..600f,
-                        step = 20f,
+                        title = stringResource(R.string.voice_preprocess_min_speech),
+                        valueText = "${config.minSpeechMs} ms",
+                        valueRange = 60f..600f,
+                        steps = 26,
                     )
-                    NumberSliderInput(
+                    AppSliderPreference(
                         value = config.mergeGapMs.toFloat(),
                         onValueChange = {
                             val mergeGapMs = it.toInt()
                             config = config.copy(
                                 mergeGapMs = mergeGapMs,
-                                keptSilenceMs = config.keptSilenceMs.coerceAtMost(
-                                    maxKeptSilenceMs(mergeGapMs)
-                                ),
+                                keptSilenceMs = config.keptSilenceMs.coerceAtMost(maxKeptSilenceMs(mergeGapMs)),
                             )
                         },
-                        label = stringResource(R.string.voice_preprocess_merge_gap),
-                        range = MERGE_GAP_MIN_MS.toFloat()..MERGE_GAP_MAX_MS.toFloat(),
-                        step = MS_SLIDER_STEP.toFloat(),
+                        title = stringResource(R.string.voice_preprocess_merge_gap),
+                        valueText = "${config.mergeGapMs} ms",
+                        valueRange = MERGE_GAP_MIN_MS.toFloat()..MERGE_GAP_MAX_MS.toFloat(),
+                        steps = 34,
                     )
-                    NumberSliderInput(
+                    AppSliderPreference(
                         value = config.keptSilenceMs.toFloat(),
                         onValueChange = { config = config.copy(keptSilenceMs = it.toInt()) },
-                        label = stringResource(R.string.voice_preprocess_kept_silence),
-                        range = 0f..maxKeptSilenceMs(config.mergeGapMs).toFloat(),
-                        step = MS_SLIDER_STEP.toFloat(),
+                        title = stringResource(R.string.voice_preprocess_kept_silence),
+                        valueText = "${config.keptSilenceMs} ms",
+                        valueRange = 0f..maxKeptSilenceMs(config.mergeGapMs).toFloat(),
+                        steps = ((maxKeptSilenceMs(config.mergeGapMs) / MS_SLIDER_STEP) - 1).coerceAtLeast(0),
                     )
-                    NumberSliderInput(
+                    AppSliderPreference(
                         value = config.leadPadMs.toFloat(),
                         onValueChange = { config = config.copy(leadPadMs = it.toInt()) },
-                        label = stringResource(R.string.voice_preprocess_lead_pad),
-                        range = 0f..400f,
-                        step = 20f,
+                        title = stringResource(R.string.voice_preprocess_lead_pad),
+                        valueText = "${config.leadPadMs} ms",
+                        valueRange = 0f..400f,
+                        steps = 19,
                     )
-                    NumberSliderInput(
+                    AppSliderPreference(
                         value = config.tailPadMs.toFloat(),
                         onValueChange = { config = config.copy(tailPadMs = it.toInt()) },
-                        label = stringResource(R.string.voice_preprocess_tail_pad),
-                        range = 0f..600f,
-                        step = 20f,
+                        title = stringResource(R.string.voice_preprocess_tail_pad),
+                        valueText = "${config.tailPadMs} ms",
+                        valueRange = 0f..600f,
+                        steps = 29,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
+                    AppText(
                         text = stringResource(R.string.voice_preprocess_speed),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
-                    NumberSliderInput(
+                    AppSliderPreference(
                         value = config.fastForwardRate,
                         onValueChange = { config = config.copy(fastForwardRate = it) },
-                        label = stringResource(R.string.voice_preprocess_speed_rate),
-                        range = 1f..VoicePreprocessConfig.MAX_FAST_FORWARD_RATE,
-                        step = SPEED_SLIDER_STEP,
-                        decimals = 2,
+                        title = stringResource(R.string.voice_preprocess_speed_rate),
+                        valueText = formatNumber(config.fastForwardRate, 2),
+                        valueRange = 1f..VoicePreprocessConfig.MAX_FAST_FORWARD_RATE,
+                        steps = 19,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
+                    AppText(
                         text = stringResource(R.string.voice_preprocess_loudness),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
-                    SwitchPreference(
+                    AppSwitchPreference(
                         title = stringResource(R.string.voice_preprocess_normalize),
                         summary = stringResource(R.string.voice_preprocess_normalize_summary),
                         checked = config.normalizeLoudness,
                         onCheckedChange = { config = config.copy(normalizeLoudness = it) },
                     )
                     if (config.normalizeLoudness) {
-                        NumberSliderInput(
+                        AppSliderPreference(
                             value = config.targetRmsDb,
                             onValueChange = { config = config.copy(targetRmsDb = it) },
-                            label = stringResource(R.string.voice_preprocess_target_rms),
-                            range = -32f..-12f,
-                            step = 1f,
+                            title = stringResource(R.string.voice_preprocess_target_rms),
+                            valueText = "${formatNumber(config.targetRmsDb, 0)} dB",
+                            valueRange = -32f..-12f,
+                            steps = 19,
                         )
-                        NumberSliderInput(
+                        AppSliderPreference(
                             value = config.peakCeilingDb,
                             onValueChange = { config = config.copy(peakCeilingDb = it) },
-                            label = stringResource(R.string.voice_preprocess_peak_ceiling),
-                            range = -6f..0f,
-                            step = 0.5f,
-                            decimals = 1,
+                            title = stringResource(R.string.voice_preprocess_peak_ceiling),
+                            valueText = "${formatNumber(config.peakCeilingDb, 1)} dB",
+                            valueRange = -6f..0f,
+                            steps = 11,
                         )
                     }
-                    TextButton(
+                    AppTextButton(
                         text = stringResource(R.string.voice_preprocess_reset),
                         onClick = { config = VoicePreprocessConfig() },
                         modifier = Modifier.padding(top = 4.dp),
@@ -615,12 +623,12 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         }
 
         // ---- 波形与试听 ----
-        item { SmallTitle(text = stringResource(R.string.voice_preprocess_waveform)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_preprocess_waveform)) }
         item {
             SettingsCard {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     if (rawSamples == null) {
-                        Text(
+                        AppText(
                             text = stringResource(R.string.voice_preprocess_no_audio),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             fontSize = 13.sp,
@@ -632,7 +640,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                     val droppedSpans = result?.droppedSpans(rawSamples.size).orEmpty()
                     val compressedSpans = result?.compressedSpans.orEmpty()
 
-                    Text(
+                    AppText(
                         text = stringResource(R.string.voice_preprocess_original, rawMs),
                         color = MiuixTheme.colorScheme.onSurface,
                         fontSize = 13.sp,
@@ -650,7 +658,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                         dimColor = MiuixTheme.colorScheme.dividerLine,
                         modifier = Modifier.padding(top = 6.dp),
                     )
-                    Text(
+                    AppText(
                         text = stringResource(R.string.voice_preprocess_waveform_hint),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         fontSize = 11.sp,
@@ -660,20 +668,20 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 4.dp),
                     ) {
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(R.string.voice_preprocess_play_original),
                             onClick = { files?.let { play(PlayTarget.Original, it.original) } },
                             enabled = files != null && !preparing && !recording,
                         )
                         Spacer(Modifier.width(8.dp))
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(R.string.voice_preprocess_recognize_original),
                             onClick = { recognize(PlayTarget.Original, rawSamples) },
                             enabled = canRecognize,
                         )
                         Spacer(Modifier.width(8.dp))
                         if (playTarget == PlayTarget.Original) {
-                            Text(
+                            AppText(
                                 text = "${(progress * 100).toInt()}%",
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 fontSize = 12.sp,
@@ -688,7 +696,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
 
                     Spacer(Modifier.height(12.dp))
                     val processedMs = result?.stats?.processedMs ?: 0
-                    Text(
+                    AppText(
                         text = stringResource(R.string.voice_preprocess_processed, processedMs),
                         color = MiuixTheme.colorScheme.onSurface,
                         fontSize = 13.sp,
@@ -710,20 +718,20 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 4.dp),
                     ) {
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(R.string.voice_preprocess_play_processed),
                             onClick = { files?.let { play(PlayTarget.Processed, it.processed) } },
                             enabled = files != null && !preparing && !recording,
                         )
                         Spacer(Modifier.width(8.dp))
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(R.string.voice_preprocess_recognize_processed),
                             onClick = { recognize(PlayTarget.Processed, result?.processed) },
                             enabled = canRecognize && result != null,
                         )
                         Spacer(Modifier.width(8.dp))
                         if (playTarget == PlayTarget.Processed) {
-                            Text(
+                            AppText(
                                 text = "${(progress * 100).toInt()}%",
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 fontSize = 12.sp,
@@ -740,7 +748,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 4.dp),
                     ) {
-                        TextButton(
+                        AppTextButton(
                             text = stringResource(R.string.voice_preprocess_stop_play),
                             onClick = {
                                 player.stop()
@@ -751,7 +759,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
                         )
                     }
                     if (preparing) {
-                        Text(
+                        AppText(
                             text = stringResource(R.string.voice_preprocess_preparing_audio),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             fontSize = 12.sp,
@@ -762,7 +770,7 @@ fun VoicePreprocessDebugScreen(onBack: (() -> Unit)?) {
         }
 
         // ---- 统计 ----
-        item { SmallTitle(text = stringResource(R.string.voice_preprocess_stats)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_preprocess_stats)) }
         item {
             SettingsCard {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -1008,7 +1016,7 @@ private fun RecognitionResult(
     val running = trial.running == target
     val text = trial.textOf(target)
     if (!running && text == null) return
-    Text(
+    AppText(
         text = if (running) {
             stringResource(R.string.voice_preprocess_recognizing)
         } else {
@@ -1032,14 +1040,14 @@ private fun StatRow(label: String, value: String) {
             .padding(horizontal = 16.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
+        AppText(
             text = label,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             fontSize = 13.sp,
             modifier = Modifier.weight(1f, fill = false),
         )
         if (value.isNotEmpty()) {
-            Text(
+            AppText(
                 text = value,
                 color = MiuixTheme.colorScheme.onSurface,
                 fontSize = 13.sp,

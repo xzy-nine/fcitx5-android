@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.bar.inputFeedback
-import top.yukonga.miuix.kmp.basic.Button
+import org.fcitx.fcitx5.android.ui.app.AppButton
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
+import org.fcitx.fcitx5.android.ui.app.AppTextField
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 剪切板编辑页回调：上屏/复制/退出/插入空格变更 */
@@ -99,7 +99,7 @@ fun ClipboardEditContent(
                 )
                 if (currentText.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
+                    AppText(
                         text = currentText,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         fontSize = 13.sp,
@@ -109,7 +109,7 @@ fun ClipboardEditContent(
                     )
                 }
             } else {
-                TextField(
+                AppTextField(
                     value = textInput,
                     onValueChange = { textInput = it },
                     cornerRadius = 12.dp,
@@ -122,19 +122,19 @@ fun ClipboardEditContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            AppText(
                 text = stringResource(R.string.insert_space),
                 color = MiuixTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
             )
             Spacer(modifier = Modifier.weight(1f))
-            Button(
+            AppButton(
                 onClick = { callbacks.onInsertSpaceChange(!insertSpace) },
                 modifier = Modifier.inputFeedback(),
                 colors = if (insertSpace) ButtonDefaults.buttonColorsPrimary()
                 else ButtonDefaults.buttonColors()
             ) {
-                Text(text = stringResource(if (insertSpace) R.string.on else R.string.off), fontSize = 13.sp)
+                AppText(text = stringResource(if (insertSpace) R.string.on else R.string.off), fontSize = 13.sp)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -144,12 +144,12 @@ fun ClipboardEditContent(
         ) {
             // 全选/反选只对分词模式有意义：文本模式下分词芯片不展示，隐藏以免误操作
             if (!isTextMode) {
-                TextButton(
+                AppTextButton(
                     text = stringResource(R.string.select_all),
                     onClick = { selected = segments.indices.toSet() },
                     modifier = Modifier.weight(1f).inputFeedback(),
                 )
-                TextButton(
+                AppTextButton(
                     text = stringResource(R.string.invert_selection),
                     onClick = {
                         val next = segments.indices.toMutableSet()
@@ -159,7 +159,7 @@ fun ClipboardEditContent(
                     modifier = Modifier.weight(1f).inputFeedback(),
                 )
             }
-            TextButton(
+            AppTextButton(
                 text = stringResource(if (isTextMode) R.string.segment_mode else R.string.text_mode),
                 onClick = {
                     if (!isTextMode) textInput = currentText
@@ -168,22 +168,22 @@ fun ClipboardEditContent(
                 modifier = Modifier.weight(1f).inputFeedback(),
             )
             Spacer(modifier = Modifier.weight(0.4f))
-            TextButton(
+            AppTextButton(
                 text = stringResource(R.string.copy),
                 onClick = { callbacks.onCopy(currentText) },
                 modifier = Modifier.weight(1f).inputFeedback(),
             )
-            TextButton(
+            AppTextButton(
                 text = stringResource(R.string.cancel),
                 onClick = callbacks.onExit,
                 modifier = Modifier.weight(1f).inputFeedback(),
             )
-            Button(
+            AppButton(
                 onClick = { callbacks.onCommit(currentText) },
                 modifier = Modifier.weight(1f).inputFeedback(),
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
-                Text(text = stringResource(R.string.ok), fontSize = 14.sp)
+                AppText(text = stringResource(R.string.ok), fontSize = 14.sp)
             }
         }
     }

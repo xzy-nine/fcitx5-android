@@ -26,6 +26,8 @@ import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleTextFieldDialog
 import org.fcitx.fcitx5.android.utils.importErrorDialog
 import org.fcitx.fcitx5.android.utils.queryFileName
 import androidx.compose.ui.res.stringResource
+import org.fcitx.fcitx5.android.ui.app.AppRefreshAction
+import org.fcitx.fcitx5.android.ui.app.rememberAppRefreshState
 
 /**
  * Compose renderer for the quick phrase list (replaces the View-based QuickPhraseListFragment).
@@ -45,9 +47,15 @@ fun QuickPhraseListScreen(
     var createName by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<CustomQuickPhrase?>(null) }
 
-    fun reload() {
-        entries = QuickPhraseManager.listQuickPhrase()
+    suspend fun reloadSuspend() {
+        entries = withContext(Dispatchers.IO) { QuickPhraseManager.listQuickPhrase() }
     }
+
+    fun reload() {
+        scope.launch { reloadSuspend() }
+    }
+
+    val refreshState = rememberAppRefreshState { reloadSuspend() }
 
     val importLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
         scope.launch {
@@ -55,12 +63,12 @@ fun QuickPhraseListScreen(
                 ?: return@launch
             val ext = fileName.substringAfterLast('.')
             if (ext != QuickPhrase.EXT) {
-                context.importErrorDialog(R.string.exception_quickphrase_filename, fileName)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(context.getString(R.string.exception_quickphrase_filename, fileName))
                 return@launch
             }
             val entryName = fileName.substringBeforeLast('.')
             if (entries.any { it.name == entryName }) {
-                context.importErrorDialog(R.string.quickphrase_already_exists)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(context.getString(R.string.quickphrase_already_exists))
                 return@launch
             }
             val imported = withContext(Dispatchers.IO) {
@@ -70,7 +78,7 @@ fun QuickPhraseListScreen(
             }
             imported.fold(
                 onSuccess = { reload() },
-                onFailure = { context.importErrorDialog(it) },
+                onFailure = { org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(it.localizedMessage ?: it.stackTraceToString()) },
             )
         }
     }
@@ -78,6 +86,9 @@ fun QuickPhraseListScreen(
     PageScaffold(
         title = stringResource(R.string.quickphrase_editor),
         onBack = onBack,
+        isRefreshing = refreshState.isRefreshing,
+        onRefresh = { refreshState.refresh() },
+        actions = { AppRefreshAction(refreshState) },
         floatingActionButton = {
             AddFloatingActionButton { showCreateDialog = true }
         },
@@ -116,7 +127,8 @@ fun QuickPhraseListScreen(
                 showCreateDialog = false
                 createName = ""
             },
-        )
+        
+)
     }
 
     pendingDelete?.let { target ->
@@ -130,6 +142,7 @@ fun QuickPhraseListScreen(
                 pendingDelete = null
             },
             onDismiss = { pendingDelete = null },
-        )
+        
+)
     }
 }

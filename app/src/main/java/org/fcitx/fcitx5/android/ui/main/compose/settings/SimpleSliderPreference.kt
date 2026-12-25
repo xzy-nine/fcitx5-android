@@ -7,7 +7,7 @@ package org.fcitx.fcitx5.android.ui.main.compose.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import top.yukonga.miuix.kmp.preference.SliderPreference
+import org.fcitx.fcitx5.android.ui.app.AppSliderPreference
 import kotlin.math.roundToInt
 
 /**
@@ -31,16 +31,9 @@ fun SimpleSliderPreference(
 ) {
     val realStep = if (step > 0f) step else 1f
 
-    fun snap(v: Float): Float {
-        val clamped = v.coerceIn(min, max)
-        val steps = ((clamped - min) / realStep).roundToInt()
-        return roundToDecimals(
-            (min + steps * realStep).coerceIn(min, max),
-            decimals
-        )
-    }
+    fun snap(v: Float): Float = snapSliderValue(v, min, max, realStep, decimals)
 
-    SliderPreference(
+    AppSliderPreference(
         modifier = modifier,
         title = title,
         valueText = "${formatNumber(value, decimals)}$suffix",
@@ -52,6 +45,6 @@ fun SimpleSliderPreference(
         enabled = enabled,
         startAction = startAction,
         valueRange = min..max,
-        steps = (((max - min) / realStep).toInt() - 1).coerceAtLeast(0),
+        steps = sliderStepsOrNull(min, max, realStep) ?: 0,
     )
 }

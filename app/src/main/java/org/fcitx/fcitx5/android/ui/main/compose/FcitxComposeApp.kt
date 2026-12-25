@@ -22,7 +22,6 @@ import org.fcitx.fcitx5.android.ui.main.compose.nav.AppNavDisplay
 import org.fcitx.fcitx5.android.ui.main.compose.nav.Navigator
 import org.fcitx.fcitx5.android.ui.main.compose.nav.navBackIfCanPop
 import org.fcitx.fcitx5.android.ui.main.compose.nav.rememberNavigator
-import top.yukonga.miuix.kmp.basic.VerticalDivider
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.ui.main.MainActivity
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.DictImportDialog
@@ -61,6 +60,14 @@ import org.fcitx.fcitx5.android.utils.parcelable
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.utils.parcelable
 import org.fcitx.fcitx5.android.utils.startActivity
+import org.fcitx.fcitx5.android.ui.app.AppErrorDialogHost
+import org.fcitx.fcitx5.android.ui.app.AppRootScaffold
+import org.fcitx.fcitx5.android.ui.app.AppSnackbarHost
+import org.fcitx.fcitx5.android.ui.app.LocalAppSnackbarHost
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import org.fcitx.fcitx5.android.ui.app.AppVerticalDivider
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -70,276 +77,286 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 fun FcitxComposeApp(activity: MainActivity, shell: ComposeMainShell) {
     val themeController = remember { ThemeController(ColorSchemeMode.System) }
     MiuixTheme(controller = themeController) {
-        val navigator = rememberNavigator()
-        var importDictUri by remember { mutableStateOf<String?>(null) }
+        val appSnackbarHost = remember { SnackbarHostState() }
+        CompositionLocalProvider(LocalAppSnackbarHost provides appSnackbarHost) {
+        AppRootScaffold(
+            modifier = Modifier.fillMaxSize(),
+            snackbarHost = { AppSnackbarHost(state = appSnackbarHost) },
+        ) {
+            AppErrorDialogHost()
+            val navigator = rememberNavigator()
+            var importDictUri by remember { mutableStateOf<String?>(null) }
 
-        val openBranch: (AppRoute) -> Unit = { appRoute -> navigator.openBranch(appRoute) }
-        val pushDetail: (AppRoute) -> Unit = { appRoute -> navigator.pushDetail(appRoute) }
+            val openBranch: (AppRoute) -> Unit = { appRoute -> navigator.openBranch(appRoute) }
+            val pushDetail: (AppRoute) -> Unit = { appRoute -> navigator.pushDetail(appRoute) }
 
-        LaunchedEffect(Unit) {
-            shell.intents.collect { intent ->
-                when (intent.action) {
-                    // onboarding is triggered from ComposeMainShell.onResume instead of here,
-                    // so a fresh cold start and returning to the foreground both re-check it
-                    Intent.ACTION_MAIN -> Unit
-                    Intent.ACTION_VIEW -> {
-                        importDictUri = intent.data?.toString()
-                    }
-                    Intent.ACTION_RUN -> {
-                        // custom: IME 内语音面板跳应用内语音页面（独立 extra，避免改动 SettingsRoute）
-                        when (intent.getStringExtra(
-                            org.fcitx.fcitx5.android.data.voice.VoiceRoutes.EXTRA
-                        )) {
-                            org.fcitx.fcitx5.android.data.voice.VoiceRoutes.SETTINGS -> {
-                                openBranch(AppRoute.VoiceInputSettings)
-                                return@collect
-                            }
-
-                            org.fcitx.fcitx5.android.data.voice.VoiceRoutes.MODELS -> {
-                                openBranch(AppRoute.ModelMarket(MarketCategories.ASR))
-                                return@collect
-                            }
-
-                            org.fcitx.fcitx5.android.data.voice.VoiceRoutes.PROVIDER_CONFIG -> {
-                                intent.getStringExtra(
-                                    org.fcitx.fcitx5.android.data.voice.VoiceRoutes.EXTRA_PROVIDER_ID
-                                )?.let { openBranch(AppRoute.VoiceProviderConfig(it)) }
-                                return@collect
-                            }
+            LaunchedEffect(Unit) {
+                shell.intents.collect { intent ->
+                    when (intent.action) {
+                        // onboarding is triggered from ComposeMainShell.onResume instead of here,
+                        // so a fresh cold start and returning to the foreground both re-check it
+                        Intent.ACTION_MAIN -> Unit
+                        Intent.ACTION_VIEW -> {
+                            importDictUri = intent.data?.toString()
                         }
-                        val route = intent.parcelable<SettingsRoute>(MainActivity.EXTRA_SETTINGS_ROUTE)
-                            ?: return@collect
-                        openBranch(route.toAppRoute())
+                        Intent.ACTION_RUN -> {
+                            // custom: IME 内语音面板跳应用内语音页面（独立 extra，避免改动 SettingsRoute）
+                            when (intent.getStringExtra(
+                                org.fcitx.fcitx5.android.data.voice.VoiceRoutes.EXTRA
+                            )) {
+                                org.fcitx.fcitx5.android.data.voice.VoiceRoutes.SETTINGS -> {
+                                    openBranch(AppRoute.VoiceInputSettings)
+                                    return@collect
+                                }
+
+                                org.fcitx.fcitx5.android.data.voice.VoiceRoutes.MODELS -> {
+                                    openBranch(AppRoute.ModelMarket(MarketCategories.ASR))
+                                    return@collect
+                                }
+
+                                org.fcitx.fcitx5.android.data.voice.VoiceRoutes.PROVIDER_CONFIG -> {
+                                    intent.getStringExtra(
+                                        org.fcitx.fcitx5.android.data.voice.VoiceRoutes.EXTRA_PROVIDER_ID
+                                    )?.let { openBranch(AppRoute.VoiceProviderConfig(it)) }
+                                    return@collect
+                                }
+                            }
+                            val route = intent.parcelable<SettingsRoute>(MainActivity.EXTRA_SETTINGS_ROUTE)
+                                ?: return@collect
+                            openBranch(route.toAppRoute())
+                        }
                     }
                 }
             }
-        }
 
-        NotificationPermissionFlow()
-        DictImportDialog(
-            uri = importDictUri,
-            onConfirm = { uri ->
-                importDictUri = null
-                openBranch(AppRoute.PinyinDictionary(uri))
-            },
-            onDismiss = { importDictUri = null },
-        )
-        MainNavHost(
-            navigator = navigator,
-            activity = activity,
-        ) {
-            entry<AppRoute.Index> {
-                var showSearch by remember { mutableStateOf(false) }
-                HomeScreen(
-                    onNavigate = openBranch,
-                    onOpenUrl = { url ->
-                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    },
-                    onSearch = { showSearch = true },
-                )
-                if (showSearch) {
-                    SettingsSearchDialog(
+            NotificationPermissionFlow()
+            DictImportDialog(
+                uri = importDictUri,
+                onConfirm = { uri ->
+                    importDictUri = null
+                    openBranch(AppRoute.PinyinDictionary(uri))
+                },
+                onDismiss = { importDictUri = null },
+            )
+            MainNavHost(
+                navigator = navigator,
+                activity = activity,
+            ) {
+                entry<AppRoute.Index> {
+                    var showSearch by remember { mutableStateOf(false) }
+                    HomeScreen(
                         onNavigate = openBranch,
-                        onOpenDetail = pushDetail,
-                        onDismiss = { showSearch = false },
+                        onOpenUrl = { url ->
+                            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        },
+                        onSearch = { showSearch = true },
+                    )
+                    if (showSearch) {
+                        SettingsSearchDialog(
+                            onNavigate = openBranch,
+                            onOpenDetail = pushDetail,
+                            onDismiss = { showSearch = false },
+                        )
+                    }
+                }
+                entry<AppRoute.About> {
+                    AboutScreen(
+                        onBack = navBackIfCanPop(),
+                        onNavigate = pushDetail,
+                        onOpenUrl = { url ->
+                            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        },
+                    )
+                }
+                entry<AppRoute.Licenses> {
+                    LicensesScreen(
+                        onBack = navBackIfCanPop(),
+                        onOpenUrl = { url ->
+                            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        },
+                    )
+                }
+                entry<AppRoute.Developer> {
+                    DeveloperScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.InputMethodList> {
+                    InputMethodListScreen(
+                        onOpenConfig = { name, uniqueName ->
+                            pushDetail(AppRoute.InputMethodConfig(name, uniqueName))
+                        },
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.InputMethodConfig> { route ->
+                    RawConfigHostScreen(
+                        route = AppRoute.RawConfigHost(
+                            kind = RawConfigHostType.InputMethodConfig,
+                            name = route.name,
+                            uniqueName = route.uniqueName,
+                        ),
+                        onNavigate = pushDetail,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.AddonList> {
+                    AddonListScreen(
+                        onOpenConfig = { name, uniqueName ->
+                            pushDetail(AppRoute.AddonConfig(name, uniqueName))
+                        },
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.AddonConfig> { route ->
+                    RawConfigHostScreen(
+                        route = AppRoute.RawConfigHost(
+                            kind = RawConfigHostType.AddonConfig,
+                            name = route.name,
+                            uniqueName = route.uniqueName,
+                        ),
+                        onNavigate = pushDetail,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.PluginList> {
+                    PluginListScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.QuickPhraseList> {
+                    QuickPhraseListScreen(
+                        onEdit = { fileName ->
+                            pushDetail(AppRoute.QuickPhraseEdit(fileName))
+                        },
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.QuickPhraseEdit> { route ->
+                    QuickPhraseEditScreen(
+                        fileName = route.fileName,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.TableInputMethods> {
+                    TableInputMethodsScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.PinyinCustomPhrase> {
+                    PinyinCustomPhraseScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.PinyinDictionary> { route ->
+                    PinyinDictionaryScreen(
+                        initialUri = route.uri,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.Punctuation> { route ->
+                    PunctuationScreen(
+                        title = route.title,
+                        lang = route.lang,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.Theme> {
+                    ThemeScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.Prefs> { route ->
+                    ManagedPrefsScreen(
+                        category = route.category.provider(),
+                        onBack = navBackIfCanPop(),
+                        highlightKey = route.highlightKey,
+                        onOpenSubpage = { key ->
+                            when (key) {
+                                AppPrefs.THEME_SCREEN_KEY -> pushDetail(AppRoute.Theme)
+                                AppPrefs.BROADCAST_SCREEN_KEY -> pushDetail(AppRoute.Broadcast)
+                                HapticAdvancedPreferences.SCREEN_KEY -> pushDetail(AppRoute.HapticAdvanced)
+                            }
+                        },
+                    )
+                }
+                entry<AppRoute.Broadcast> {
+                    BroadcastScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.Data> {
+                    DataScreen(
+                        onBack = navBackIfCanPop(),
+                        onOpenWebDavSync = { pushDetail(AppRoute.WebDavSync) },
+                    )
+                }
+                // custom: 高级触感配置子页，独立路由以保留正确的返回栈
+                entry<AppRoute.HapticAdvanced> {
+                    ManagedPrefsScreen(
+                        category = AppPrefs.getInstance().hapticAdvanced,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.WebDavSync> {
+                    WebDavSyncScreen(onBack = navBackIfCanPop())
+                }
+                // custom: 语音输入设置页
+                entry<AppRoute.VoiceInputSettings> {
+                    VoiceInputSettingsScreen(
+                        onBack = navBackIfCanPop(),
+                        onOpenModels = {
+                            pushDetail(AppRoute.ModelMarket(MarketCategories.ASR))
+                        },
+                        onOpenPreprocessDebug = {
+                            pushDetail(AppRoute.VoicePreprocessDebug)
+                        },
+                        onOpenProviderConfig = { providerId ->
+                            pushDetail(AppRoute.VoiceProviderConfig(providerId))
+                        },
+                    )
+                }
+                // custom: 整段语音预处理测试页（仅 debug 构建注册；入口同理只在 debug 显示）
+                if (BuildConfig.DEBUG) {
+                    entry<AppRoute.VoicePreprocessDebug> {
+                        VoicePreprocessDebugScreen(onBack = navBackIfCanPop())
+                    }
+                }
+                // custom: 模型市场父页（各分类入口）
+                entry<AppRoute.ModelMarketHome> {
+                    ModelMarketHomeScreen(
+                        onBack = navBackIfCanPop(),
+                        onOpenCategory = {
+                            pushDetail(AppRoute.ModelMarket(MarketCategories.routeOf(it)))
+                        },
+                    )
+                }
+                // custom: 模型市场分类子页（语音 asr / 数字墨水 digitalink）
+                entry<AppRoute.ModelMarket> { route ->
+                    ModelMarketScreen(
+                        category = MarketCategories.of(route.category),
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                entry<AppRoute.VoiceProviderConfig> { route ->
+                    VoiceProviderConfigScreen(
+                        providerId = route.providerId,
+                        onBack = navBackIfCanPop(),
+                    )
+                }
+                // custom: 手写输入设置页（引擎下拉 + 识别语言入口（模型市场）+ 手势演示）
+                entry<AppRoute.HandwritingSettings> {
+                    HandwritingSettingsScreen(
+                        onBack = navBackIfCanPop(),
+                        onOpenModels = {
+                            pushDetail(
+                                AppRoute.ModelMarket(MarketCategories.DIGITAL_INK)
+                            )
+                        },
+                        onOpenGestureDemo = { pushDetail(AppRoute.HandwritingGestureDemo) },
+                    )
+                }
+                entry<AppRoute.HandwritingGestureDemo> {
+                    HandwritingGestureDemoScreen(onBack = navBackIfCanPop())
+                }
+                entry<AppRoute.RawConfigHost> { route ->
+                    RawConfigHostScreen(
+                        route = route,
+                        onNavigate = pushDetail,
+                        onBack = navBackIfCanPop(),
                     )
                 }
             }
-            entry<AppRoute.About> {
-                AboutScreen(
-                    onBack = navBackIfCanPop(),
-                    onNavigate = pushDetail,
-                    onOpenUrl = { url ->
-                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    },
-                )
-            }
-            entry<AppRoute.Licenses> {
-                LicensesScreen(
-                    onBack = navBackIfCanPop(),
-                    onOpenUrl = { url ->
-                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    },
-                )
-            }
-            entry<AppRoute.Developer> {
-                DeveloperScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.InputMethodList> {
-                InputMethodListScreen(
-                    onOpenConfig = { name, uniqueName ->
-                        pushDetail(AppRoute.InputMethodConfig(name, uniqueName))
-                    },
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.InputMethodConfig> { route ->
-                RawConfigHostScreen(
-                    route = AppRoute.RawConfigHost(
-                        kind = RawConfigHostType.InputMethodConfig,
-                        name = route.name,
-                        uniqueName = route.uniqueName,
-                    ),
-                    onNavigate = pushDetail,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.AddonList> {
-                AddonListScreen(
-                    onOpenConfig = { name, uniqueName ->
-                        pushDetail(AppRoute.AddonConfig(name, uniqueName))
-                    },
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.AddonConfig> { route ->
-                RawConfigHostScreen(
-                    route = AppRoute.RawConfigHost(
-                        kind = RawConfigHostType.AddonConfig,
-                        name = route.name,
-                        uniqueName = route.uniqueName,
-                    ),
-                    onNavigate = pushDetail,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.PluginList> {
-                PluginListScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.QuickPhraseList> {
-                QuickPhraseListScreen(
-                    onEdit = { fileName ->
-                        pushDetail(AppRoute.QuickPhraseEdit(fileName))
-                    },
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.QuickPhraseEdit> { route ->
-                QuickPhraseEditScreen(
-                    fileName = route.fileName,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.TableInputMethods> {
-                TableInputMethodsScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.PinyinCustomPhrase> {
-                PinyinCustomPhraseScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.PinyinDictionary> { route ->
-                PinyinDictionaryScreen(
-                    initialUri = route.uri,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.Punctuation> { route ->
-                PunctuationScreen(
-                    title = route.title,
-                    lang = route.lang,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.Theme> {
-                ThemeScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.Prefs> { route ->
-                ManagedPrefsScreen(
-                    category = route.category.provider(),
-                    onBack = navBackIfCanPop(),
-                    highlightKey = route.highlightKey,
-                    onOpenSubpage = { key ->
-                        when (key) {
-                            AppPrefs.THEME_SCREEN_KEY -> pushDetail(AppRoute.Theme)
-                            AppPrefs.BROADCAST_SCREEN_KEY -> pushDetail(AppRoute.Broadcast)
-                            HapticAdvancedPreferences.SCREEN_KEY -> pushDetail(AppRoute.HapticAdvanced)
-                        }
-                    },
-                )
-            }
-            entry<AppRoute.Broadcast> {
-                BroadcastScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.Data> {
-                DataScreen(
-                    onBack = navBackIfCanPop(),
-                    onOpenWebDavSync = { pushDetail(AppRoute.WebDavSync) },
-                )
-            }
-            // custom: 高级触感配置子页，独立路由以保留正确的返回栈
-            entry<AppRoute.HapticAdvanced> {
-                ManagedPrefsScreen(
-                    category = AppPrefs.getInstance().hapticAdvanced,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.WebDavSync> {
-                WebDavSyncScreen(onBack = navBackIfCanPop())
-            }
-            // custom: 语音输入设置页
-            entry<AppRoute.VoiceInputSettings> {
-                VoiceInputSettingsScreen(
-                    onBack = navBackIfCanPop(),
-                    onOpenModels = {
-                        pushDetail(AppRoute.ModelMarket(MarketCategories.ASR))
-                    },
-                    onOpenPreprocessDebug = {
-                        pushDetail(AppRoute.VoicePreprocessDebug)
-                    },
-                    onOpenProviderConfig = { providerId ->
-                        pushDetail(AppRoute.VoiceProviderConfig(providerId))
-                    },
-                )
-            }
-            // custom: 整段语音预处理测试页（仅 debug 构建注册；入口同理只在 debug 显示）
-            if (BuildConfig.DEBUG) {
-                entry<AppRoute.VoicePreprocessDebug> {
-                    VoicePreprocessDebugScreen(onBack = navBackIfCanPop())
-                }
-            }
-            // custom: 模型市场父页（各分类入口）
-            entry<AppRoute.ModelMarketHome> {
-                ModelMarketHomeScreen(
-                    onBack = navBackIfCanPop(),
-                    onOpenCategory = {
-                        pushDetail(AppRoute.ModelMarket(MarketCategories.routeOf(it)))
-                    },
-                )
-            }
-            // custom: 模型市场分类子页（语音 asr / 数字墨水 digitalink）
-            entry<AppRoute.ModelMarket> { route ->
-                ModelMarketScreen(
-                    category = MarketCategories.of(route.category),
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            entry<AppRoute.VoiceProviderConfig> { route ->
-                VoiceProviderConfigScreen(
-                    providerId = route.providerId,
-                    onBack = navBackIfCanPop(),
-                )
-            }
-            // custom: 手写输入设置页（引擎下拉 + 识别语言入口（模型市场）+ 手势演示）
-            entry<AppRoute.HandwritingSettings> {
-                HandwritingSettingsScreen(
-                    onBack = navBackIfCanPop(),
-                    onOpenModels = {
-                        pushDetail(
-                            AppRoute.ModelMarket(MarketCategories.DIGITAL_INK)
-                        )
-                    },
-                    onOpenGestureDemo = { pushDetail(AppRoute.HandwritingGestureDemo) },
-                )
-            }
-            entry<AppRoute.HandwritingGestureDemo> {
-                HandwritingGestureDemoScreen(onBack = navBackIfCanPop())
-            }
-            entry<AppRoute.RawConfigHost> { route ->
-                RawConfigHostScreen(
-                    route = route,
-                    onNavigate = pushDetail,
-                    onBack = navBackIfCanPop(),
-                )
-            }
+
+        }
         }
     }
 }
@@ -382,7 +399,7 @@ private fun MainNavHost(
                     onBack = { activity.moveTaskToBack(false) },
                     content = content,
                 )
-                VerticalDivider()
+                AppVerticalDivider()
                 AppNavDisplay(
                     navigator = navigator,
                     backStack = navigator.detailStack,

@@ -16,6 +16,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
 import org.fcitx.fcitx5.android.utils.toast
 
 /**
@@ -31,6 +32,7 @@ import org.fcitx.fcitx5.android.utils.toast
  */
 class LocalNetworkPermissionGate internal constructor(
     private val context: Context,
+    private val snackbar: org.fcitx.fcitx5.android.ui.app.AppSnackbarLauncher,
     private val requestPermission: suspend (String) -> Boolean,
 ) {
 
@@ -46,7 +48,7 @@ class LocalNetworkPermissionGate internal constructor(
         val granted = requestPermission(LocalNetworkPermission.PERMISSION)
         if (!granted && showDeniedTip) {
             withContext(Dispatchers.Main) {
-                context.toast(R.string.webdav_local_network_permission_required)
+                snackbar.show(R.string.webdav_local_network_permission_required)
             }
         }
         return granted
@@ -68,8 +70,9 @@ fun rememberLocalNetworkPermissionGate(): LocalNetworkPermissionGate {
             pending.value?.complete(granted)
             pending.value = null
         }
-    return remember(context) {
-        LocalNetworkPermissionGate(context) { permission ->
+    val snackbar = rememberAppSnackbarLauncher()
+    return remember(context, snackbar) {
+        LocalNetworkPermissionGate(context, snackbar) { permission ->
             val deferred = CompletableDeferred<Boolean>()
             pending.value = deferred
             launcher.launch(permission)

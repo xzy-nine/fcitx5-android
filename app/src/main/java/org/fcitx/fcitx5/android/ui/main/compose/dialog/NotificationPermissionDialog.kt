@@ -10,27 +10,21 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
-import androidx.compose.ui.res.stringResource
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
 
-/** Miuix-styled replacement for the legacy notification permission flow. */
+/** 通知权限引导：弹层外壳与按钮行走共享 App 封装。 */
 @Composable
 fun NotificationPermissionFlow() {
     val context = LocalContext.current
@@ -56,30 +50,23 @@ fun NotificationPermissionFlow() {
         }
     }
 
-    WindowDialog(
+    AppDialog(
         show = showDialog,
         title = stringResource(R.string.notification_permission_title),
         summary = stringResource(R.string.notification_permission_message),
         onDismissRequest = { showDialog = false },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            TextButton(
-                text = stringResource(R.string.i_do_not_need_it),
-                onClick = {
-                    needNotifications = false
-                    showDialog = false
-                },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.grant_permission),
-                onClick = {
-                    showDialog = false
-                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
+        AppConfirmButtons(
+            onCancel = {
+                needNotifications = false
+                showDialog = false
+            },
+            cancelText = stringResource(R.string.i_do_not_need_it),
+            confirmText = stringResource(R.string.grant_permission),
+            onConfirm = {
+                showDialog = false
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+        )
     }
 }

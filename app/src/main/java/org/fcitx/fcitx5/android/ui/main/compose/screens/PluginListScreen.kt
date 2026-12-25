@@ -35,13 +35,14 @@ import org.fcitx.fcitx5.android.core.data.FileSource
 import org.fcitx.fcitx5.android.core.data.PluginLoadFailed
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsSection
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppRefreshAction
+import org.fcitx.fcitx5.android.ui.app.rememberAppRefreshState
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
@@ -55,19 +56,23 @@ fun PluginListScreen(onBack: (() -> Unit)?) {
     var detected by remember { mutableStateOf<DataManager.PluginSet?>(null) }
     var loading by remember { mutableStateOf(true) }
 
-    fun refresh() {
-        scope.launch {
-            suspendCancellableCoroutine { cont ->
-                if (DataManager.synced) cont.resumeWith(Result.success(Unit))
-                else DataManager.addOnNextSyncedCallback {
-                    cont.resumeWith(Result.success(Unit))
-                }
+    suspend fun refreshSuspend() {
+        suspendCancellableCoroutine { cont ->
+            if (DataManager.synced) cont.resumeWith(Result.success(Unit))
+            else DataManager.addOnNextSyncedCallback {
+                cont.resumeWith(Result.success(Unit))
             }
-            synced = DataManager.getSyncedPluginSet()
-            detected = DataManager.detectPlugins()
-            loading = false
         }
+        synced = DataManager.getSyncedPluginSet()
+        detected = DataManager.detectPlugins()
+        loading = false
     }
+
+    fun refresh() {
+        scope.launch { refreshSuspend() }
+    }
+
+    val refreshState = rememberAppRefreshState { refreshSuspend() }
 
     LaunchedEffect(Unit) { refresh() }
 
@@ -143,14 +148,17 @@ fun PluginListScreen(onBack: (() -> Unit)?) {
         title = stringResource(R.string.plugins),
         onBack = onBack,
         contentBottomPadding = 24.dp,
+        isRefreshing = refreshState.isRefreshing,
+        onRefresh = { refreshState.refresh() },
+        actions = { AppRefreshAction(refreshState) },
     ) {
         if (curSynced != curDetected) {
             item {
                 SettingsSection {
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = stringResource(R.string.plugin_needs_reload),
                         startAction = {
-                            Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Info), null, Modifier.size(20.dp))
+                            AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Info), null, Modifier.size(20.dp))
                         },
                         onClick = {
                             DataManager.addOnNextSyncedCallback {
@@ -168,7 +176,7 @@ fun PluginListScreen(onBack: (() -> Unit)?) {
         if (loaded.isEmpty() && failed.isEmpty()) {
             item {
                 SettingsSection {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.no_plugins),
                         modifier = Modifier.padding(16.dp),
                     )
@@ -176,11 +184,11 @@ fun PluginListScreen(onBack: (() -> Unit)?) {
             }
         } else {
             if (loaded.isNotEmpty()) {
-                item { SmallTitle(text = stringResource(R.string.plugins_loaded)) }
+                item { AppSmallTitle(text = stringResource(R.string.plugins_loaded)) }
                 item {
                     SettingsSection {
                         loaded.forEach { p ->
-                            ArrowPreference(
+                            AppArrowPreference(
                                 title = p.name,
                                 summary = "${p.versionName}\n${p.description}",
                                 onClick = { pluginAbout(p.packageName) },
@@ -190,13 +198,13 @@ fun PluginListScreen(onBack: (() -> Unit)?) {
                 }
             }
             if (failed.isNotEmpty()) {
-                item { SmallTitle(text = stringResource(R.string.plugins_failed)) }
+                item { AppSmallTitle(text = stringResource(R.string.plugins_failed)) }
                 item {
                     SettingsSection {
                         failed.entries.forEach { entry ->
                             val pkg = entry.key
                             val reason = entry.value
-                            ArrowPreference(
+                            AppArrowPreference(
                                 title = pkg,
                                 summary = failedSummary(reason),
                                 onClick = { pluginAbout(pkg) },

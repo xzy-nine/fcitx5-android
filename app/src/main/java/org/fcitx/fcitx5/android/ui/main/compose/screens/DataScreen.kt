@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.UserDataImportCompat
 import org.fcitx.fcitx5.android.data.UserDataManager
@@ -35,12 +36,12 @@ import org.fcitx.fcitx5.android.utils.importErrorDialog
 import org.fcitx.fcitx5.android.utils.iso8601UTCDateTime
 import org.fcitx.fcitx5.android.utils.queryFileName
 import org.fcitx.fcitx5.android.utils.toast
-import top.yukonga.miuix.kmp.basic.Icon
+import org.fcitx.fcitx5.android.ui.app.AppIcon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -55,6 +56,7 @@ fun DataScreen(
     onOpenWebDavSync: () -> Unit,
 ) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     val fcitx = rememberFcitxConnection("compose-data-settings")
     var exportTime by remember { mutableLongStateOf(0L) }
     var confirmImport by remember { mutableStateOf(false) }
@@ -70,11 +72,11 @@ fun DataScreen(
                         UserDataManager.export(out, exportTime).getOrThrow()
                     }
                 }
-                context.toast(R.string.done)
+                snackbar.show(R.string.done)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                context.toast(e)
+                snackbar.show(e)
             }
         }
     }
@@ -86,7 +88,7 @@ fun DataScreen(
         scope.launch {
             val name = context.contentResolver.queryFileName(uri) ?: return@launch
             if (!name.endsWith(".zip")) {
-                context.importErrorDialog(R.string.exception_user_data_filename, name)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(context.getString(R.string.exception_user_data_filename, name))
                 return@launch
             }
             try {
@@ -96,7 +98,7 @@ fun DataScreen(
                     UserDataImportCompat.import(context.contentResolver.openInputStream(uri)!!).getOrThrow()
                 }
                 AppUtil.showRestartNotification(context)
-                context.toast(context.getString(R.string.user_data_imported, formatDateTime(metadata.exportTime)))
+                snackbar.show(context.getString(R.string.user_data_imported, formatDateTime(metadata.exportTime)))
                 // delay exit to ensure Notification and Toast have been created
                 delay(400.milliseconds)
                 AppUtil.exit()
@@ -104,7 +106,7 @@ fun DataScreen(
                 throw e
             } catch (e: Exception) {
                 FcitxDaemon.startFcitx()
-                context.importErrorDialog(e)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(e.localizedMessage ?: e.stackTraceToString())
             }
         }
     }
@@ -115,19 +117,19 @@ fun DataScreen(
     ) {
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.browse_user_data_dir),
                     summary = stringResource(R.string.data_browse_summary),
                     onClick = {
                         try {
                             context.startActivity(buildDocumentsProviderIntent())
                         } catch (e: Exception) {
-                            context.toast(e)
+                            snackbar.show(e)
                         }
                     },
                     startAction = { dataRowIcon(MiuixIcons.Symbol.Folder) },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.export_user_data),
                     summary = stringResource(R.string.data_export_summary),
                     onClick = {
@@ -139,13 +141,13 @@ fun DataScreen(
                     },
                     startAction = { dataRowIcon(MiuixIcons.Symbol.UploadCloud) },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.import_user_data),
                     summary = stringResource(R.string.data_import_summary),
                     onClick = { confirmImport = true },
                     startAction = { dataRowIcon(MiuixIcons.Symbol.Import) },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.webdav_settings_title),
                     summary = stringResource(R.string.webdav_advanced_summary),
                     onClick = onOpenWebDavSync,
@@ -164,13 +166,14 @@ fun DataScreen(
                 importLauncher.launch("application/zip")
             },
             onDismiss = { confirmImport = false },
-        )
+        
+)
     }
 }
 
 @Composable
 private fun dataRowIcon(symbol: VariableSymbol) {
-    Icon(
+    AppIcon(
         painter = rememberSymbolPainter(symbol),
         contentDescription = null,
         tint = MiuixTheme.colorScheme.onBackground,

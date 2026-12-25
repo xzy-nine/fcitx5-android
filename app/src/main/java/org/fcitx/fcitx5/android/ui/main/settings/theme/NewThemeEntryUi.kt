@@ -5,60 +5,60 @@
 package org.fcitx.fcitx5.android.ui.main.settings.theme
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppText
+import top.yukonga.miuix.kmp.basic.CardDefaults
 
-/** 新建主题入口：背景图、加号图标与文字，点击触发新建流程。 */
+/** 新建主题入口：背景图、加号图标与文字，点击触发新建流程；外壳走 [AppCard]。 */
 @Composable
 fun NewThemeEntry(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        modifier
-            .size(128.dp, 92.dp)
-            .shadow(2.dp, shape)
-            .clip(shape)
-            .clickable(onClick = onClick)
+    AppCard(
+        modifier = modifier.size(128.dp, 92.dp),
+        cornerRadius = 8.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(color = Color.Transparent),
+        onClick = onClick,
     ) {
-        Image(
-            painter = painterResource(R.drawable.bkg_theme_choose_image),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Box(Modifier.fillMaxSize()) {
             Image(
-                painter = painterResource(R.drawable.ic_baseline_plus_24),
+                painter = painterResource(R.drawable.bkg_theme_choose_image),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
-            Spacer(Modifier.height(4.dp))
-            Text(text = stringResource(R.string.new_theme), color = Color.White)
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_baseline_plus_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.height(4.dp))
+                AppText(text = stringResource(R.string.new_theme), color = Color.White)
+            }
         }
     }
 }

@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.fcitx.fcitx5.android.R
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
+import org.fcitx.fcitx5.android.ui.app.AppFloatingActionButton
+import org.fcitx.fcitx5.android.ui.app.AppIcon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -20,10 +20,10 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 /** 页面新增用的悬浮按钮：带 16dp 外边距与加号图标。 */
 @Composable
 fun AddFloatingActionButton(onClick: () -> Unit) {
-    FloatingActionButton(
+    AppFloatingActionButton(
         onClick = onClick,
         modifier = Modifier.padding(16.dp),
     ) {
-        Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
+        AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -23,18 +24,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.Key
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppDropdownItem
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppListPopup
+import org.fcitx.fcitx5.android.ui.app.AppPopupRow
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
+import org.fcitx.fcitx5.android.ui.app.AppTextField
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppIcon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Delete
@@ -42,9 +45,7 @@ import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.window.WindowListPopup
-import androidx.compose.ui.res.stringResource
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 
 /** Edit mode of [RawConfigListEditDialog], mirroring the old ListFragment behaviours. */
 sealed interface RawListEditMode {
@@ -65,9 +66,9 @@ sealed interface RawListEditMode {
 }
 
 /**
- * Window-based ordered list editor for fcitx RawConfig list-style options (EnumList / List),
- * replacing the View-based [org.fcitx.fcitx5.android.ui.main.settings.ListFragment] flow.
- * Entries support reorder and removal; adding depends on the edit mode.
+ * 有序列表编辑弹层：用于 fcitx RawConfig 的 EnumList / List 选项。
+ * 条目支持重排与删除；添加方式由 [mode] 决定。
+ * 外壳走共享 [AppDialog]（OverlayDialog），嵌套的按键捕获弹层经根宿主渲染。
  */
 @Composable
 fun RawConfigListEditDialog(
@@ -110,136 +111,123 @@ fun RawConfigListEditDialog(
         )
     }
 
-    if (show) {
-        WindowDialog(
-            show = true,
-            title = title,
-            onDismissRequest = {
-                show = false
-                onDismiss()
-            },
-        ) {
-            Column(Modifier.fillMaxWidth()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp),
-                ) {
-                    items(entries.size) { index ->
-                        val value = entries[index]
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth(),
+    AppDialog(
+        show = show,
+        title = title,
+        onDismissRequest = {
+            show = false
+            onDismiss()
+        },
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp),
+            ) {
+                items(entries.size) { index ->
+                    val value = entries[index]
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AppBasicComponent(
+                            title = display(value),
+                            modifier = Modifier.weight(1f),
+                            onClick = if (mode == RawListEditMode.Key) {
+                                { keyEditIndex = index }
+                            } else null,
+                        )
+                        AppIconButton(
+                            onClick = {
+                                if (index > 0) {
+                                    entries.removeAt(index)
+                                    entries.add(index - 1, value)
+                                }
+                            },
+                            enabled = index > 0,
                         ) {
-                            BasicComponent(
-                                title = display(value),
-                                modifier = Modifier.weight(1f),
-                                onClick = if (mode == RawListEditMode.Key) {
-                                    { keyEditIndex = index }
-                                } else null,
-                            )
-                            IconButton(
-                                onClick = {
-                                    if (index > 0) {
-                                        entries.removeAt(index)
-                                        entries.add(index - 1, value)
-                                    }
-                                },
-                                enabled = index > 0,
-                            ) {
-                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandLess), null, Modifier.size(20.dp))
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (index < entries.lastIndex) {
-                                        entries.removeAt(index)
-                                        entries.add(index + 1, value)
-                                    }
-                                },
-                                enabled = index < entries.lastIndex,
-                            ) {
-                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1), null, Modifier.size(20.dp))
-                            }
-                            IconButton(onClick = { entries.removeAt(index) }) {
-                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), null, Modifier.size(20.dp))
-                            }
+                            AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandLess), null, Modifier.size(20.dp))
+                        }
+                        AppIconButton(
+                            onClick = {
+                                if (index < entries.lastIndex) {
+                                    entries.removeAt(index)
+                                    entries.add(index + 1, value)
+                                }
+                            },
+                            enabled = index < entries.lastIndex,
+                        ) {
+                            AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1), null, Modifier.size(20.dp))
+                        }
+                        AppIconButton(onClick = { entries.removeAt(index) }) {
+                            AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), null, Modifier.size(20.dp))
                         }
                     }
-                }
-
-                when (mode) {
-                    is RawListEditMode.Choices, RawListEditMode.Bool -> {
-                        TextButton(
-                            text = stringResource(R.string.add),
-                            onClick = { showAddPopup = true },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-
-                    RawListEditMode.Key -> {
-                        TextButton(
-                            text = stringResource(R.string.add),
-                            onClick = { keyEditIndex = entries.size },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-
-                    else -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            TextField(
-                                state = addState,
-                                label = stringResource(R.string.add),
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(
-                                onClick = {
-                                    val text = addState.text.toString()
-                                    val valid = when (mode) {
-                                        RawListEditMode.Number -> text.toIntOrNull() != null
-                                        else -> text.isNotEmpty()
-                                    }
-                                    if (valid && text !in entries) {
-                                        entries.add(text)
-                                    }
-                                },
-                            ) {
-                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), null, Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                ) {
-                    TextButton(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = {
-                            show = false
-                            onDismiss()
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = stringResource(android.R.string.ok),
-                        onClick = {
-                            onConfirm(entries.toList())
-                            show = false
-                            onDismiss()
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
                 }
             }
+
+            when (mode) {
+                is RawListEditMode.Choices, RawListEditMode.Bool -> {
+                    AppTextButton(
+                        text = stringResource(R.string.add),
+                        onClick = { showAddPopup = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                RawListEditMode.Key -> {
+                    AppTextButton(
+                        text = stringResource(R.string.add),
+                        onClick = { keyEditIndex = entries.size },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                else -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AppTextField(
+                            state = addState,
+                            label = stringResource(R.string.add),
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppIconButton(
+                            onClick = {
+                                val text = addState.text.toString()
+                                val valid = when (mode) {
+                                    RawListEditMode.Number -> text.toIntOrNull() != null
+                                    else -> text.isNotEmpty()
+                                }
+                                if (valid && text !in entries) {
+                                    entries.add(text)
+                                }
+                            },
+                        ) {
+                            AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), null, Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+
+            AppConfirmButtons(
+                onCancel = {
+                    show = false
+                    onDismiss()
+                },
+                onConfirm = {
+                    onConfirm(entries.toList())
+                    show = false
+                    onDismiss()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+            )
         }
     }
 
@@ -249,26 +237,24 @@ fun RawConfigListEditDialog(
             RawListEditMode.Bool -> listOf("True", "False").filter { it !in entries }
             else -> emptyList()
         }
-        WindowListPopup(
-            show = true,
+        AppListPopup(
+            show = showAddPopup,
+            positionProvider = ListPopupDefaults.DropdownPositionProvider,
             enableWindowDim = false,
             onDismissRequest = { showAddPopup = false },
             onDismissFinished = { showAddPopup = false },
         ) {
             val dismiss = LocalDismissState.current
-            ListPopupColumn {
-                candidates.forEachIndexed { index, candidate ->
-                    DropdownImpl(
-                        text = display(candidate),
-                        optionSize = candidates.size,
-                        isSelected = false,
-                        index = index,
-                        onSelectedIndexChange = {
-                            entries.add(candidate)
-                            dismiss?.invoke()
-                        },
-                    )
-                }
+            candidates.forEachIndexed { index, candidate ->
+                AppPopupRow(
+                    item = AppDropdownItem(text = display(candidate), selected = false),
+                    optionSize = candidates.size,
+                    index = index,
+                    onClick = {
+                        entries.add(candidate)
+                        dismiss?.invoke()
+                    },
+                )
             }
         }
     }

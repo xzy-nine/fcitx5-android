@@ -29,17 +29,17 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.voice.online.OnlineAsrRegistry
 import org.fcitx.fcitx5.android.data.voice.online.OnlineSetting
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppHintText
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppRadioButtonPreference
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -57,13 +57,13 @@ fun VoiceProviderConfigScreen(
         if (provider == null) {
             item {
                 SettingsCard {
-                    BasicComponent(title = stringResource(R.string.voice_online_provider_none))
+                    AppBasicComponent(title = stringResource(R.string.voice_online_provider_none))
                 }
             }
             return@PageScaffold
         }
 
-        item { SmallTitle(text = stringResource(R.string.voice_provider_settings)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_provider_settings)) }
         item {
             SettingsCard {
                 provider.settings().forEach { setting ->
@@ -73,11 +73,11 @@ fun VoiceProviderConfigScreen(
         }
         if (provider.isConfigured(context)) {
             item {
-                BasicComponent(
+                AppBasicComponent(
                     title = stringResource(R.string.voice_provider_settings),
                     summary = stringResource(R.string.voice_provider_configured),
                     endActions = {
-                        Icon(
+                        AppIcon(
                             painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.primary,
@@ -88,7 +88,7 @@ fun VoiceProviderConfigScreen(
             }
         }
         item {
-            Text(
+            AppHintText(
                 text = stringResource(R.string.voice_provider_hint_console),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -102,7 +102,7 @@ private fun SettingField(setting: OnlineSetting) {
     if (setting.options.isEmpty()) {
         var value by remember(setting.key) { mutableStateOf(setting.read()) }
         var visible by remember(setting.key) { mutableStateOf(!setting.secret) }
-        TextField(
+        AppTextField(
             value = value,
             onValueChange = {
                 value = it
@@ -117,8 +117,8 @@ private fun SettingField(setting: OnlineSetting) {
             ),
             trailingIcon = if (setting.secret) {
                 {
-                    IconButton(onClick = { visible = !visible }) {
-                        Icon(
+                    AppIconButton(onClick = { visible = !visible }) {
+                        AppIcon(
                             painter = rememberSymbolPainter(if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                             contentDescription = null,
                         )
@@ -129,9 +129,9 @@ private fun SettingField(setting: OnlineSetting) {
         )
     } else {
         var current by remember(setting.key) { mutableStateOf(setting.read()) }
-        BasicComponent(title = stringResource(setting.label))
+        AppBasicComponent(title = stringResource(setting.label))
         setting.options.forEach { option ->
-            RadioButtonPreference(
+            AppRadioButtonPreference(
                 title = option,
                 selected = option == current,
                 onClick = {

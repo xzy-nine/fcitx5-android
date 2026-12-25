@@ -19,8 +19,8 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.market.MarketCategories
 import org.fcitx.fcitx5.android.data.market.MarketCategory
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
 
 @Composable
 fun ModelMarketHomeScreen(
@@ -28,7 +28,7 @@ fun ModelMarketHomeScreen(
     onOpenCategory: (MarketCategory) -> Unit,
 ) {
     PageScaffold(title = stringResource(R.string.voice_model_market), onBack = onBack) {
-        item { SmallTitle(stringResource(R.string.market_categories)) }
+        item { AppSmallTitle(stringResource(R.string.market_categories)) }
         item {
             SettingsCard {
                 MarketCategories.all.forEach { category ->
@@ -62,7 +62,7 @@ private fun ModelCategoryEntry(
         selected.takeIf { it.isNotBlank() }
             ?.let { add(stringResource(R.string.market_category_selected, it)) }
     }.joinToString(" · ")
-    ArrowPreference(
+    AppArrowPreference(
         title = stringResource(category.titleRes),
         summary = summary,
         onClick = { onOpen(category) },

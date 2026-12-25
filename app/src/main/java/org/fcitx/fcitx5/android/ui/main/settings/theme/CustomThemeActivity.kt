@@ -1,85 +1,54 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2023 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.ui.main.settings.theme
 
-import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Parcelable
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
 import android.webkit.MimeTypeMap
-import android.widget.SeekBar
-import androidx.activity.addCallback
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
-import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
+import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
-import org.fcitx.fcitx5.android.ui.common.withLoadingDialog
 import org.fcitx.fcitx5.android.ui.main.CropImageActivity.CropContract
 import org.fcitx.fcitx5.android.ui.main.CropImageActivity.CropOption
 import org.fcitx.fcitx5.android.ui.main.CropImageActivity.CropResult
 import org.fcitx.fcitx5.android.utils.DarkenColorFilter
-import org.fcitx.fcitx5.android.utils.item
 import org.fcitx.fcitx5.android.utils.parcelable
-import splitties.dimensions.dp
-import splitties.resources.color
-import splitties.resources.resolveThemeAttribute
-import splitties.resources.styledColor
-import splitties.resources.styledDrawable
-import splitties.views.backgroundColor
-import splitties.views.bottomPadding
-import splitties.views.dsl.appcompat.switch
-import splitties.views.dsl.constraintlayout.above
-import splitties.views.dsl.constraintlayout.before
-import splitties.views.dsl.constraintlayout.below
-import splitties.views.dsl.constraintlayout.bottomOfParent
-import splitties.views.dsl.constraintlayout.centerHorizontally
-import splitties.views.dsl.constraintlayout.constraintLayout
-import splitties.views.dsl.constraintlayout.endOfParent
-import splitties.views.dsl.constraintlayout.lParams
-import splitties.views.dsl.constraintlayout.matchConstraints
-import splitties.views.dsl.constraintlayout.packed
-import splitties.views.dsl.constraintlayout.startOfParent
-import splitties.views.dsl.constraintlayout.topOfParent
-import splitties.views.dsl.constraintlayout.topToTopOf
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.matchParent
-import splitties.views.dsl.core.seekBar
-import splitties.views.dsl.core.textView
-import splitties.views.dsl.core.view
-import splitties.views.dsl.core.wrapContent
-import splitties.views.dsl.core.wrapInScrollView
-import splitties.views.gravityVerticalCenter
-import splitties.views.horizontalPadding
-import splitties.views.textAppearance
-import splitties.views.topPadding
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import java.io.File
 
+/**
+ * 自定义主题编辑页宿主：Compose 内容见 [CustomThemeEditorContent]。
+ *
+ * Activity 只保留背景裁剪（[CropContract]）、位图读写与结果回传；编辑完成后经 [ThemeManager.saveTheme] 落盘。
+ */
 class CustomThemeActivity : AppCompatActivity() {
 
     sealed interface BackgroundResult : Parcelable {
@@ -103,343 +72,188 @@ class CustomThemeActivity : AppCompatActivity() {
             intent?.parcelable(RESULT)
     }
 
-    private val toolbar by lazy {
-        view(::Toolbar) {
-            backgroundColor = styledColor(android.R.attr.colorPrimary)
-            elevation = dp(4f)
-        }
-    }
-
-    private lateinit var previewUi: KeyboardPreviewUi
-
-    private fun createTextView(@StringRes string: Int? = null, ripple: Boolean = false) = textView {
-        if (string != null) {
-            setText(string)
-        }
-        gravity = gravityVerticalCenter
-        textAppearance = resolveThemeAttribute(android.R.attr.textAppearanceListItem)
-        horizontalPadding = dp(16)
-        if (ripple) {
-            background = styledDrawable(android.R.attr.selectableItemBackground)
-        }
-    }
-
-    private val variantLabel by lazy {
-        createTextView(R.string.dark_keys, ripple = true)
-    }
-    private val variantSwitch by lazy {
-        switch {
-            // Use dark keys by default
-            isChecked = false
-        }
-    }
-
-    private val brightnessLabel by lazy {
-        createTextView(R.string.brightness)
-    }
-    private val brightnessValue by lazy {
-        createTextView()
-    }
-    private val brightnessSeekBar by lazy {
-        seekBar {
-            max = 100
-        }
-    }
-
-    private val cropLabel by lazy {
-        createTextView(R.string.recrop_image, ripple = true)
-    }
-
-    private val scrollView by lazy {
-        val lineHeight = dp(48)
-        val itemMargin = dp(30)
-        constraintLayout {
-            bottomPadding = dp(24)
-            add(previewUi.root, lParams(wrapContent, wrapContent) {
-                topOfParent()
-                centerHorizontally()
-                above(cropLabel, dp(8))
-                verticalChainStyle = packed
-            })
-            add(cropLabel, lParams(matchConstraints, lineHeight) {
-                below(previewUi.root)
-                centerHorizontally(itemMargin)
-                above(variantLabel)
-            })
-            add(variantLabel, lParams(matchConstraints, lineHeight) {
-                below(cropLabel)
-                startOfParent(itemMargin)
-                before(variantSwitch)
-                above(brightnessLabel)
-            })
-            add(variantSwitch, lParams(wrapContent, lineHeight) {
-                topToTopOf(variantLabel)
-                endOfParent(itemMargin)
-            })
-            add(brightnessLabel, lParams(matchConstraints, lineHeight) {
-                below(variantLabel)
-                startOfParent(itemMargin)
-                before(brightnessValue)
-                above(brightnessSeekBar)
-            })
-            add(brightnessValue, lParams(wrapContent, lineHeight) {
-                topToTopOf(brightnessLabel)
-                endOfParent(itemMargin)
-            })
-            add(brightnessSeekBar, lParams(matchConstraints, wrapContent) {
-                below(brightnessLabel)
-                centerHorizontally(itemMargin)
-                bottomOfParent()
-            })
-        }.wrapInScrollView {
-            isFillViewport = true
-        }
-    }
-
-    private val ui by lazy {
-        constraintLayout {
-            add(toolbar, lParams(matchParent, wrapContent) {
-                topOfParent()
-                centerHorizontally()
-            })
-            add(scrollView, lParams {
-                below(toolbar)
-                centerHorizontally()
-                bottomOfParent()
-            })
-        }
-    }
-
     private var newCreated = true
+    private var theme: Theme.Custom? = null
 
-    private lateinit var theme: Theme.Custom
+    private var cropLauncher: ActivityResultLauncher<CropOption>? = null
+    private var cropRect: Rect? = null
+    private var cropRotation: Int = 0
+    private var croppedBitmap: Bitmap? = null
+    private var srcImageBuffer: ByteArray? = null
+    private var srcImageExtension: String? = null
+    private lateinit var croppedImageFile: File
+    private lateinit var srcImageFile: File
 
-    private class BackgroundStates {
-        lateinit var launcher: ActivityResultLauncher<CropOption>
-        var srcImageExtension: String? = null
-        var srcImageBuffer: ByteArray? = null
-        var cropRect: Rect? = null
-        var cropRotation: Int = 0
-        lateinit var croppedBitmap: Bitmap
-        lateinit var filteredDrawable: BitmapDrawable
-        lateinit var srcImageFile: File
-        lateinit var croppedImageFile: File
-    }
-
-    private val backgroundStates by lazy { BackgroundStates() }
-
-    private inline fun whenHasBackground(
-        block: BackgroundStates.(Theme.Custom.CustomBackground) -> Unit,
-    ) {
-        if (theme.backgroundImage != null)
-            block(backgroundStates, theme.backgroundImage!!)
-    }
-
-    private fun BackgroundStates.setKeyVariant(
-        background: Theme.Custom.CustomBackground,
-        darkKeys: Boolean
-    ) {
-        val template = if (darkKeys) ThemePreset.TransparentLight else ThemePreset.TransparentDark
-        theme = template.deriveCustomBackground(
-            theme.name,
-            background.croppedFilePath,
-            background.srcFilePath,
-            brightnessSeekBar.progress,
-            background.cropRect,
-            background.cropRotation
-        )
-        previewUi.setTheme(theme, filteredDrawable)
-    }
+    private var brightnessState = mutableStateOf(70)
+    private var previewDrawableState = mutableStateOf<Drawable?>(null)
+    private var previewBitmapState = mutableStateOf<Bitmap?>(null)
+    private var savingState = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // recover from bundle
-        val originTheme = intent?.parcelable<Theme.Custom>(ORIGIN_THEME)?.also { t ->
-            theme = t
-            whenHasBackground {
-                croppedImageFile = File(it.croppedFilePath)
-                srcImageFile = File(it.srcFilePath)
-                cropRect = it.cropRect
-                cropRotation = it.cropRotation
-                croppedBitmap = BitmapFactory.decodeFile(it.croppedFilePath)
-                filteredDrawable = BitmapDrawable(resources, croppedBitmap)
-            }
+        val originTheme = intent?.parcelable<Theme.Custom>(ORIGIN_THEME)
+        if (originTheme != null) {
             newCreated = false
-        }
-        // create new
-        if (originTheme == null) {
-            val (n, c, s) = ThemeFilesManager.newCustomBackgroundImages()
-            backgroundStates.apply {
-                croppedImageFile = c
-                srcImageFile = s
+            theme = originTheme
+            originTheme.backgroundImage?.let { bg ->
+                croppedImageFile = File(bg.croppedFilePath)
+                srcImageFile = File(bg.srcFilePath)
+                cropRect = bg.cropRect
+                cropRotation = bg.cropRotation
+                val bmp = BitmapFactory.decodeFile(bg.croppedFilePath)
+                croppedBitmap = bmp
+                previewBitmapState.value = bmp
+                previewDrawableState.value = bmp?.let { BitmapDrawable(resources, it).apply {
+                    colorFilter = DarkenColorFilter(100 - bg.brightness)
+                } }
+                brightnessState.value = bg.brightness
             }
-            // Use dark keys by default
+        } else {
+            val (n, c, s) = ThemeFilesManager.newCustomBackgroundImages()
+            croppedImageFile = c
+            srcImageFile = s
             theme = ThemePreset.TransparentDark.deriveCustomBackground(n, c.path, s.path)
         }
-        previewUi = KeyboardPreviewUi(this, theme)
-        if (theme.backgroundImage == null) {
-            brightnessLabel.visibility = View.GONE
-            cropLabel.visibility = View.GONE
-            variantLabel.visibility = View.GONE
-            variantSwitch.visibility = View.GONE
-            brightnessSeekBar.visibility = View.GONE
-        }
         enableEdgeToEdge()
-        ViewCompat.setOnApplyWindowInsetsListener(ui) { _, windowInsets ->
-            val statusBars = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navBars = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            ui.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = navBars.left
-                rightMargin = navBars.right
-            }
-            toolbar.topPadding = statusBars.top
-            scrollView.bottomPadding = navBars.bottom
-            windowInsets
-        }
-        // show Activity label on toolbar
-        setSupportActionBar(toolbar)
-        // show back button
-        supportActionBar!!.setDisplayHomeAsUpEnabled(true)
-        setContentView(ui)
-        whenHasBackground { background ->
-            brightnessSeekBar.progress = background.brightness
-            variantSwitch.isChecked = !theme.isDark
-            launcher = registerForActivityResult(CropContract()) {
-                when (it) {
-                    CropResult.Fail -> {
-                        if (newCreated) {
-                            cancel()
-                        }
+        cropLauncher = registerForActivityResult(CropContract()) { result ->
+            when (result) {
+                CropResult.Fail -> {
+                    if (newCreated) cancel()
+                }
+                is CropResult.Success -> {
+                    if (newCreated) {
+                        srcImageExtension = MimeTypeMap.getSingleton()
+                            .getExtensionFromMimeType(contentResolver.getType(result.srcUri))
+                        srcImageBuffer = contentResolver.openInputStream(result.srcUri)!!
+                            .use { x -> x.readBytes() }
                     }
-                    is CropResult.Success -> {
-                        if (newCreated) {
-                            srcImageExtension = MimeTypeMap.getSingleton()
-                                .getExtensionFromMimeType(contentResolver.getType(it.srcUri))
-                            srcImageBuffer =
-                                contentResolver.openInputStream(it.srcUri)!!
-                                    .use { x -> x.readBytes() }
-                        }
-                        cropRect = it.rect
-                        cropRotation = it.rotation
-                        croppedBitmap = it.bitmap
-                        filteredDrawable = BitmapDrawable(resources, croppedBitmap)
-                        updateState()
+                    cropRect = result.rect
+                    cropRotation = result.rotation
+                    croppedBitmap = result.bitmap
+                    previewBitmapState.value = result.bitmap
+                    previewDrawableState.value = BitmapDrawable(resources, result.bitmap).apply {
+                        colorFilter = DarkenColorFilter(100 - brightnessState.value)
                     }
                 }
             }
-            cropLabel.setOnClickListener {
-                launchCrop(previewUi.intrinsicWidth, previewUi.intrinsicHeight)
-            }
-            variantLabel.setOnClickListener {
-                variantSwitch.isChecked = !variantSwitch.isChecked
-            }
-            // attach OnCheckedChangeListener after calling setChecked (isChecked in kotlin)
-            variantSwitch.setOnCheckedChangeListener { _, isChecked ->
-                setKeyVariant(background, darkKeys = isChecked)
-            }
-            brightnessSeekBar.setOnSeekBarChangeListener(object :
-                SeekBar.OnSeekBarChangeListener {
-                override fun onStartTrackingTouch(bar: SeekBar) {}
-                override fun onStopTrackingTouch(bar: SeekBar) {}
-
-                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    if (fromUser) updateState()
+        }
+        setContent {
+            val current = theme
+            if (current != null) {
+                var editorTheme by remember { mutableStateOf(current) }
+                val controller = remember { ThemeController(ColorSchemeMode.System) }
+                MiuixTheme(controller = controller) {
+                    CustomThemeEditorContent(
+                        theme = editorTheme,
+                        previewDrawable = previewDrawableState.value,
+                        previewBitmap = previewBitmapState.value,
+                        newCreated = newCreated,
+                        saving = savingState.value,
+                        onThemeChange = { updated ->
+                            editorTheme = updated
+                            theme = updated
+                        },
+                        onBrightnessChange = { value ->
+                            brightnessState.value = value
+                            theme = theme?.let { t ->
+                                val bg = t.backgroundImage ?: return@let t
+                                t.copy(backgroundImage = bg.copy(brightness = value))
+                            }
+                            previewDrawableState.value = croppedBitmap?.let { bmp ->
+                                BitmapDrawable(resources, bmp).apply {
+                                    colorFilter = DarkenColorFilter(100 - value)
+                                }
+                            }
+                        },
+                        onDarkKeysChange = { checked ->
+                            val t = theme ?: return@CustomThemeEditorContent
+                            val bg = t.backgroundImage ?: return@CustomThemeEditorContent
+                            val template = if (checked) ThemePreset.TransparentLight else ThemePreset.TransparentDark
+                            val updated = template.deriveCustomBackground(
+                                t.name,
+                                bg.croppedFilePath,
+                                bg.srcFilePath,
+                                brightnessState.value,
+                                bg.cropRect,
+                                bg.cropRotation,
+                            )
+                            theme = updated.copy(colors = editorTheme.colors)
+                            editorTheme = theme!!
+                        },
+                        onRecrop = {
+                            val t = theme ?: return@CustomThemeEditorContent
+                            if (newCreated) {
+                                cropLauncher?.launch(CropOption.New(previewBitmapState.value?.width ?: 1080, previewBitmapState.value?.height ?: 600))
+                            } else {
+                                val bg = t.backgroundImage ?: return@CustomThemeEditorContent
+                                cropLauncher?.launch(
+                                    CropOption.Edit(
+                                        width = previewBitmapState.value?.width ?: 1080,
+                                        height = previewBitmapState.value?.height ?: 600,
+                                        sourceUri = Uri.fromFile(srcImageFile),
+                                        initialRect = cropRect,
+                                        initialRotation = cropRotation,
+                                    )
+                                )
+                            }
+                        },
+                        onCancel = { cancel() },
+                        onSave = { done() },
+                        onDelete = { delete() },
+                    )
                 }
-            })
-        }
-
-        if (newCreated) {
-            cropLabel.visibility = View.GONE
-            whenHasBackground {
-                previewUi.onSizeMeasured = { w, h ->
-                    launchCrop(w, h)
-                }
-            }
-        } else {
-            whenHasBackground {
-                updateState()
             }
         }
-
-        onBackPressedDispatcher.addCallback {
-            cancel()
-        }
-    }
-
-    private fun BackgroundStates.launchCrop(w: Int, h: Int) {
-        if (newCreated) {
-            launcher.launch(CropOption.New(w, h))
-        } else {
-            launcher.launch(
-                CropOption.Edit(
-                    width = w,
-                    height = h,
-                    Uri.fromFile(srcImageFile),
-                    initialRect = cropRect,
-                    initialRotation = cropRotation
-                )
-            )
-        }
-    }
-
-    @SuppressLint("SetTextI18n")
-    private fun BackgroundStates.updateState() {
-        val progress = brightnessSeekBar.progress
-        brightnessValue.text = "$progress%"
-        filteredDrawable.colorFilter = DarkenColorFilter(100 - progress)
-        previewUi.setPreviewBackground(filteredDrawable)
     }
 
     private fun cancel() {
-        setResult(
-            RESULT_CANCELED,
-            Intent().apply { putExtra(RESULT, null as BackgroundResult?) }
-        )
+        setResult(RESULT_CANCELED, Intent().apply { putExtra(RESULT, null as BackgroundResult?) })
         finish()
     }
 
     private fun done() {
-        lifecycleScope.withLoadingDialog(this) {
-            whenHasBackground {
-                withContext(Dispatchers.IO) {
-                    croppedImageFile.delete()
-                    croppedImageFile.outputStream().use {
-                        croppedBitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        val t = theme ?: return
+        savingState.value = true
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                t.backgroundImage?.let { bg ->
+                    val cropped = croppedBitmap
+                    if (cropped != null) {
+                        croppedImageFile.outputStream().use { out ->
+                            cropped.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
                     }
                     if (newCreated) {
-                        if (srcImageExtension != null) {
-                            srcImageFile = File("${srcImageFile.absolutePath}.$srcImageExtension")
-                            theme = theme.copy(
-                                backgroundImage = it.copy(
-                                    srcFilePath = srcImageFile.absolutePath
-                                )
-                            )
+                        srcImageExtension?.let { ext ->
+                            srcImageFile = File("${srcImageFile.absolutePath}.$ext")
                         }
-                        srcImageFile.writeBytes(srcImageBuffer!!)
+                        srcImageBuffer?.let { srcImageFile.writeBytes(it) }
                     }
                 }
+                var newTheme = t
+                t.backgroundImage?.let { bg ->
+                    newTheme = t.copy(
+                        backgroundImage = bg.copy(
+                            brightness = brightnessState.value,
+                            cropRect = cropRect,
+                            cropRotation = cropRotation,
+                            srcFilePath = srcImageFile.absolutePath,
+                        )
+                    )
+                }
+                ThemeManager.saveTheme(newTheme)
+                newTheme
             }
+            savingState.value = false
             setResult(
                 RESULT_OK,
                 Intent().apply {
-                    var newTheme = theme
-                    whenHasBackground {
-                        newTheme = theme.copy(
-                            backgroundImage = it.copy(
-                                brightness = brightnessSeekBar.progress,
-                                cropRect = cropRect,
-                                cropRotation = cropRotation
-                            )
-                        )
-                    }
                     putExtra(
                         RESULT,
-                        if (newCreated)
-                            BackgroundResult.Created(newTheme)
-                        else
-                            BackgroundResult.Updated(newTheme)
+                        if (newCreated) BackgroundResult.Created(saved) else BackgroundResult.Updated(saved)
                     )
-                })
+                },
+            )
             finish()
         }
     }
@@ -447,44 +261,9 @@ class CustomThemeActivity : AppCompatActivity() {
     private fun delete() {
         setResult(
             RESULT_OK,
-            Intent().apply {
-                putExtra(RESULT, BackgroundResult.Deleted(theme.name))
-            }
+            Intent().apply { putExtra(RESULT, BackgroundResult.Deleted(theme?.name ?: "")) },
         )
         finish()
-    }
-
-    private fun promptDelete() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.delete_theme)
-            .setMessage(getString(R.string.delete_theme_msg, theme.name))
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                delete()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        if (!newCreated) {
-            val iconTint = color(R.color.red_400)
-            menu.item(R.string.save, R.drawable.ic_baseline_delete_24, iconTint, true) {
-                promptDelete()
-            }
-        }
-        val iconTint = styledColor(android.R.attr.colorControlNormal)
-        menu.item(R.string.save, R.drawable.ic_baseline_check_24, iconTint, true) {
-            done()
-        }
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
-        android.R.id.home -> {
-            cancel()
-            true
-        }
-        else -> super.onOptionsItemSelected(item)
     }
 
     companion object {

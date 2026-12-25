@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.bar.inputFeedback
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppSurface
+import org.fcitx.fcitx5.android.ui.app.AppText
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 卡片尺寸（dp）：116 = 拖柄 22 + 第一行 38 + 第二行 32 + 候选行 24。 */
@@ -91,7 +93,7 @@ internal fun StylusToolboxCard(
     onHandleDragEnd: () -> Unit,
     handlePressed: Boolean,
 ) {
-    Surface(
+    AppSurface(
         modifier = Modifier.size(CardWidth, CardHeight),
         shape = RoundedCornerShape(CardCorner),
         color = cardColor(),
@@ -197,7 +199,7 @@ private fun CandidateRow(
         if (candidates.isEmpty()) {
             val label = engineLabel?.takeIf { it.isNotBlank() }
             if (label != null) {
-                Text(
+                AppText(
                     text = label,
                     color = engineLabelColor(),
                     fontSize = 12.sp,
@@ -209,7 +211,7 @@ private fun CandidateRow(
             return@Row
         }
         candidates.forEachIndexed { index, text ->
-            Text(
+            AppText(
                 text = text,
                 color = iconColor(),
                 fontSize = 15.sp,
@@ -272,15 +274,13 @@ private fun ToolboxButton(
     val background = if (accent) accentColor() else fillColor()
     val tint = if (accent) onAccentColor() else iconColor()
     val sizeModifier = if (size != null) Modifier.size(size) else Modifier
-    Box(
-        modifier = modifier
-            .then(sizeModifier)
-            .background(background, shape)
-            .inputFeedback()
-            .clickable { onAction(action) },
-        contentAlignment = Alignment.Center,
+    AppIconButton(
+        onClick = { onAction(action) },
+        modifier = modifier.then(sizeModifier),
+        backgroundColor = background,
+        cornerRadius = if (size != null) size / 2 else PillHeight / 2,
     ) {
-        Icon(
+        AppIcon(
             painter = painterResource(iconRes),
             contentDescription = action.name,
             tint = tint,

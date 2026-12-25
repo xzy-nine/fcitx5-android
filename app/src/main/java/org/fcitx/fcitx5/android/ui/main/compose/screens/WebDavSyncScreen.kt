@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.sync.webdav.DictReload
@@ -32,28 +33,30 @@ import org.fcitx.fcitx5.android.sync.webdav.SyncRestorer
 import org.fcitx.fcitx5.android.sync.webdav.WebDavSyncConfig
 import org.fcitx.fcitx5.android.sync.webdav.WebDavSyncEngine
 import org.fcitx.fcitx5.android.sync.webdav.WebDavSyncEngine.RemoteEntry
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppHintText
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
+import org.fcitx.fcitx5.android.ui.app.AppTextField
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.ui.main.compose.rememberLocalNetworkPermissionGate
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.AppUtil
 import org.fcitx.fcitx5.android.utils.formatDateTime
 import org.fcitx.fcitx5.android.utils.toast
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import org.fcitx.fcitx5.android.ui.app.AppIcon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import timber.log.Timber
 import java.io.File
 
@@ -96,6 +99,7 @@ private fun WebDavLoginDialog(
     onDismiss: () -> Unit,
 ) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     // Android 17 起访问局域网 WebDAV 服务器需要「本地网络」权限
     val localNetworkGate = rememberLocalNetworkPermissionGate()
     var show by remember { mutableStateOf(true) }
@@ -109,13 +113,13 @@ private fun WebDavLoginDialog(
         onDismiss()
     }
 
-    WindowDialog(
+    AppDialog(
         show = show,
         title = stringResource(R.string.webdav_login_dialog_title),
         onDismissRequest = { dismiss() },
     ) {
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-            TextField(
+            AppTextField(
                 value = connection.serverUrl,
                 onValueChange = { connection.serverUrl = it; connectionResult = null },
                 label = stringResource(R.string.webdav_server_url),
@@ -123,20 +127,20 @@ private fun WebDavLoginDialog(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (connection.serverUrl.trim().startsWith("http://", ignoreCase = true)) {
-                Text(
+                AppText(
                     text = stringResource(R.string.webdav_http_warning),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            TextField(
+            AppTextField(
                 value = connection.username,
                 onValueChange = { connection.username = it; connectionResult = null },
                 label = stringResource(R.string.webdav_username),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
-            TextField(
+            AppTextField(
                 value = connection.password,
                 onValueChange = { connection.password = it; connectionResult = null },
                 label = stringResource(R.string.webdav_password),
@@ -144,8 +148,8 @@ private fun WebDavLoginDialog(
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
-                    IconButton(onClick = { showPassword = !showPassword }) {
-                        Icon(
+                    AppIconButton(onClick = { showPassword = !showPassword }) {
+                        AppIcon(
                             painter = rememberSymbolPainter(if (showPassword) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                             contentDescription = null,
                         )
@@ -153,20 +157,20 @@ private fun WebDavLoginDialog(
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
-            TextField(
+            AppTextField(
                 value = connection.deviceName,
                 onValueChange = { connection.deviceName = it },
                 label = stringResource(R.string.webdav_device_name),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
-            ArrowPreference(
+            AppArrowPreference(
                 title = stringResource(R.string.webdav_test_connection),
                 summary = connectionResult ?: stringResource(R.string.webdav_test_summary),
                 onClick = {
                     if (testing || connection.serverUrl.isBlank() || connection.username.isBlank()) {
-                        context.toast(R.string.webdav_need_server)
-                        return@ArrowPreference
+                        snackbar.show(R.string.webdav_need_server)
+                        return@AppArrowPreference
                     }
                     testing = true
                     val cfg = initial.copy(
@@ -189,36 +193,27 @@ private fun WebDavLoginDialog(
                 },
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, start = 0.dp, end = 0.dp),
-        ) {
-            TextButton(
-                text = context.getString(android.R.string.cancel),
-                onClick = { dismiss() },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = context.getString(android.R.string.ok),
-                onClick = {
-                    show = false
-                    onSave(
-                        connection.serverUrl.trim(),
-                        connection.username,
-                        connection.password,
-                        connection.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
-                    )
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
+        AppConfirmButtons(
+            onCancel = { dismiss() },
+            onConfirm = {
+                show = false
+                onSave(
+                    connection.serverUrl.trim(),
+                    connection.username,
+                    connection.password,
+                    connection.deviceName.ifBlank { WebDavSyncConfig.defaultDeviceName() },
+                )
+                onDismiss()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
     }
 }
 
 @Composable
 fun WebDavSyncScreen(onBack: (() -> Unit)?) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     // Android 17 起访问局域网 WebDAV 服务器需要「本地网络」权限
     val localNetworkGate = rememberLocalNetworkPermissionGate()
     val initial = remember { WebDavSyncConfig.load() }
@@ -255,14 +250,14 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
         onSuccess = { true },
         onFailure = { e ->
             logFailure("save config", e)
-            context.toast(R.string.webdav_save_failed)
+            snackbar.show(R.string.webdav_save_failed)
             false
         },
     )
 
     fun requireReady(): Boolean {
         if (connection.serverUrl.isBlank() || connection.username.isBlank()) {
-            context.toast(R.string.webdav_need_server)
+            snackbar.show(R.string.webdav_need_server)
             return false
         }
         return true
@@ -297,10 +292,10 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
             progress = null
             result.onSuccess {
                 lastSync = it
-                context.toast(it)
+                snackbar.show(it)
             }.onFailure {
                 logFailure("runOperation", it)
-                context.toast(it.readable())
+                snackbar.show(it.readable())
             }
         }
     }
@@ -325,13 +320,13 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                 WebDavSyncEngine.downloadRemoteZip(cfg, entry, dest)
                 progress = context.getString(R.string.webdav_importing_prefs)
                 SyncRestorer.restorePrefsZip(dest).getOrThrow()
-                context.toast(R.string.webdav_prefs_restored)
+                snackbar.show(R.string.webdav_prefs_restored)
                 AppUtil.showRestartNotification(context)
                 delay(500)
                 AppUtil.exit()
             } catch (e: Exception) {
                 logFailure("restorePrefs", e)
-                context.toast(e.readable())
+                snackbar.show(e.readable())
             } finally {
                 busy = false
                 progress = null
@@ -354,7 +349,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                 val outcome =
                     WebDavSyncEngine.downloadDictFiles(cfg, force = true, onProgress).getOrThrow()
                 if (outcome.downloaded == 0) {
-                    context.toast(R.string.webdav_dict_already_latest)
+                    snackbar.show(R.string.webdav_dict_already_latest)
                 } else {
                     // 拼音/自定义短语可热重载，无需重启；table 类词库需重建进程才稳定
                     progress = context.getString(R.string.webdav_reloading_dict)
@@ -370,7 +365,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                         // custom: table 词库被改动，引擎没有热重载接口；且引擎重启后
                         // IME 与引擎之间的连接状态不会复位（按键可响应但无法上屏），
                         // 只有重建进程才稳定。与偏好恢复一致：发通知后重启进程。
-                        context.toast(R.string.webdav_dict_restored)
+                        snackbar.show(R.string.webdav_dict_restored)
                         AppUtil.showRestartNotification(context)
                         delay(500)
                         // 引擎自持词库（user.dict）只能在引擎停机后叠加：
@@ -387,12 +382,12 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                         }
                         AppUtil.exit()
                     } else {
-                        context.toast(R.string.webdav_dict_restored)
+                        snackbar.show(R.string.webdav_dict_restored)
                     }
                 }
             } catch (e: Exception) {
                 logFailure("restoreDict", e)
-                context.toast(e.readable())
+                snackbar.show(e.readable())
             } finally {
                 busy = false
                 progress = null
@@ -413,7 +408,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
     ) {
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.webdav_server_login),
                     summary = loginSummary,
                     onClick = { showServerDialog = true },
@@ -421,11 +416,11 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
             }
         }
         item {
-            SmallTitle(text = stringResource(R.string.webdav_section_prefs))
+            AppSmallTitle(text = stringResource(R.string.webdav_section_prefs))
         }
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.webdav_upload_prefs),
                     summary = stringResource(R.string.webdav_upload_prefs_summary),
                     onClick = {
@@ -434,27 +429,27 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                         }
                     },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.webdav_auto_prefs_enable),
                     summary = stringResource(R.string.webdav_auto_prefs_summary),
                     checked = autoPrefs,
                     onCheckedChange = { value ->
                         // 先持久化成功再更新开关状态，失败时保持原状态并提示
                         val cfg = currentCfg().copy(prefsAutoSync = value)
-                        if (!persistCfg(cfg)) return@SwitchPreference
+                        if (!persistCfg(cfg)) return@AppSwitchPreference
                         autoPrefs = value
                         if (value) {
                             AutoDictSync.startAutoSync()
                             AutoDictSync.requestSyncNow()
-                            context.toast(R.string.webdav_auto_prefs_on)
+                            snackbar.show(R.string.webdav_auto_prefs_on)
                         }
                     },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.webdav_download_prefs),
                     summary = stringResource(R.string.webdav_download_prefs_summary),
                     onClick = {
-                        if (busy || !requireReady()) return@ArrowPreference
+                        if (busy || !requireReady()) return@AppArrowPreference
                         busy = true
                         progress = context.getString(R.string.webdav_loading_list)
                         scope.launch {
@@ -471,14 +466,14 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                                 logFailure("listRemotePrefs", e)
                                 busy = false
                                 progress = null
-                                context.toast(e.readable())
+                                snackbar.show(e.readable())
                                 return@launch
                             }
                             busy = false
                             progress = null
                             prefsList = list
                             if (list.isEmpty()) {
-                                context.toast(R.string.webdav_no_prefs_remote)
+                                snackbar.show(R.string.webdav_no_prefs_remote)
                             } else {
                                 pickPrefs = true
                             }
@@ -488,27 +483,27 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
             }
         }
         item {
-            SmallTitle(text = stringResource(R.string.webdav_section_dict))
+            AppSmallTitle(text = stringResource(R.string.webdav_section_dict))
         }
         item {
             SettingsCard {
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.webdav_auto_dict_enable),
                     summary = stringResource(R.string.webdav_auto_dict_summary),
                     checked = autoDict,
                     onCheckedChange = { value ->
                         // 先持久化成功再更新开关状态，失败时保持原状态并提示
                         val cfg = currentCfg().copy(dictAutoSync = value)
-                        if (!persistCfg(cfg)) return@SwitchPreference
+                        if (!persistCfg(cfg)) return@AppSwitchPreference
                         autoDict = value
                         if (value) {
                             AutoDictSync.startAutoSync()
                             AutoDictSync.requestSyncNow()
-                            context.toast(R.string.webdav_auto_dict_on)
+                            snackbar.show(R.string.webdav_auto_dict_on)
                         }
                     },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.webdav_upload_dict),
                     summary = stringResource(R.string.webdav_upload_dict_summary),
                     onClick = {
@@ -517,11 +512,11 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                         }
                     },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.webdav_download_dict),
                     summary = stringResource(R.string.webdav_download_dict_summary),
                     onClick = {
-                        if (busy || !requireReady()) return@ArrowPreference
+                        if (busy || !requireReady()) return@AppArrowPreference
                         confirmDict = true
                     },
                 )
@@ -529,7 +524,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
         }
         if (lastSync.isNotBlank()) {
             item {
-                BasicComponent(
+                AppBasicComponent(
                     title = stringResource(R.string.webdav_last_sync),
                     summary = lastSync,
                 )
@@ -537,7 +532,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
         }
         progress?.let {
             item {
-                BasicComponent(
+                AppBasicComponent(
                     title = stringResource(R.string.webdav_busy),
                     summary = it,
                 )
@@ -572,7 +567,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
     if (pickPrefs && prefsList != null) {
         val list = prefsList.orEmpty()
         var show by remember { mutableStateOf(true) }
-        WindowDialog(
+        AppDialog(
             show = show,
             title = stringResource(R.string.webdav_pick_prefs),
             onDismissRequest = {
@@ -582,7 +577,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
         ) {
             Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 list.forEach { entry ->
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = entry.name,
                         summary = if (entry.lastModify > 0) formatDateTime(entry.lastModify) else "",
                         onClick = {
@@ -605,7 +600,8 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                 restorePrefs(entry)
             },
             onDismiss = { confirmPrefsEntry = null },
-        )
+        
+)
     }
 
     if (confirmDict) {
@@ -617,6 +613,7 @@ fun WebDavSyncScreen(onBack: (() -> Unit)?) {
                 restoreDict()
             },
             onDismiss = { confirmDict = false },
-        )
+        
+)
     }
 }

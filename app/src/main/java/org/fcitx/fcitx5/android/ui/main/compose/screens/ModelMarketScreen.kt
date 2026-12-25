@@ -27,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,21 +43,24 @@ import org.fcitx.fcitx5.android.data.market.MarketModel
 import org.fcitx.fcitx5.android.data.market.MarketModelGroup
 import org.fcitx.fcitx5.android.data.market.MarketModelGrouping
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
-import top.yukonga.miuix.kmp.basic.Card
+import org.fcitx.fcitx5.android.ui.app.AppBadge
+import org.fcitx.fcitx5.android.ui.app.AppBadgedBox
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppHorizontalDivider
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppLinearProgressIndicator
+import org.fcitx.fcitx5.android.ui.app.AppRefreshAction
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
+import org.fcitx.fcitx5.android.ui.app.rememberAppRefreshState
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -123,6 +127,11 @@ fun ModelMarketScreen(
             ?.let { expandedKeys = setOf(it.key) }
     }
 
+    val refreshState = rememberAppRefreshState {
+        category.refreshIndex(context)
+        category.refreshDownloadedState(context)
+    }
+
     LaunchedEffect(category) {
         category.ensureIndexLoaded(context)
         // 返回本页时重查「已下载」（数字墨水是异步状态；文件类分类只重算一次）
@@ -132,21 +141,18 @@ fun ModelMarketScreen(
     PageScaffold(
         title = stringResource(category.titleRes),
         onBack = onBack,
+        isRefreshing = refreshState.isRefreshing,
+        onRefresh = { refreshState.refresh() },
         actions = {
             if (category.supportsImport) {
-                IconButton(onClick = { importLauncher.launch("*/*") }) {
-                    Icon(
+                AppIconButton(onClick = { importLauncher.launch("*/*") }, tooltip = stringResource(R.string.market_model_import)) {
+                    AppIcon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                         contentDescription = stringResource(R.string.market_model_import),
                     )
                 }
             }
-            IconButton(onClick = { category.refreshIndex(context) }) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                    contentDescription = stringResource(R.string.market_index_refresh),
-                )
-            }
+            AppRefreshAction(refreshState, tooltip = stringResource(R.string.market_index_refresh))
         },
     ) {
         ModelMarketList(
@@ -188,17 +194,17 @@ private fun LazyListScope.ModelMarketList(
 ) {
     // 手动导入：清单是固定集合，清单外的模型只能由用户自备归档导入
     if (category.supportsImport) {
-        item { SmallTitle(stringResource(R.string.market_model_import)) }
+        item { AppSmallTitle(stringResource(R.string.market_model_import)) }
         item {
             SettingsCard(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
             ) {
-                Text(
+                AppText(
                     text = stringResource(R.string.market_model_import_hint),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
-                TextButton(
+                AppTextButton(
                     text = if (importingName != null) {
                         stringResource(R.string.market_model_importing, importingName)
                     } else {
@@ -212,7 +218,7 @@ private fun LazyListScope.ModelMarketList(
     }
     if (indexError != null) {
         item {
-            Text(
+            AppText(
                 text = stringResource(R.string.market_index_failed) + ": " + indexError,
                 color = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -222,7 +228,7 @@ private fun LazyListScope.ModelMarketList(
     // 下载失败要显式留在页面上（否则用户只会看到「点了没反应」）
     lastError?.let { message ->
         item {
-            Text(
+            AppText(
                 text = stringResource(R.string.market_download_failed) + "：" + message,
                 color = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.fillMaxWidth()
@@ -231,12 +237,12 @@ private fun LazyListScope.ModelMarketList(
         }
     }
 
-    item { SmallTitle(stringResource(R.string.market_models)) }
+    item { AppSmallTitle(stringResource(R.string.market_models)) }
 
     // 清单外的系统语言：置顶一行提示 + 直接下载卡片（条目本身仍走分类的下载/删除/使用）
     if (directModels.isNotEmpty()) {
         item(key = "direct-title") {
-            Text(
+            AppText(
                 text = stringResource(R.string.market_direct_hint),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -328,7 +334,7 @@ private fun ModelGroupCard(
     val preview = if (expanded) group.variants
     else group.variants.take(GROUP_COLLAPSED_PREVIEW)
 
-    Card(
+    AppCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainerHighest,
@@ -342,12 +348,21 @@ private fun ModelGroupCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
-                Text(
-                    text = group.title,
-                    color = if (inUse) MiuixTheme.colorScheme.primary
-                    else MiuixTheme.colorScheme.onSurface,
-                )
-                Text(
+                AppBadgedBox(
+                    badge = {
+                        AppBadge(
+                            containerColor = if (inUse) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondary,
+                            text = group.variants.size.toString(),
+                        )
+                    },
+                ) {
+                    AppText(
+                        text = group.title,
+                        color = if (inUse) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurface,
+                    )
+                }
+                AppText(
                     text = buildList {
                         add(stringResource(R.string.market_group_variants, group.variants.size))
                         if (downloaded > 0) {
@@ -358,14 +373,14 @@ private fun ModelGroupCard(
                     else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
-            Text(
+            AppText(
                 text = stringResource(
                     if (expanded) R.string.market_group_collapse else R.string.market_group_expand
                 ),
                 color = MiuixTheme.colorScheme.primary,
             )
             Spacer(Modifier.width(4.dp))
-            Icon(
+            AppIcon(
                 painter = rememberSymbolPainter(if (expanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.primary,
@@ -375,7 +390,7 @@ private fun ModelGroupCard(
         // 卡内变体行：收起时预览，展开时全列；行间细分隔线（卡内分组分隔）
         preview.forEachIndexed { index, model ->
             if (index > 0) {
-                HorizontalDivider(
+                AppHorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
                     thickness = 1.dp,
                     color = MiuixTheme.colorScheme.outline,
@@ -390,7 +405,7 @@ private fun ModelGroupCard(
             )
         }
         if (!expanded && group.variants.size > preview.size) {
-            Text(
+            AppText(
                 text = stringResource(
                     R.string.market_group_more,
                     group.variants.size - preview.size,
@@ -424,11 +439,19 @@ private fun ModelRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(text = model.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AppBadgedBox(
+                badge = {
+                    if (status.downloaded) {
+                        AppBadge(containerColor = MiuixTheme.colorScheme.primary)
+                    }
+                },
+            ) {
+                AppText(text = model.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             ModelStateLine(model, status.downloaded, includeSize = false)
             if (status.isTarget) {
                 Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
+                AppLinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     progress = when (downloadState) {
                         is MarketDownloadState.Downloading -> downloadState.progress
@@ -437,7 +460,7 @@ private fun ModelRow(
                     },
                 )
                 Spacer(Modifier.height(2.dp))
-                Text(
+                AppText(
                     text = downloadStateLabel(downloadState),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
@@ -447,13 +470,13 @@ private fun ModelRow(
         when {
             // 未下载：只有下载/取消/重试，不能「使用」
             !status.downloaded -> DownloadButton(category, model, status)
-            status.inUse -> Text(
+            status.inUse -> AppText(
                 text = stringResource(R.string.market_model_in_use),
                 color = MiuixTheme.colorScheme.primary,
             )
             else -> {
                 DeleteModelButton { category.deleteModel(context, model) }
-                TextButton(
+                AppTextButton(
                     text = stringResource(R.string.market_model_select),
                     onClick = { category.selectModel(context, model) },
                 )
@@ -465,7 +488,7 @@ private fun ModelRow(
 @Composable
 private fun DownloadButton(category: MarketCategory, model: MarketModel, status: ModelStatus) {
     val context = LocalContext.current
-    TextButton(
+    AppTextButton(
         text = stringResource(
             when {
                 status.failed -> R.string.market_model_retry_download
@@ -482,7 +505,7 @@ private fun DownloadButton(category: MarketCategory, model: MarketModel, status:
 
 @Composable
 private fun ModelStateLine(model: MarketModel, downloaded: Boolean, includeSize: Boolean) {
-    Text(
+    AppText(
         text = listOfNotNull(
             model.description.takeIf { it.isNotBlank() },
             model.size.takeIf { includeSize && it.isNotBlank() },
@@ -500,8 +523,8 @@ private fun ModelStateLine(model: MarketModel, downloaded: Boolean, includeSize:
 
 @Composable
 private fun DeleteModelButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
+    AppIconButton(onClick = onClick, tooltip = stringResource(R.string.market_model_delete)) {
+        AppIcon(
             painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
             contentDescription = stringResource(R.string.market_model_delete),
             modifier = Modifier.size(20.dp),
@@ -578,12 +601,12 @@ private fun ModelCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
-                Text(text = model.name)
+                AppText(text = model.name)
                 ModelStateLine(model, status.downloaded, includeSize = true)
 
                 if (status.isTarget) {
                     Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
+                    AppLinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
                         progress = when (downloadState) {
                             is MarketDownloadState.Downloading -> downloadState.progress
@@ -592,7 +615,7 @@ private fun ModelCard(
                         },
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(
+                    AppText(
                         text = downloadStateLabel(downloadState),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -603,14 +626,14 @@ private fun ModelCard(
                 // 未下载：只有下载/取消/重试，不能「使用」
                 !status.downloaded -> DownloadButton(category, model, status)
                 // 已下载且在用：不再给动作，只显示状态
-                status.inUse -> Text(
+                status.inUse -> AppText(
                     text = stringResource(R.string.market_model_in_use),
                     color = MiuixTheme.colorScheme.primary,
                 )
                 // 已下载且未在用：删除 + 使用
                 else -> {
                     DeleteModelButton { category.deleteModel(context, model) }
-                    TextButton(
+                    AppTextButton(
                         text = stringResource(R.string.market_model_select),
                         onClick = { category.selectModel(context, model) },
                     )

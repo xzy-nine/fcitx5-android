@@ -114,6 +114,7 @@ fun QuickPhraseEditScreen(
                 listState.commitEdit(index, QuickPhraseEntry(k, p), ::save)
             },
             onDismiss = { listState.clearEdit() },
-        )
+        
+)
     }
 }

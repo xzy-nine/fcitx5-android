@@ -28,6 +28,8 @@ import org.fcitx.fcitx5.android.sync.webdav.AutoDictSync
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
 import org.fcitx.fcitx5.android.utils.importErrorDialog
 import androidx.compose.ui.res.stringResource
+import org.fcitx.fcitx5.android.ui.app.AppRefreshAction
+import org.fcitx.fcitx5.android.ui.app.rememberAppRefreshState
 
 /**
  * Compose renderer for the pinyin dictionary list (replaces the View-based
@@ -41,10 +43,16 @@ fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
     var entries by remember { mutableStateOf(PinyinDictManager.listDictionaries()) }
     var pendingDelete by remember { mutableStateOf<LibIMEDictionary?>(null) }
 
-    fun reload() {
-        entries = PinyinDictManager.listDictionaries()
+    suspend fun reloadSuspend() {
+        entries = withContext(Dispatchers.IO) { PinyinDictManager.listDictionaries() }
         fcitx.runIfReady { reloadPinyinDict() }
     }
+
+    fun reload() {
+        scope.launch { reloadSuspend() }
+    }
+
+    val refreshState = rememberAppRefreshState { reloadSuspend() }
 
     fun importUri(uri: Uri) {
         scope.launch {
@@ -56,7 +64,7 @@ fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
                 }
                 reload()
             } catch (e: Exception) {
-                context.importErrorDialog(e)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(e.localizedMessage ?: e.stackTraceToString())
             }
         }
     }
@@ -76,6 +84,9 @@ fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
         title = stringResource(R.string.pinyin_dict),
         onBack = onBack,
         contentBottomPadding = 88.dp,
+        isRefreshing = refreshState.isRefreshing,
+        onRefresh = { refreshState.refresh() },
+        actions = { AppRefreshAction(refreshState) },
         floatingActionButton = {
             AddFloatingActionButton { importLauncher.launch("*/*") }
         },
@@ -106,6 +117,7 @@ fun PinyinDictionaryScreen(initialUri: String? = null, onBack: (() -> Unit)?) {
                 pendingDelete = null
             },
             onDismiss = { pendingDelete = null },
-        )
+        
+)
     }
 }

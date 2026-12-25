@@ -115,6 +115,7 @@ fun PunctuationScreen(
                 listState.commitEdit(index, PunctuationMapEntry(key, mapping, alt), ::save)
             },
             onDismiss = { listState.clearEdit() },
-        )
+        
+)
     }
 }

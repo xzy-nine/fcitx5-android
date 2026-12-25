@@ -50,7 +50,9 @@ import org.mechdancer.dependency.Dependent
 import org.mechdancer.dependency.UniqueComponent
 import org.mechdancer.dependency.manager.ManagedHandler
 import org.mechdancer.dependency.manager.managedHandler
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -558,7 +560,7 @@ class KeyboardTuneCompose(
             contentAlignment = Alignment.Center
         ) {
             if (rect.width() >= (64 * density).toInt()) {
-                Text(
+                AppText(
                     text = stringResource(label),
                     color = cs.onSurface.copy(alpha = 0.85f),
                     fontSize = 12.sp
@@ -612,20 +614,17 @@ class KeyboardTuneCompose(
     @Composable
     private fun TuneActionButton(iconRes: Int, descRes: Int, onClick: () -> Unit) {
         val cs = MiuixTheme.colorScheme
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(50))
-                .background(cs.primary.copy(alpha = 0.16f), RoundedCornerShape(50))
-                .clickable { onClick() }
-                .padding(10.dp),
-            contentAlignment = Alignment.Center
+        AppIconButton(
+            onClick = onClick,
+            modifier = Modifier.size(44.dp),
+            backgroundColor = cs.primary.copy(alpha = 0.16f),
+            cornerRadius = 22.dp,
         ) {
-            androidx.compose.foundation.Image(
+            AppIcon(
                 painter = painterResource(iconRes),
                 contentDescription = stringResource(descRes),
-                colorFilter = ColorFilter.tint(cs.primary),
-                modifier = Modifier.size(24.dp)
+                tint = cs.primary,
+                modifier = Modifier.size(24.dp),
             )
         }
     }

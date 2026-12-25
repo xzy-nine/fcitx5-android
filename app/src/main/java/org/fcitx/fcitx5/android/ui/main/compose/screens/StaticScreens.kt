@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.core.data.DataManager
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
@@ -40,13 +41,15 @@ import org.fcitx.fcitx5.android.utils.setupForest
 import org.fcitx.fcitx5.android.utils.startActivity
 import org.fcitx.fcitx5.android.utils.toast
 import timber.log.Timber
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.window.WindowDialog
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppDropdownItem
+import org.fcitx.fcitx5.android.ui.app.AppPopupRow
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppText
 import java.io.File
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.padding
@@ -60,21 +63,21 @@ fun AboutScreen(
     PageScaffold(title = stringResource(R.string.about), onBack = onBack) {
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.privacy_policy),
                     onClick = { onOpenUrl(Const.privacyPolicyUrl) },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.open_source_licenses),
                     summary = stringResource(R.string.licenses_of_third_party_libraries),
                     onClick = { onNavigate(AppRoute.Licenses) },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.source_code),
                     summary = Const.githubRepo,
                     onClick = { onOpenUrl(Const.githubRepo) },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.license),
                     summary = Const.licenseSpdxId,
                     onClick = { onOpenUrl(Const.licenseUrl) },
@@ -82,15 +85,15 @@ fun AboutScreen(
             }
         }
         item {
-            SmallTitle(text = stringResource(R.string.version))
+            AppSmallTitle(text = stringResource(R.string.version))
         }
         item {
             SettingsCard {
-                BasicComponent(
+                AppBasicComponent(
                     title = stringResource(R.string.current_version),
                     summary = Const.versionName,
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.build_git_hash),
                     summary = BuildConfig.BUILD_GIT_HASH,
                     onClick = {
@@ -98,7 +101,7 @@ fun AboutScreen(
                         onOpenUrl("${Const.githubRepo}/commit/$commit")
                     },
                 )
-                BasicComponent(
+                AppBasicComponent(
                     title = stringResource(R.string.build_time),
                     summary = formatDateTime(BuildConfig.BUILD_TIME),
                 )
@@ -113,6 +116,7 @@ fun LicensesScreen(
     onOpenUrl: (String) -> Unit,
 ) {
     val (context, _) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     var libs by remember { mutableStateOf<List<Library>?>(null) }
     var multiLicenseTarget by remember { mutableStateOf<Pair<String, List<License>>?>(null) }
 
@@ -133,25 +137,22 @@ fun LicensesScreen(
     fun licenseLabel(l: License) = l.spdxId ?: l.name
 
     multiLicenseTarget?.let { (uniqueId, licenses) ->
-        WindowDialog(
+        AppDialog(
             show = true,
             title = uniqueId,
             onDismissRequest = { multiLicenseTarget = null },
             onDismissFinished = { multiLicenseTarget = null },
         ) {
-            ListPopupColumn {
-                licenses.forEachIndexed { index, license ->
-                    DropdownImpl(
-                        text = licenseLabel(license),
-                        optionSize = licenses.size,
-                        isSelected = false,
-                        index = index,
-                        onSelectedIndexChange = {
-                            multiLicenseTarget = null
-                            license.url?.takeIf { it.isNotBlank() }?.let(onOpenUrl)
-                        },
-                    )
-                }
+            licenses.forEachIndexed { index, license ->
+                AppPopupRow(
+                    item = AppDropdownItem(text = licenseLabel(license), selected = false),
+                    optionSize = licenses.size,
+                    index = index,
+                    onClick = {
+                        multiLicenseTarget = null
+                        license.url?.takeIf { it.isNotBlank() }?.let(onOpenUrl)
+                    },
+                )
             }
         }
     }
@@ -161,7 +162,7 @@ fun LicensesScreen(
         if (libs == null) {
             item {
                 SettingsCard {
-                    BasicComponent(title = "…")
+                    AppBasicComponent(title = "…")
                 }
             }
         }
@@ -170,7 +171,7 @@ fun LicensesScreen(
             SettingsCard(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
-                ArrowPreference(
+                AppArrowPreference(
                     title = "${lib.uniqueId}:${lib.artifactVersion}",
                     summary = lib.licenses.joinToString { l -> licenseLabel(l) },
                     onClick = {
@@ -190,6 +191,7 @@ fun LicensesScreen(
 @Composable
 fun DeveloperScreen(onBack: (() -> Unit)?) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     var restartConfirm by remember { mutableStateOf(false) }
     var syncConfirm by remember { mutableStateOf(false) }
     var nukeConfirm by remember { mutableStateOf(false) }
@@ -215,7 +217,7 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
                     }
                 }
             } catch (e: Exception) {
-                context.toast(e)
+                snackbar.show(e)
             } finally {
                 withContext(NonCancellable) {
                     withContext(Dispatchers.IO) { file.delete() }
@@ -232,11 +234,12 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
                 restartConfirm = false
                 scope.launch {
                     FcitxDaemon.restartFcitx()
-                    context.toast(R.string.done)
+                    snackbar.show(R.string.done)
                 }
             },
             onDismiss = { restartConfirm = false },
-        )
+        
+)
     }
     if (syncConfirm) {
         SimpleConfirmDialog(
@@ -246,11 +249,12 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
                 syncConfirm = false
                 scope.launch {
                     withContext(Dispatchers.IO) { DataManager.deleteAndSync() }
-                    context.toast(R.string.synced)
+                    snackbar.show(R.string.synced)
                 }
             },
             onDismiss = { syncConfirm = false },
-        )
+        
+)
     }
     if (nukeConfirm) {
         SimpleConfirmDialog(
@@ -260,21 +264,22 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
                 nukeConfirm = false
                 scope.launch {
                     withContext(Dispatchers.IO) { ClipboardManager.nukeTable() }
-                    context.toast(R.string.done)
+                    snackbar.show(R.string.done)
                 }
             },
             onDismiss = { nukeConfirm = false },
-        )
+        
+)
     }
 
     PageScaffold(title = stringResource(R.string.developer), onBack = onBack) {
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.real_time_logs),
                     onClick = { context.startActivity<LogActivity>() },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.verbose_log),
                     checked = verboseLog,
                     onCheckedChange = { newValue ->
@@ -286,7 +291,7 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
                         }
                     },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.editor_info_inspector),
                     checked = editorInfoInspector,
                     onCheckedChange = { newValue ->
@@ -298,19 +303,19 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
         }
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.restart_fcitx_instance),
                     onClick = { restartConfirm = true },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.delete_and_sync_data),
                     onClick = { syncConfirm = true },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.clear_clb_db),
                     onClick = { nukeConfirm = true },
                 )
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.capture_heap_dump),
                     onClick = {
                         val fileName = "${context.packageName}_${iso8601UTCDateTime()}.hprof"
@@ -321,7 +326,7 @@ fun DeveloperScreen(onBack: (() -> Unit)?) {
                             hprofFile = file
                             heapDumpLauncher.launch(fileName)
                         } catch (e: Exception) {
-                            context.toast(e)
+                            snackbar.show(e)
                         }
                     },
                 )

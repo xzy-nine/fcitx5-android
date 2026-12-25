@@ -16,13 +16,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.window.WindowDialog
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppTextField
 
 /**
- * Simple text-input dialog used by [org.fcitx.fcitx5.android.ui.main.compose.settings.ManagedPrefsScreen] for edit-text style preferences
- * (replaces the legacy EditTextIntPreference / EditTextFloatPreference dialog flow).
- * [onConfirm] returns false when the input is invalid (dialog stays open).
+ * 单行文本输入弹层，供编辑型偏好与无界数值使用。
+ * [onConfirm] 返回 false 表示输入无效，弹层保持打开。
  */
 @Composable
 fun EditValueDialog(
@@ -34,7 +34,7 @@ fun EditValueDialog(
     var show by remember { mutableStateOf(true) }
     val state = rememberTextFieldState(initialText)
     val currentConfirm by rememberUpdatedState(onConfirm)
-    WindowDialog(
+    AppDialog(
         show = show,
         title = title,
         onDismissRequest = {
@@ -42,14 +42,14 @@ fun EditValueDialog(
             onDismiss()
         },
     ) {
-        TextField(
+        AppTextField(
             state = state,
             label = title,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),
         )
-        DialogConfirmCancelButtons(
+        AppConfirmButtons(
             onCancel = {
                 show = false
                 onDismiss()
@@ -60,7 +60,6 @@ fun EditValueDialog(
                     onDismiss()
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

@@ -37,12 +37,14 @@ import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor.ConfigCustom
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor.ConfigExternal
 import org.fcitx.fcitx5.android.utils.config.ConfigType
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppNumberPicker
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppDropdownPreference
 
 /**
  * Compose renderer for fcitx's dynamic RawConfig pages (replaces the View-based
@@ -82,13 +84,13 @@ fun RawConfigScreen(
         if (topLevel == null || cfg == null) {
             item {
                 Box(Modifier.padding(16.dp)) {
-                    Text(text = stringResource(R.string.failed_to_load_config))
+                    AppText(text = stringResource(R.string.failed_to_load_config))
                 }
             }
         } else {
             topLevel.values.forEach { descriptor ->
                 if (RawConfigRows.specOf(descriptor) == RawConfigRowSpec.Group) {
-                    item { SmallTitle(text = descriptor.description ?: descriptor.name) }
+                    item { AppSmallTitle(text = descriptor.description ?: descriptor.name) }
                     item {
                         ConfigGroupCard(
                             descriptor as ConfigCustom, cfg, currentAddon, onNavigate, onSave
@@ -163,7 +165,7 @@ private fun RawConfigRow(
     when (val spec = RawConfigRows.specOf(descriptor)) {
         RawConfigRowSpec.Bool -> {
             var checked by remember(node) { mutableStateOf(accessor.read(fallback) == "True") }
-            SwitchPreference(
+            AppSwitchPreference(
                 title = title,
                 summary = descriptor.tooltip,
                 checked = checked,
@@ -179,7 +181,7 @@ private fun RawConfigRow(
             var index by remember(node) {
                 mutableIntStateOf(entries.entries.indexOf(accessor.read(fallback)).coerceAtLeast(0))
             }
-            WindowDropdownPreference(
+            AppDropdownPreference(
                 items = spec.entriesI18n ?: spec.entries,
                 selectedIndex = index,
                 title = title,
@@ -196,47 +198,64 @@ private fun RawConfigRow(
             val max = spec.max
             var showDialog by remember { mutableStateOf(false) }
             var v by remember(node) { mutableIntStateOf(accessor.read(fallback).toIntOrNull() ?: 0) }
-            if (min != null && max != null) {
-                ExpandableNumberPreference(
+            if (min != null && max != null && max > min) {
+                // 有界节点数值：数字滚轮（NumberPicker）放在 AppDialog 内，确认后写入。
+                var pickerValue by remember(v) { mutableIntStateOf(v.coerceIn(min, max)) }
+                AppArrowPreference(
                     title = title,
-                    value = v,
-                    onValueChange = { newValue ->
-                        v = newValue
-                        write(newValue.toString())
-                    },
-                    min = min,
-                    max = max,
-                    step = if (max - min > 1000) 10 else 1,
+                    summary = v.toString(),
+                    onClick = { pickerValue = v.coerceIn(min, max); showDialog = true },
+                    holdDownState = showDialog,
                 )
+                AppDialog(
+                    show = showDialog,
+                    title = title,
+                    onDismissRequest = { showDialog = false },
+                ) {
+                    AppNumberPicker(
+                        value = pickerValue,
+                        onValueChange = { pickerValue = it },
+                        range = min..max,
+                    )
+                    AppConfirmButtons(
+                        onCancel = { showDialog = false },
+                        onConfirm = {
+                            v = pickerValue
+                            write(pickerValue.toString())
+                            showDialog = false
+                        },
+                    )
+                }
             } else {
-                ArrowPreference(
+                // 无界或范围无效：文本输入弹窗（保留解析校验与范围钳制）。
+                AppArrowPreference(
                     title = title,
                     summary = v.toString(),
                     onClick = { showDialog = true },
                     holdDownState = showDialog,
                 )
-            }
-            if (showDialog) {
-                EditValueDialog(
-                    title = title,
-                    initialText = v.toString(),
-                    onConfirm = { text ->
-                        val parsed = text.toIntOrNull() ?: return@EditValueDialog false
-                        if (min != null && parsed < min) return@EditValueDialog false
-                        if (max != null && parsed > max) return@EditValueDialog false
-                        v = parsed
-                        write(parsed.toString())
-                        true
-                    },
-                    onDismiss = { showDialog = false },
-                )
+                if (showDialog) {
+                    EditValueDialog(
+                        title = title,
+                        initialText = v.toString(),
+                        onConfirm = { text ->
+                            val parsed = text.toIntOrNull() ?: return@EditValueDialog false
+                            if (min != null && parsed < min) return@EditValueDialog false
+                            if (max != null && parsed > max) return@EditValueDialog false
+                            v = parsed
+                            write(parsed.toString())
+                            true
+                        },
+                        onDismiss = { showDialog = false },
+                    )
+                }
             }
         }
 
         RawConfigRowSpec.Text -> {
             var showDialog by remember { mutableStateOf(false) }
             var v by remember(node) { mutableStateOf(accessor.read(fallback)) }
-            ArrowPreference(
+            AppArrowPreference(
                 title = title,
                 summary = v.ifEmpty { stringResource(R.string.none) },
                 onClick = { showDialog = true },
@@ -260,7 +279,7 @@ private fun RawConfigRow(
             var showDialog by remember { mutableStateOf(false) }
             var v by remember(node) { mutableStateOf(accessor.read(fallback)) }
             val localized = runCatching { Key.parse(v).localizedString }.getOrDefault(v)
-            ArrowPreference(
+            AppArrowPreference(
                 title = title,
                 summary = localized.ifEmpty { stringResource(R.string.none) },
                 onClick = { showDialog = true },
@@ -284,7 +303,7 @@ private fun RawConfigRow(
             var current by remember(node) {
                 mutableStateOf(accessor.readValues(RawConfigRows.defaultListOf(descriptor)))
             }
-            ArrowPreference(
+            AppArrowPreference(
                 title = title,
                 summary = current.joinToString(", ") {
                     spec.entriesI18n?.getOrNull(spec.entries.indexOf(it)) ?: it
@@ -317,7 +336,7 @@ private fun RawConfigRow(
             } else {
                 current
             }
-            ArrowPreference(
+            AppArrowPreference(
                 title = title,
                 summary = displayed.joinToString(", ").ifEmpty { stringResource(R.string.none) },
                 onClick = { showDialog = true },
@@ -346,7 +365,7 @@ private fun RawConfigRow(
             val route = remember(action) { action.routeOrNull() }
             var showRimeDialog by remember { mutableStateOf(false) }
             val resolved = action !is RawConfigExternalAction.Unresolved
-            ArrowPreference(
+            AppArrowPreference(
                 title = title,
                 summary = if (resolved) {
                     descriptor.tooltip
@@ -401,7 +420,7 @@ private fun RawConfigRow(
 /** Placeholder for descriptors without an in-app editor (unknown list/custom type). */
 @Composable
 private fun UnsupportedRow(title: String, tooltip: String?, typeName: String) {
-    ArrowPreference(
+    AppArrowPreference(
         title = title,
         summary = unsupportedSummary(tooltip, typeName),
         enabled = false,

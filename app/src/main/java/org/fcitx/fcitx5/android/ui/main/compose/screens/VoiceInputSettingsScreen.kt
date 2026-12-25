@@ -24,16 +24,17 @@ import org.fcitx.fcitx5.android.data.voice.VoicePermissionState
 import org.fcitx.fcitx5.android.data.voice.online.OnlineAsrRegistry
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.utils.InputMethodUtil
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppRadioButtonPreference
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -96,16 +97,16 @@ fun VoiceInputSettingsScreen(
         onBack = onBack,
         contentBottomPadding = 24.dp,
     ) {
-        item { SmallTitle(text = stringResource(R.string.voice_engine)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_engine)) }
         item {
             SettingsCard {
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.voice_input_enabled),
                     summary = stringResource(R.string.voice_input_enabled_summary),
                     checked = enabled,
                     onCheckedChange = { prefs.voiceInputEnabled.setValue(it) },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.voice_use_local),
                     summary = stringResource(R.string.voice_use_local_summary),
                     checked = useLocal,
@@ -116,16 +117,16 @@ fun VoiceInputSettingsScreen(
         }
 
         if (!useLocal) {
-            item { SmallTitle(text = stringResource(R.string.voice_online_provider)) }
+            item { AppSmallTitle(text = stringResource(R.string.voice_online_provider)) }
             item {
                 SettingsCard {
                     if (providers.isEmpty()) {
-                        BasicComponent(title = stringResource(R.string.voice_online_provider_none))
+                        AppBasicComponent(title = stringResource(R.string.voice_online_provider_none))
                     } else {
                         providers.forEach { provider ->
                             val configured = provider.isConfigured(context)
                             val name = stringResource(provider.nameRes)
-                            RadioButtonPreference(
+                            AppRadioButtonPreference(
                                 title = name,
                                 summary = if (configured) null
                                 else stringResource(R.string.voice_provider_not_configured),
@@ -133,12 +134,12 @@ fun VoiceInputSettingsScreen(
                                 // 平台配置与「当前是否启用语音输入」无关，行始终可点（选中项写入偏好）
                                 onClick = { prefs.voiceOnlineProviderId.setValue(provider.id) },
                                 endActions = {
-                                    IconButton(
+                                    AppIconButton(
                                         onClick = {
                                             onOpenProviderConfig(provider.id)
                                         },
                                     ) {
-                                        Icon(
+                                        AppIcon(
                                             painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune),
                                             contentDescription = stringResource(R.string.voice_provider_settings),
                                             modifier = Modifier.size(20.dp),
@@ -152,10 +153,10 @@ fun VoiceInputSettingsScreen(
             }
         }
 
-        item { SmallTitle(text = stringResource(R.string.voice_models)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_models)) }
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.voice_model_market),
                     summary = "$modelId · " + stringResource(
                         if (localReady) R.string.voice_model_state_ready
@@ -166,16 +167,16 @@ fun VoiceInputSettingsScreen(
             }
         }
 
-        item { SmallTitle(text = stringResource(R.string.group_voice)) }
+        item { AppSmallTitle(text = stringResource(R.string.group_voice)) }
         item {
             SettingsCard {
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.voice_simple_chinese),
                     checked = simpleChinese,
                     enabled = enabled,
                     onCheckedChange = { prefs.voiceSimpleChinese.setValue(it) },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.voice_mute_during_recording),
                     checked = muteDuringRecording,
                     enabled = enabled,
@@ -184,16 +185,16 @@ fun VoiceInputSettingsScreen(
             }
         }
 
-        item { SmallTitle(text = stringResource(R.string.voice_record_permission)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_record_permission)) }
         item {
             SettingsCard {
                 if (permissionGranted) {
-                    BasicComponent(
+                    AppBasicComponent(
                         title = stringResource(R.string.voice_record_permission),
                         summary = stringResource(R.string.voice_permission_granted),
                     )
                 } else {
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = stringResource(R.string.voice_grant_permission),
                         summary = stringResource(R.string.voice_record_permission_missing),
                         onClick = { VoicePermissionHelper.requestRecordAudioPermission(context) },
@@ -202,19 +203,19 @@ fun VoiceInputSettingsScreen(
             }
         }
 
-        item { SmallTitle(text = stringResource(R.string.voice_external_ime)) }
+        item { AppSmallTitle(text = stringResource(R.string.voice_external_ime)) }
         item {
             SettingsCard {
-                Text(
+                AppText(
                     text = stringResource(R.string.voice_external_ime_summary),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
                 if (voiceImes.isEmpty()) {
-                    BasicComponent(title = stringResource(R.string._not_available_))
+                    AppBasicComponent(title = stringResource(R.string._not_available_))
                 } else {
                     voiceImes.forEach { (info, _) ->
-                        RadioButtonPreference(
+                        AppRadioButtonPreference(
                             title = info.loadLabel(context.packageManager).toString(),
                             selected = info.id == effectiveVoiceIme,
                             onClick = {
@@ -230,10 +231,10 @@ fun VoiceInputSettingsScreen(
 
         // 仅调试构建：整段语音预处理（VAD + 静音切除）的对比试听入口
         if (BuildConfig.DEBUG) {
-            item { SmallTitle(text = stringResource(R.string.voice_preprocess_debug)) }
+            item { AppSmallTitle(text = stringResource(R.string.voice_preprocess_debug)) }
             item {
                 SettingsCard {
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = stringResource(R.string.voice_preprocess_debug),
                         summary = stringResource(R.string.voice_preprocess_debug_summary),
                         onClick = onOpenPreprocessDebug,

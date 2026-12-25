@@ -4,42 +4,35 @@
  */
 package org.fcitx.fcitx5.android.input.ui
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
+import org.fcitx.fcitx5.android.ui.app.AppDialog as SharedAppDialog
+import org.fcitx.fcitx5.android.ui.app.AppListPopup as SharedAppListPopup
+import org.fcitx.fcitx5.android.ui.app.AppPopupRow as SharedAppPopupRow
+import org.fcitx.fcitx5.android.ui.app.AppPopups as SharedAppPopups
+import org.fcitx.fcitx5.android.ui.app.AppDropdownItem
+import org.fcitx.fcitx5.android.ui.app.AppSnackbarHost as SharedAppSnackbarHost
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbar as sharedRememberAppSnackbar
 
 /**
  * IME 内弹层的统一入口。
  *
- * 调用方经由这里创建 IME 内的弹层。
+ * 调用方经由这里创建 IME 内的弹层；边距与共享 App 系列同一口径。
  */
 object AppPopups {
 
     /** 弹层的默认外部边距：比 miuix 设置页更紧凑，适配 IME 较矮的窗口。 */
-    val DefaultOutsideMargin = DpSize(16.dp, 16.dp)
+    val DefaultOutsideMargin = SharedAppPopups.DefaultOutsideMargin
 
     /** 弹层的默认内部边距。 */
-    val DefaultInsideMargin = DpSize(24.dp, 20.dp)
+    val DefaultInsideMargin = SharedAppPopups.DefaultInsideMargin
 }
 
 /**
- * 模态弹层。
- *
- * 集中管理边距，标题与正文之外的内容由 [content] 提供。
+ * 模态弹层，委托共享 [SharedAppDialog]。
  *
  * @param show 是否显示。**始终组合、只切本参数** —— 按状态条件包裹组件会让隐藏动画被跳过。
  * @param title 标题；null 表示无标题。
@@ -57,13 +50,11 @@ fun AppDialog(
     renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    OverlayDialog(
+    SharedAppDialog(
         show = show,
         title = title,
         summary = summary,
         onDismissRequest = onDismissRequest,
-        outsideMargin = AppPopups.DefaultOutsideMargin,
-        insideMargin = AppPopups.DefaultInsideMargin,
         renderInRootScaffold = renderInRootScaffold,
         content = content,
     )
@@ -92,16 +83,14 @@ fun AppListPopup(
     renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    OverlayListPopup(
+    SharedAppListPopup(
         show = show,
-        popupPositionProvider = positionProvider,
+        positionProvider = positionProvider,
+        onDismissRequest = onDismissRequest,
         alignment = alignment,
         enableWindowDim = enableWindowDim,
-        onDismissRequest = onDismissRequest,
         renderInRootScaffold = renderInRootScaffold,
-    ) {
-        ListPopupColumn { content() }
-    }
+    ) { content() }
 }
 
 /**
@@ -117,53 +106,12 @@ fun AppPopupRow(
     selected: Boolean = false,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
-    DropdownImpl(
-        text = text,
+    SharedAppPopupRow(
+        item = AppDropdownItem(text = text, selected = selected),
         optionSize = optionSize,
-        isSelected = selected,
         index = index,
-        onSelectedIndexChange = onSelectedIndexChange,
+        onClick = { onSelectedIndexChange(index) },
     )
-}
-
-/**
- * 自绘弹层。
- *
- * 用于内容形态不接近 miuix 现成组件的场景，外壳走 miuix 弹层机制。
- * （进出场动画、压暗、返回键、宿主归属），内容完全自绘。
- *
- * [renderInRootScaffold] 决定渲进根 Scaffold 还是当前 Scaffold：同一棵组合内有多层弹层时，
- * 低层弹层留在本地宿主，高层进根宿主。
- *
- * @param visible 显示状态（需要可变，弹层内部会回写）。
- * @param enterTransition 进入动画；null 用 miuix 默认。
- * @param exitTransition 退出动画；null 用 miuix 默认。
- * @param enableWindowDim 是否压暗；默认开启，保留 miuix 弹层的阴影与层次。
- * @param renderInRootScaffold 是否渲进根 Scaffold。
- * @param content 自绘内容。
- */
-@Composable
-fun AppPopupPanel(
-    visible: MutableState<Boolean>,
-    onDismissRequest: () -> Unit,
-    enterTransition: EnterTransition? = null,
-    exitTransition: ExitTransition? = null,
-    enableWindowDim: Boolean = true,
-    enableBackHandler: Boolean = true,
-    renderInRootScaffold: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    // 关闭请求统一走 visible 回写：弹层据此播退出动画，而不是被父级直接移出组合
-    MiuixPopupUtils.PopupLayout(
-        visible = visible,
-        enterTransition = enterTransition,
-        exitTransition = exitTransition,
-        enableWindowDim = enableWindowDim,
-        enableBackHandler = enableBackHandler,
-        renderInRootScaffold = renderInRootScaffold,
-    ) {
-        content()
-    }
 }
 
 /**
@@ -178,32 +126,23 @@ fun AppPopupContentPadding(): PaddingValues = PaddingValues(
 )
 
 /**
- * 当前组合树的 Snackbar 宿主状态。
- *
- * 由 [AppSnackbarHost] 的调用方（`Scaffold` 的 `snackbarHost` 槽）提供，供子树经
- * [rememberAppSnackbar] 取用。默认 null：未提供宿主的组合里调用 showSnackbar 会静默无效，
- * 而不是抛异常 —— 弹层在 IME 里是可选能力，缺宿主不应影响打字。
+ * 当前组合树的 Snackbar 宿主状态（委托共享 [org.fcitx.fcitx5.android.ui.app.LocalAppSnackbarHost]）。
  */
-val LocalAppSnackbarHost = compositionLocalOf<SnackbarHostState?> { null }
+val LocalAppSnackbarHost = org.fcitx.fcitx5.android.ui.app.LocalAppSnackbarHost
 
 /**
- * Snackbar 宿主。
- *
- * 放进 `Scaffold` 的 `snackbarHost` 槽：由 Scaffold 负责它在窗口底部的定位与避让，
- * 调用方不必自己算偏移。
+ * Snackbar 宿主，委托共享 [org.fcitx.fcitx5.android.ui.app.AppSnackbarHost]。
  */
 @Composable
 fun AppSnackbarHost(
     state: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    SnackbarHost(state = state, modifier = modifier)
+    SharedAppSnackbarHost(state = state, modifier = modifier)
 }
 
 /**
  * 取当前组合树的 Snackbar 宿主状态；未提供时返回 null。
- *
- * 调用方据此决定是否要弹 Snackbar。
  */
 @Composable
-fun rememberAppSnackbar(): SnackbarHostState? = LocalAppSnackbarHost.current
+fun rememberAppSnackbar(): SnackbarHostState? = sharedRememberAppSnackbar()

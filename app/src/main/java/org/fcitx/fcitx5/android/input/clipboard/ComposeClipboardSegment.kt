@@ -42,7 +42,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.InputFeedbacks
 import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppSurface
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 拖选时进入可视区上下该范围内即开始自动滚动 */
@@ -220,22 +221,19 @@ internal fun ClipboardSegmentFlow(
     ) {
         segments.forEachIndexed { index, seg ->
             val isSel = index in selected
-            Box(
+            AppSurface(
                 modifier = Modifier
                     .onGloballyPositioned { chipBounds[index] = it.boundsInParent() }
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(
-                        if (isSel) MiuixTheme.colorScheme.primary
-                        else MiuixTheme.colorScheme.surfaceVariant
-                    )
-                    .border(
-                        1.dp,
-                        if (isSel) Color.Transparent else MiuixTheme.colorScheme.outline,
-                        RoundedCornerShape(6.dp),
-                    )
                     .padding(horizontal = 8.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(6.dp),
+                color = if (isSel) MiuixTheme.colorScheme.primary
+                else MiuixTheme.colorScheme.surfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (isSel) Color.Transparent else MiuixTheme.colorScheme.outline,
+                ),
             ) {
-                Text(
+                AppText(
                     text = seg,
                     color = if (isSel) MiuixTheme.colorScheme.onPrimary
                     else MiuixTheme.colorScheme.onSurface,

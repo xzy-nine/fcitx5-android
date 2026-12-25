@@ -45,6 +45,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.rememberAppSnackbarLauncher
+import org.fcitx.fcitx5.android.ui.app.AppConfirmButtons
+import org.fcitx.fcitx5.android.ui.app.AppFloatingActionButton
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppConfirmDialog
+import org.fcitx.fcitx5.android.ui.app.AppDialog
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
@@ -61,16 +68,12 @@ import org.fcitx.fcitx5.android.utils.importErrorDialog
 import org.fcitx.fcitx5.android.utils.queryFileName
 import org.fcitx.fcitx5.android.utils.toast
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRow
+import org.fcitx.fcitx5.android.ui.app.AppTabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.UUID
 
 /**
@@ -79,6 +82,7 @@ import java.util.UUID
 @Composable
 fun ThemeScreen(onBack: (() -> Unit)?) {
     val (context, scope) = rememberPageScope()
+    val snackbar = rememberAppSnackbarLauncher()
     var selectedTab by remember { mutableIntStateOf(0) }
     val pagerState = rememberPagerState { 2 }
     var themes by remember { mutableStateOf(ThemeManager.getAllThemes()) }
@@ -145,7 +149,7 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
             val name = context.contentResolver.queryFileName(uri) ?: return@launch
             val ext = name.substringAfterLast('.')
             if (ext != "zip") {
-                context.importErrorDialog(R.string.exception_theme_filename, ext)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(context.getString(R.string.exception_theme_filename, ext))
                 return@launch
             }
             try {
@@ -154,9 +158,9 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
                         .getOrThrow()
                 }
                 reload()
-                if (migrated) context.toast(R.string.theme_migrated)
+                if (migrated) snackbar.show(R.string.theme_migrated)
             } catch (e: Exception) {
-                context.importErrorDialog(e)
+                org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(e.localizedMessage ?: e.stackTraceToString())
             }
         }
     }
@@ -176,7 +180,7 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
                     ).getOrThrow()
                 }
             } catch (e: Exception) {
-                context.toast(e)
+                snackbar.show(e)
             }
         }
     }
@@ -196,11 +200,11 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
         onBack = onBack,
         floatingActionButton = {
             if (selectedTab == 0) {
-                FloatingActionButton(
+                AppFloatingActionButton(
                     onClick = { showNewDialog = true },
                     modifier = Modifier.padding(16.dp),
                 ) {
-                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
+                    AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
                 }
             }
         },
@@ -247,7 +251,7 @@ fun ThemeScreen(onBack: (() -> Unit)?) {
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                TabRow(
+                AppTabRow(
                     tabs = listOf(
                         stringResource(R.string.theme),
                         stringResource(R.string.configure),
@@ -383,7 +387,7 @@ private fun ThemeNewDialog(
         stringResource(R.string.import_from_file) to onImport,
         stringResource(R.string.duplicate_builtin_theme) to onDuplicate,
     )
-    WindowDialog(
+    AppDialog(
         show = show,
         title = stringResource(R.string.new_theme),
         onDismissRequest = {
@@ -393,7 +397,7 @@ private fun ThemeNewDialog(
     ) {
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
             options.forEach { (text, action) ->
-                TextButton(
+                AppTextButton(
                     text = text,
                     onClick = {
                         show = false
@@ -415,7 +419,7 @@ private fun ThemeDuplicateDialog(
 ) {
     val context = LocalContext.current
     var show by remember { mutableStateOf(true) }
-    WindowDialog(
+    AppDialog(
         show = show,
         title = stringResource(R.string.duplicate_builtin_theme),
         onDismissRequest = {
@@ -431,7 +435,7 @@ private fun ThemeDuplicateDialog(
         ) {
             ThemeManager.BuiltinThemes.forEach { builtin ->
                 item(key = builtin.name) {
-                    TextButton(
+                    AppTextButton(
                         text = builtin.name,
                         onClick = {
                             show = false
@@ -455,7 +459,7 @@ private fun FollowSystemThemeConfirmDialog(
 ) {
     val context = LocalContext.current
     var show by remember { mutableStateOf(true) }
-    WindowDialog(
+    AppDialog(
         show = show,
         title = stringResource(R.string.configure),
         summary = message,
@@ -464,27 +468,18 @@ private fun FollowSystemThemeConfirmDialog(
             onDismiss()
         },
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        AppConfirmButtons(
+            onCancel = {
+                show = false
+                onDismiss()
+            },
+            cancelText = stringResource(android.R.string.ok),
+            confirmText = stringResource(R.string.disable_it),
+            onConfirm = {
+                show = false
+                onDisable()
+            },
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            TextButton(
-                text = stringResource(android.R.string.ok),
-                onClick = {
-                    show = false
-                    onDismiss()
-                },
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.disable_it),
-                onClick = {
-                    show = false
-                    onDisable()
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
+        )
     }
 }

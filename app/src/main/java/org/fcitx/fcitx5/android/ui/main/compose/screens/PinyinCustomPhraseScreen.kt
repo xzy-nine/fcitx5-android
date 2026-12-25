@@ -145,6 +145,7 @@ fun PinyinCustomPhraseScreen(onBack: (() -> Unit)?) {
                 listState.commitEdit(index, updated, ::save)
             },
             onDismiss = { listState.clearEdit() },
-        )
+        
+)
     }
 }

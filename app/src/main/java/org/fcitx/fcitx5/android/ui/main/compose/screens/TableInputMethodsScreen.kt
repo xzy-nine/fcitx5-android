@@ -6,6 +6,7 @@
 package org.fcitx.fcitx5.android.ui.main.compose.screens
 
 import android.app.NotificationChannel
+import android.net.Uri
 import android.app.NotificationManager
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import org.fcitx.fcitx5.android.ui.app.AppErrorDialogState
+import org.fcitx.fcitx5.android.ui.app.AppRefreshAction
+import org.fcitx.fcitx5.android.ui.app.rememberAppRefreshState
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.Dispatchers
@@ -59,9 +63,15 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
         }
     }
 
-    fun reload() {
-        entries = TableManager.inputMethods()
+    suspend fun reloadSuspend() {
+        entries = withContext(Dispatchers.IO) { TableManager.inputMethods() }
     }
+
+    fun reload() {
+        scope.launch { reloadSuspend() }
+    }
+
+    val refreshState = rememberAppRefreshState { reloadSuspend() }
 
     fun notifyImporting(fileName: String, id: Int) {
         context.notificationManager.notify(
@@ -77,42 +87,61 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
         )
     }
 
-    val zipLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
+    /**
+     * 带进度通知的导入执行外壳：文件名由 [fileNameOf] 解析并校验，返回 null 表示放弃；
+     * 导入失败经全局错误弹层报告，无论成败都取消进度通知。
+     */
+    fun runImport(uri: Uri, fileNameOf: (String) -> String?, importAction: suspend (String) -> Unit) {
         scope.launch {
-            val fileName = context.contentResolver.queryFileName(uri) ?: return@launch
-            if (!fileName.endsWith(".zip")) {
-                context.importErrorDialog(R.string.exception_table_im_filename, fileName)
-                return@launch
-            }
+            val uriName = context.contentResolver.queryFileName(uri) ?: return@launch
+            val validatedName = fileNameOf(uriName) ?: return@launch
             val importId = IMPORT_ID++
             try {
-                notifyImporting(fileName, importId)
-                withContext(Dispatchers.IO) {
-                    val inputStream = context.contentResolver.openInputStream(uri)!!
-                    TableManager.importFromZip(inputStream).getOrThrow()
-                    FcitxDaemon.restartFcitx()
-                }
+                notifyImporting(validatedName, importId)
+                importAction(validatedName)
                 reload()
             } catch (e: Exception) {
-                context.importErrorDialog(e)
+                AppErrorDialogState.show(e.localizedMessage ?: e.stackTraceToString())
             } finally {
                 runCatching { context.notificationManager.cancel(importId) }
             }
         }
     }
 
+    val zipLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
+        runImport(
+            uri = uri,
+            fileNameOf = { name ->
+                name.takeIf { it.endsWith(".zip") }
+                    ?: run {
+                        AppErrorDialogState.show(context.getString(R.string.exception_table_im_filename, name))
+                        null
+                    }
+            },
+            importAction = { name ->
+                withContext(Dispatchers.IO) {
+                    val inputStream = context.contentResolver.openInputStream(uri)!!
+                    TableManager.importFromZip(inputStream).getOrThrow()
+                    FcitxDaemon.restartFcitx()
+                }
+                Unit
+            },
+        )
+    }
+
     val replaceLauncher = rememberUriLauncher(ActivityResultContracts.GetContent()) { uri ->
         val im = replaceTarget ?: return@rememberUriLauncher
-        scope.launch {
-            replaceTarget = null
-            val dictName = context.contentResolver.queryFileName(uri) ?: return@launch
-            if (Dictionary.Type.fromFileName(dictName) == null) {
-                context.importErrorDialog(R.string.exception_table_dict_filename, dictName)
-                return@launch
-            }
-            val importId = IMPORT_ID++
-            try {
-                notifyImporting(dictName, importId)
+        replaceTarget = null
+        runImport(
+            uri = uri,
+            fileNameOf = { name ->
+                name.takeIf { Dictionary.Type.fromFileName(it) != null }
+                    ?: run {
+                        AppErrorDialogState.show(context.getString(R.string.exception_table_dict_filename, name))
+                        null
+                    }
+            },
+            importAction = { dictName ->
                 val imported = withContext(Dispatchers.IO) {
                     val dictStream = context.contentResolver.openInputStream(uri)!!
                     val result =
@@ -121,13 +150,8 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
                     result
                 }
                 im.table = imported
-                reload()
-            } catch (e: Exception) {
-                context.importErrorDialog(e)
-            } finally {
-                runCatching { context.notificationManager.cancel(importId) }
-            }
-        }
+            },
+        )
     }
 
     deleteTarget?.let { target ->
@@ -144,12 +168,13 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
                         }
                         reload()
                     } catch (e: Exception) {
-                        context.importErrorDialog(e)
+                        org.fcitx.fcitx5.android.ui.app.AppErrorDialogState.show(e.localizedMessage ?: e.stackTraceToString())
                     }
                 }
             },
             onDismiss = { deleteTarget = null },
-        )
+        
+)
     }
 
     replaceTarget?.let { im ->
@@ -167,13 +192,17 @@ fun TableInputMethodsScreen(onBack: (() -> Unit)?) {
                 replaceLauncher.launch("*/*")
             },
             onDismiss = { replaceTarget = null },
-        )
+        
+)
     }
 
     PageScaffold(
         title = stringResource(R.string.table_im),
         onBack = onBack,
         contentBottomPadding = 88.dp,
+        isRefreshing = refreshState.isRefreshing,
+        onRefresh = { refreshState.refresh() },
+        actions = { AppRefreshAction(refreshState) },
         floatingActionButton = {
             AddFloatingActionButton { zipLauncher.launch("application/zip") }
         },

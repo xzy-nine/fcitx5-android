@@ -41,14 +41,16 @@ import org.fcitx.fcitx5.android.ui.main.compose.screens.PageScaffold
 import org.fcitx.fcitx5.android.ui.main.compose.screens.rememberPageScope
 import org.fcitx.fcitx5.android.ui.main.compose.screens.rememberPreferenceVersion
 import org.fcitx.fcitx5.android.data.prefs.EditTextFloatUi
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppSliderPreference
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppDropdownPreference
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -152,7 +154,7 @@ private fun ManagedGroupCard(
     onOpenSubpage: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    Card(
+    AppCard(
         modifier = Modifier.padding(horizontal = 12.dp),
     ) {
         items.forEach { ui ->
@@ -222,7 +224,7 @@ private fun LazyListScope.renderSettingsContent(
     } else {
         category.groups.forEach { group ->
             item {
-                SmallTitle(text = stringResource(group.title))
+                AppSmallTitle(text = stringResource(group.title))
             }
             item {
                 ManagedGroupCard(
@@ -243,7 +245,7 @@ private fun LazyListScope.renderSettingsContent(
 @Composable
 private fun PrefIconRow(icon: PrefIcon) {
     when (icon) {
-        is PrefIcon.Drawable -> Icon(
+        is PrefIcon.Drawable -> AppIcon(
             painter = painterResource(icon.res),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onBackground,
@@ -252,7 +254,7 @@ private fun PrefIconRow(icon: PrefIcon) {
                 .size(22.dp),
         )
 
-        is PrefIcon.Vector -> Icon(
+        is PrefIcon.Vector -> AppIcon(
             painter = rememberSymbolPainter(icon.symbol),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onBackground,
@@ -274,7 +276,7 @@ private fun ManagedPrefRow(
     val context = LocalContext.current
     when (ui) {
         is ManagedPreferenceUi.Navigation -> {
-            ArrowPreference(
+            AppArrowPreference(
                 title = stringResource(ui.title),
                 summary = ui.summary?.let { stringResource(it) },
                 enabled = ui.isEnabled(),
@@ -286,7 +288,7 @@ private fun ManagedPrefRow(
         is ManagedPreferenceUi.Switch -> {
             val pref = prefs[ui.key] as? ManagedPreference.PBool ?: return
             var checked by remember(version) { mutableStateOf(pref.getValue()) }
-            SwitchPreference(
+            AppSwitchPreference(
                 title = stringResource(ui.title),
                 summary = ui.summary?.let { stringResource(it) },
                 checked = checked,
@@ -304,7 +306,7 @@ private fun ManagedPrefRow(
             val pref = prefs[ui.key] as? ManagedPreference.PStringLike<*> ?: return
             val currentValue = pref.getValue()
             val currentIndex = ui.entryValues.indexOf(currentValue).coerceAtLeast(0)
-            WindowDropdownPreference(
+            AppDropdownPreference(
                 items = ui.entryValues.mapIndexed { index, _ ->
                     stringResource(ui.entryLabels[index])
                 },
@@ -324,24 +326,28 @@ private fun ManagedPrefRow(
         is ManagedPreferenceUi.EditTextInt -> {
             val pref = prefs[ui.key] as? ManagedPreference.PInt ?: return
             var showDialog by remember { mutableStateOf(false) }
-            val hasRange = ui.min < ui.max && (ui.max.toLong() - ui.min.toLong()) <= 10000
-            if (hasRange) {
-                SimpleSliderPreference(
+            // 只有能落到滑块刻度上的范围才渲染为滑块；跨度超出可表达刻度或步长为非正时回退文本输入。
+            val sliderSteps = sliderStepsOrNull(
+                span = ui.max.toLong() - ui.min.toLong(),
+                step = 1L,
+            )
+            if (sliderSteps != null) {
+                val range = ui.min.toFloat()..ui.max.toFloat()
+                AppSliderPreference(
                     title = stringResource(ui.title),
                     value = pref.getValue().toFloat(),
                     onValueChange = { newValue ->
                         pref.setValue(newValue.roundToInt().coerceIn(ui.min, ui.max))
                         fireChange(ui.key)
                     },
-                    min = ui.min.toFloat(),
-                    max = ui.max.toFloat(),
-                    step = 1f,
-                    suffix = ui.unit,
+                    valueText = "${pref.getValue()}${ui.unit}",
+                    valueRange = range,
+                    steps = sliderSteps,
                     enabled = ui.isEnabled(),
                     startAction = { PrefIconRow(ui.icon) },
                 )
             } else {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(ui.title),
                     summary = "${pref.getValue()}${ui.unit}",
                     onClick = { showDialog = true },
@@ -368,19 +374,12 @@ private fun ManagedPrefRow(
 
         is ManagedPreferenceUi.SeekBarInt -> {
             val pref = prefs[ui.key] as? ManagedPreference.PInt ?: return
-            SimpleSliderPreference(
+            ManagedIntSlider(
                 title = stringResource(ui.title),
-                value = pref.getValue().toFloat(),
-                onValueChange = { newValue ->
-                    val stepped =
-                        ui.min + ((newValue.roundToInt() - ui.min) / ui.step).toLong() * ui.step
-                    pref.setValue(stepped.coerceIn(ui.min.toLong(), ui.max.toLong()).toInt())
-                    fireChange(ui.key)
-                },
-                min = ui.min.toFloat(),
-                max = ui.max.toFloat(),
-                step = ui.step.toFloat(),
-                suffix = ui.unit,
+                pref = pref,
+                ui = ui,
+                changeKey = ui.key,
+                fireChange = fireChange,
                 enabled = ui.isEnabled(),
                 startAction = { PrefIconRow(ui.icon) },
             )
@@ -389,60 +388,47 @@ private fun ManagedPrefRow(
         is ManagedPreferenceUi.TwinSeekBarInt -> {
             val primaryPref = prefs[ui.key] as? ManagedPreference.PInt ?: return
             val secondaryPref = prefs[ui.secondaryKey] as? ManagedPreference.PInt ?: return
-            var expanded by remember { mutableStateOf(false) }
-            BasicComponent(
-                title = stringResource(ui.title),
-                summary = "${primaryPref.getValue()}${ui.unit} / ${secondaryPref.getValue()}${ui.unit}",
-                onClick = { expanded = !expanded },
-                holdDownState = expanded,
+            // 有界非节点数值：拆成两行 AppSliderPreference（不再折叠）。
+            ManagedIntSlider(
+                title = stringResource(ui.label),
+                pref = primaryPref,
+                ui = ui,
+                changeKey = ui.key,
+                fireChange = fireChange,
                 enabled = ui.isEnabled(),
                 startAction = { PrefIconRow(ui.icon) },
-                bottomAction = {
-                    AnimatedVisibility(expanded && ui.isEnabled()) {
-                        Column {
-                            ManagedIntSlider(
-                                title = stringResource(ui.label),
-                                pref = primaryPref,
-                                ui = ui,
-                                changeKey = ui.key,
-                                fireChange = fireChange,
-                            )
-                            ManagedIntSlider(
-                                title = stringResource(ui.secondaryLabel),
-                                pref = secondaryPref,
-                                ui = ui,
-                                changeKey = ui.secondaryKey,
-                                fireChange = fireChange,
-                            )
-                        }
-                    }
-                },
+            )
+            ManagedIntSlider(
+                title = stringResource(ui.secondaryLabel),
+                pref = secondaryPref,
+                ui = ui,
+                changeKey = ui.secondaryKey,
+                fireChange = fireChange,
+                enabled = ui.isEnabled(),
             )
         }
 
         is EditTextFloatUi -> {
             val pref = prefs[ui.key] as? ManagedPreference.PFloat ?: return
-            // unbounded / huge ranges have no meaningful slider -> keep the edit dialog
-            val hasRange = ui.max > ui.min && (ui.max.toDouble() - ui.min.toDouble()) <= 100.0
-            if (hasRange) {
-                SimpleSliderPreference(
+            // 只有能落到滑块刻度上的范围才渲染为滑块；无界或跨度超出可表达刻度时回退文本输入。
+            val sliderSteps = sliderStepsOrNull(ui.min, ui.max, ui.step)
+            if (sliderSteps != null) {
+                AppSliderPreference(
                     title = stringResource(ui.title),
                     value = pref.getValue(),
                     onValueChange = { newValue ->
-                        pref.setValue(newValue.coerceIn(ui.min, ui.max))
+                        pref.setValue(snapSliderValue(newValue, ui.min, ui.max, ui.step, ui.decimals))
                         fireChange(ui.key)
                     },
-                    min = ui.min,
-                    max = ui.max,
-                    step = ui.step,
-                    decimals = ui.decimals,
-                    suffix = ui.unit,
+                    valueText = "${formatNumber(pref.getValue(), ui.decimals)}${ui.unit}",
+                    valueRange = ui.min..ui.max,
+                    steps = sliderSteps,
                     enabled = ui.isEnabled(),
                     startAction = { PrefIconRow(ui.icon) },
                 )
             } else {
                 var showDialog by remember { mutableStateOf(false) }
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(ui.title),
                     summary = pref.getValue().toString() + ui.unit,
                     onClick = { showDialog = true },
@@ -476,20 +462,54 @@ private fun ManagedIntSlider(
     ui: ManagedPreferenceUi.SeekBarInt,
     changeKey: String,
     fireChange: (String) -> Unit,
+    enabled: Boolean = ui.isEnabled(),
+    startAction: (@Composable () -> Unit)? = null,
 ) {
-    SimpleSliderPreference(
-        title = title,
-        value = pref.getValue().toFloat(),
-        onValueChange = { newValue ->
-            pref.setValue(newValue.roundToInt())
-            fireChange(changeKey)
-        },
-        min = ui.min.toFloat(),
-        max = ui.max.toFloat(),
-        step = ui.step.toFloat(),
-        suffix = ui.unit,
-        enabled = ui.isEnabled(),
+    val step = ui.step.coerceAtLeast(1)
+    val sliderSteps = sliderStepsOrNull(
+        span = ui.max.toLong() - ui.min.toLong(),
+        step = step.toLong(),
     )
+    if (sliderSteps != null) {
+        AppSliderPreference(
+            title = title,
+            value = pref.getValue().toFloat(),
+            onValueChange = { newValue ->
+                val stepped = ui.min + ((newValue.roundToInt() - ui.min) / step).toLong() * step
+                pref.setValue(stepped.coerceIn(ui.min.toLong(), ui.max.toLong()).toInt())
+                fireChange(changeKey)
+            },
+            valueText = "${pref.getValue()}${ui.unit}",
+            valueRange = ui.min.toFloat()..ui.max.toFloat(),
+            steps = sliderSteps,
+            enabled = enabled,
+            startAction = startAction,
+        )
+    } else {
+        var showDialog by remember { mutableStateOf(false) }
+        AppArrowPreference(
+            title = title,
+            summary = "${pref.getValue()}${ui.unit}",
+            onClick = { showDialog = true },
+            holdDownState = showDialog,
+            enabled = enabled,
+            startAction = startAction,
+        )
+        if (showDialog) {
+            EditValueDialog(
+                title = title,
+                initialText = pref.getValue().toString(),
+                onConfirm = { text ->
+                    val parsed = text.toIntOrNull() ?: return@EditValueDialog false
+                    if (parsed < ui.min || parsed > ui.max) return@EditValueDialog false
+                    pref.setValue(parsed)
+                    fireChange(changeKey)
+                    true
+                },
+                onDismiss = { showDialog = false },
+            )
+        }
+    }
 }
 
 /**

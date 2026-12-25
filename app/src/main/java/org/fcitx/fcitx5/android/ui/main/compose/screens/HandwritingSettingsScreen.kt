@@ -25,10 +25,10 @@ import org.fcitx.fcitx5.android.data.handwriting.GoogleDigitalInkEngine
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingEngineKind
 import org.fcitx.fcitx5.android.data.handwriting.XiaomiHandwritingEngine
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppDropdownPreference
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
 
 /** 谷歌数字墨水模型在设置页的展示态。 */
 private enum class GoogleModelState {
@@ -111,30 +111,30 @@ fun HandwritingSettingsScreen(
         onBack = onBack,
         contentBottomPadding = 24.dp,
     ) {
-        item { SmallTitle(text = stringResource(R.string.group_handwriting)) }
+        item { AppSmallTitle(text = stringResource(R.string.group_handwriting)) }
         item {
             SettingsCard {
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.handwriting_input_enabled),
                     summary = stringResource(R.string.handwriting_input_enabled_summary),
                     checked = enabled,
                     onCheckedChange = { prefs.handwritingInputEnabled.setValue(it) },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.handwriting_auto_commit),
                     summary = stringResource(R.string.handwriting_auto_commit_summary),
                     checked = autoCommit,
                     enabled = enabled,
                     onCheckedChange = { prefs.handwritingAutoCommit.setValue(it) },
                 )
-                SwitchPreference(
+                AppSwitchPreference(
                     title = stringResource(R.string.handwriting_stylus_toolbox),
                     summary = stringResource(R.string.handwriting_stylus_toolbox_summary),
                     checked = stylusToolbox,
                     enabled = enabled,
                     onCheckedChange = { prefs.stylusToolboxEnabled.setValue(it) },
                 )
-                WindowDropdownPreference(
+                AppDropdownPreference(
                     items = engines.map { stringResource(it.stringRes) },
                     selectedIndex = engineIndex,
                     title = stringResource(R.string.handwriting_engine),
@@ -147,10 +147,10 @@ fun HandwritingSettingsScreen(
             }
         }
 
-        item { SmallTitle(text = stringResource(R.string.handwriting_engine_google)) }
+        item { AppSmallTitle(text = stringResource(R.string.handwriting_engine_google)) }
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.digital_ink_recognition_language),
                     summary = stringResource(
                         R.string.digital_ink_recognition_language_summary,
@@ -162,10 +162,10 @@ fun HandwritingSettingsScreen(
             }
         }
 
-        item { SmallTitle(text = stringResource(R.string.handwriting_stylus_gestures)) }
+        item { AppSmallTitle(text = stringResource(R.string.handwriting_stylus_gestures)) }
         item {
             SettingsCard {
-                ArrowPreference(
+                AppArrowPreference(
                     title = stringResource(R.string.handwriting_gesture_try),
                     summary = stringResource(R.string.handwriting_stylus_gestures_summary),
                     onClick = onOpenGestureDemo,

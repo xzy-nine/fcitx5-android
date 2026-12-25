@@ -25,15 +25,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
+import org.fcitx.fcitx5.android.ui.app.AppCircularProgressIndicator
+import org.fcitx.fcitx5.android.ui.app.AppIcon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -69,7 +69,7 @@ fun SettingsCard(
     colors: CardColors = settingsCardColors(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(modifier = modifier, colors = colors, content = content)
+    AppCard(modifier = modifier, colors = colors, content = content)
 }
 
 /**
@@ -86,9 +86,9 @@ fun SettingsSection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (title != null) {
-            SmallTitle(text = title)
+            AppSmallTitle(text = title)
         }
-        Card(
+        AppCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = SettingsCardHorizontalPadding)
@@ -115,14 +115,14 @@ fun SettingsRow(
     leadingIcon: Int? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    BasicComponent(
+    AppBasicComponent(
         title = title,
         summary = summary,
         enabled = enabled,
         onClick = onClick,
         startAction = leadingIcon?.let {
             {
-                Icon(
+                AppIcon(
                     painter = painterResource(it),
                     contentDescription = null,
                     modifier = Modifier.padding(end = 16.dp),
@@ -150,7 +150,7 @@ fun SettingsListItem(
     onClick: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
-    BasicComponent(
+    AppBasicComponent(
         title = title,
         summary = summary,
         enabled = enabled,
@@ -158,7 +158,7 @@ fun SettingsListItem(
         startAction = when {
             icon != null -> {
                 {
-                    Icon(
+                    AppIcon(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp),
@@ -169,7 +169,7 @@ fun SettingsListItem(
 
             painter != null -> {
                 {
-                    Icon(
+                    AppIcon(
                         painter = painter,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp),
@@ -191,8 +191,8 @@ fun SettingsRowIconButton(
     contentDescription: String?,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick) {
-        Icon(icon, contentDescription, Modifier.size(20.dp))
+    AppIconButton(onClick = onClick) {
+        AppIcon(icon, contentDescription, Modifier.size(20.dp))
     }
 }
 
@@ -205,7 +205,7 @@ fun SettingsLoadingPlaceholder(modifier: Modifier = Modifier) {
             .background(MiuixTheme.colorScheme.surface),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator()
+        AppCircularProgressIndicator()
     }
 }
 
@@ -232,13 +232,13 @@ fun SettingsEmptyPlaceholder(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            AppText(
                 text = title,
                 style = MiuixTheme.textStyles.body1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             if (summary != null) {
-                Text(
+                AppText(
                     text = summary,
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -260,7 +260,7 @@ fun SettingsChip(
             .background(MiuixTheme.colorScheme.secondaryContainer)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
-        Text(
+        AppText(
             text = text,
             style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSecondaryContainer,

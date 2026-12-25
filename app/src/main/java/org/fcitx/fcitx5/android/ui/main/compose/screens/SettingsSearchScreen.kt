@@ -26,16 +26,16 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.ui.main.compose.AppRoute
 import org.fcitx.fcitx5.android.ui.main.compose.toAppRoute
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsSearchManager
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppBasicComponent
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import org.fcitx.fcitx5.android.ui.app.AppBottomSheet
 
 /**
  * Compose search bottom sheet (replaces both the legacy AlertDialog and the standalone page). Uses
- * the miuix SearchBar + InputField inside a [WindowBottomSheet]: the field is initially collapsed,
+ * the miuix SearchBar + InputField inside an [AppBottomSheet]: the field is initially collapsed,
  * expands when focused to reveal the result list, and IME Search (Enter) collapses it again. Search
  * results are rendered in a scrollable [LazyColumn]; empty states distinguish "not yet searched"
  * from "no matches".
@@ -72,7 +72,7 @@ fun SettingsSearchDialog(
         }
     }
 
-    WindowBottomSheet(
+    AppBottomSheet(
         show = show,
         title = stringResource(R.string.search_settings),
         onDismissRequest = { show = false },
@@ -97,13 +97,13 @@ fun SettingsSearchDialog(
         ) {
             when {
                 // Nothing typed yet: show a passive hint instead of a bogus row.
-                searchText.isBlank() -> BasicComponent(
+                searchText.isBlank() -> AppBasicComponent(
                     title = stringResource(R.string.search_settings),
                     summary = stringResource(R.string.search_hint),
                 )
 
                 // Typed but no match.
-                results.isEmpty() -> BasicComponent(
+                results.isEmpty() -> AppBasicComponent(
                     title = stringResource(R.string.search_no_results, searchText),
                 )
 
@@ -113,7 +113,7 @@ fun SettingsSearchDialog(
                         .heightIn(max = 420.dp),
                 ) {
                     items(results) { result ->
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = result.title,
                             summary = result.path.joinToString(" > "),
                             onClick = {

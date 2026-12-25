@@ -40,13 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.app.AppHintText
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppTextButton
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsCard
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingRecognition
 import org.fcitx.fcitx5.android.data.handwriting.HandwritingStrokeKind
 import org.fcitx.fcitx5.android.data.handwriting.StrokePoint
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 演示页列出的手势（含画法说明）。 */
@@ -72,7 +73,7 @@ fun HandwritingGestureDemoScreen(onBack: (() -> Unit)?) {
         contentBottomPadding = 24.dp,
     ) {
         item {
-            Text(
+            AppText(
                 text = stringResource(R.string.handwriting_stylus_gestures_summary),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = 13.sp,
@@ -80,20 +81,20 @@ fun HandwritingGestureDemoScreen(onBack: (() -> Unit)?) {
             )
         }
 
-        item { SmallTitle(text = stringResource(R.string.handwriting_gesture_try)) }
+        item { AppSmallTitle(text = stringResource(R.string.handwriting_gesture_try)) }
         item { GestureTryCanvas() }
 
-        item { SmallTitle(text = stringResource(R.string.handwriting_stylus_gestures)) }
+        item { AppSmallTitle(text = stringResource(R.string.handwriting_stylus_gestures)) }
         item {
             SettingsCard {
                 GestureDemo.entries.forEach { demo ->
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Text(
+                        AppText(
                             text = stringResource(demo.titleRes),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                         )
-                        Text(
+                        AppText(
                             text = stringResource(demo.summaryRes),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             fontSize = 13.sp,
@@ -174,7 +175,7 @@ private fun GestureTryCanvas() {
                 }
             }
             if (points.isEmpty()) {
-                Text(
+                AppText(
                     text = stringResource(R.string.handwriting_gesture_demo_hint),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 13.sp,
@@ -199,14 +200,14 @@ private fun GestureTryCanvas() {
                 HandwritingStrokeKind.InsertSpace ->
                     stringResource(R.string.handwriting_gesture_insert_space)
             }
-            Text(
+            AppText(
                 text = if (label.isEmpty()) "" else
                     stringResource(R.string.handwriting_gesture_demo_result) + "：" + label,
                 color = MiuixTheme.colorScheme.primary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
             )
-            TextButton(
+            AppTextButton(
                 text = stringResource(R.string.handwriting_gesture_clear),
                 onClick = {
                     points.clear()

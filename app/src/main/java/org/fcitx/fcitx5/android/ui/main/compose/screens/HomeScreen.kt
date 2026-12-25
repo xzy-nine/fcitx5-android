@@ -17,10 +17,12 @@ import org.fcitx.fcitx5.android.ui.main.compose.AppRoute
 import org.fcitx.fcitx5.android.ui.main.compose.PrefCategory
 import org.fcitx.fcitx5.android.ui.main.compose.RawConfigHostType
 import org.fcitx.fcitx5.android.utils.Const
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppArrowPreference
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppSmallTitle
+import org.fcitx.fcitx5.android.ui.app.AppText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AppRecording
 import top.yukonga.miuix.kmp.icon.symbol.Backup
@@ -39,7 +41,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Store
 import top.yukonga.miuix.kmp.icon.symbol.Translate
 import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
@@ -60,15 +61,15 @@ fun HomeScreen(
     PageScaffold(
         title = appName,
         actions = {
-            IconButton(onClick = onSearch) {
-                Icon(
+            AppIconButton(onClick = onSearch, tooltip = stringResource(R.string.search)) {
+                AppIcon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                     contentDescription = stringResource(R.string.search),
                     modifier = Modifier.size(24.dp),
                 )
             }
-            IconButton(onClick = { onOpenUrl(Const.faqUrl) }) {
-                Icon(
+            AppIconButton(onClick = { onOpenUrl(Const.faqUrl) }, tooltip = stringResource(R.string.help)) {
+                AppIcon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Help),
                     contentDescription = stringResource(R.string.help),
                     modifier = Modifier.size(24.dp),
@@ -77,26 +78,26 @@ fun HomeScreen(
         },
     ) {
         item {
-            SmallTitle(text = "Fcitx")
+            AppSmallTitle(text = "Fcitx")
         }
         item {
             HomeCard(homeFcitxItems, onNavigate)
         }
         item {
-            SmallTitle(text = stringResource(R.string.physical_keyboard))
+            AppSmallTitle(text = stringResource(R.string.physical_keyboard))
         }
         item {
             HomeCard(homePhysicalKeyboardItems, onNavigate)
         }
         item {
-            SmallTitle(text = "Android")
+            AppSmallTitle(text = "Android")
         }
         item {
             HomeCard(homeAndroidItems, onNavigate)
         }
         // custom: 分支特有功能的独立分组（语音输入 / 模型市场 / WebDAV）
         item {
-            SmallTitle(text = stringResource(R.string.home_group_custom))
+            AppSmallTitle(text = stringResource(R.string.home_group_custom))
         }
         item {
             HomeCard(homeCustomItems, onNavigate)
@@ -109,14 +110,14 @@ private fun HomeCard(
     items: List<HomeDestination>,
     onNavigate: (AppRoute) -> Unit,
 ) {
-    Card(
+    AppCard(
         modifier = Modifier.padding(horizontal = 12.dp),
     ) {
         items.forEach { dest ->
-            ArrowPreference(
+            AppArrowPreference(
                 title = stringResource(dest.title),
                 startAction = {
-                    Icon(painter = rememberSymbolPainter(dest.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                    AppIcon(painter = rememberSymbolPainter(dest.icon), contentDescription = null, modifier = Modifier.size(24.dp))
                 },
                 onClick = { onNavigate(dest.route) },
             )

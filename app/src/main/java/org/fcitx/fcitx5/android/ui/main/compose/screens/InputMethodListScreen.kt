@@ -47,18 +47,19 @@ import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.core.SubtypeManager
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
+import org.fcitx.fcitx5.android.ui.app.AppDialog
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.data.InputFeedbacks
 import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
-import top.yukonga.miuix.kmp.basic.Card
+import org.fcitx.fcitx5.android.ui.app.AppCard
+import org.fcitx.fcitx5.android.ui.app.AppFloatingActionButton
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
+import org.fcitx.fcitx5.android.ui.app.AppScaffold
+import org.fcitx.fcitx5.android.ui.app.AppText
+import org.fcitx.fcitx5.android.ui.app.AppTopAppBar
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -66,7 +67,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -134,14 +134,14 @@ fun InputMethodListScreen(
     val candidates = available.filter { a -> enabled.none { it.uniqueName == a.uniqueName } }
     val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
 
-    Scaffold(
+    AppScaffold(
         topBar = {
-            TopAppBar(
+            AppTopAppBar(
                 title = stringResource(R.string.input_methods),
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Back), stringResource(R.string.back), Modifier.size(24.dp))
+                        AppIconButton(onClick = onBack) {
+                            AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Back), stringResource(R.string.back), Modifier.size(24.dp))
                         }
                     }
                 },
@@ -150,10 +150,10 @@ fun InputMethodListScreen(
         },
         floatingActionButton = {
             if (candidates.isNotEmpty()) {
-                FloatingActionButton(
+                AppFloatingActionButton(
                     onClick = { showAddPicker = true },
                 ) {
-                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
+                    AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Add), stringResource(R.string.add))
                 }
             }
         },
@@ -224,7 +224,7 @@ fun InputMethodListScreen(
                             cardModifier = Modifier.fillMaxWidth(),
                             trailing = {
                                 // drag handle: non-interactive decoration, excluded from a11y tree
-                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), null, Modifier.size(20.dp))
+                                AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), null, Modifier.size(20.dp))
                             },
                         )
                     }
@@ -233,14 +233,14 @@ fun InputMethodListScreen(
         }
 
     if (showAddPicker) {
-        WindowDialog(
+        AppDialog(
             show = showAddPicker,
             title = stringResource(R.string.add),
             onDismissRequest = { showAddPicker = false },
         ) {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 items(candidates, key = { it.uniqueName }) { candidate ->
-                    Card(
+                    AppCard(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                         colors = CardDefaults.defaultColors(
                             color = MiuixTheme.colorScheme.surfaceContainerHighest,
@@ -251,7 +251,7 @@ fun InputMethodListScreen(
                             finishDrag()
                         },
                     ) {
-                        Text(
+                        AppText(
                             text = candidate.displayName,
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                         )

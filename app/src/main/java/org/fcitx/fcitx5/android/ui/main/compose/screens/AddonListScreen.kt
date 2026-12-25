@@ -26,11 +26,11 @@ import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.ui.main.compose.settings.SettingsLoadingPlaceholder
 import org.fcitx.fcitx5.android.ui.main.compose.dialog.SimpleConfirmDialog
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import org.fcitx.fcitx5.android.ui.app.AppIcon
+import org.fcitx.fcitx5.android.ui.app.AppCheckboxPreference
+import org.fcitx.fcitx5.android.ui.app.AppIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.res.stringResource
 
@@ -99,7 +99,7 @@ fun AddonListScreen(
         onBack = onBack,
     ) {
         items(addons, key = { it.uniqueName }) { entry ->
-                CheckboxPreference(
+                AppCheckboxPreference(
                     title = entry.displayName,
                     summary = entry.comment,
                     checked = entry.enabled,
@@ -120,10 +120,10 @@ fun AddonListScreen(
                         if (entry.isConfigurable && entry.enabled &&
                             entry.uniqueName != "clipboard"
                         ) {
-                            IconButton(
+                            AppIconButton(
                                 onClick = { onOpenConfig(entry.displayName, entry.uniqueName) },
                             ) {
-                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune), stringResource(R.string.edit), Modifier.size(20.dp))
+                                AppIcon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune), stringResource(R.string.edit), Modifier.size(20.dp))
                             }
                         }
                     },
@@ -163,6 +163,7 @@ fun AddonListScreen(
                 reset()
                 pendingDisable = null
             },
-        )
+        
+)
     }
 }
