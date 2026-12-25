@@ -192,43 +192,41 @@ fun <T : Any> ManagedPreference<T>.preferenceState(): T {
 }
 
 /**
+ * 观察当前主题与主题外观偏好的统一快照（[ThemeManager.appearance]）：任意主题或外观偏好变化即重组。
+ */
+@Composable
+fun rememberThemeAppearance(): ThemeManager.ThemeAppearance = ThemeManager.appearance
+
+/**
  * 观察当前 fcitx 主题（换主题即重组）。凡是需要**原始 [Theme] 对象**而非
- * [KeyboardVisuals] 的场景用它 —— 目前只有工具栏（`ComposeKawaiiBarComponent.getVisuals()`
+ * [KeyboardVisuals] 的场景用它 —— 例如工具栏（`ComposeKawaiiBarComponent.getVisuals()`
  * 要按 `theme.colors.keyboardColor` 的明度决定图标/文字取黑还是取白）。
  */
 @Composable
-fun rememberActiveTheme(): Theme {
-    var theme by remember { mutableStateOf(ThemeManager.activeTheme) }
-    DisposableEffect(Unit) {
-        val listener = ThemeManager.OnThemeChangeListener { theme = it }
-        ThemeManager.addOnChangedListener(listener)
-        onDispose { ThemeManager.removeOnChangedListener(listener) }
-    }
-    return theme
-}
+fun rememberActiveTheme(): Theme = rememberThemeAppearance().theme
 
 /**
- * 纯函数版本的主题桥，便于单测：[rememberKeyboardVisuals] 与（若需要的）预览工具共用。
+ * 纯函数版本的主题桥，便于单测：[rememberKeyboardVisuals] 与主题预览工具共用。
  *
  * 纵向/横向边距按屏幕方向二选一。传入原语而非 `ThemePrefs`，
  * 避免本函数依赖 Android 的 `SharedPreferences`。
  */
-/** 从主题偏好读取全部键视觉参数并构建 [ToolbarVisuals] 之外的键盘视觉。 */
-fun buildKeyboardVisualsFromPrefs(theme: Theme, landscape: Boolean): KeyboardVisuals {
-    val prefs = ThemeManager.prefs
-    return buildKeyboardVisuals(
+fun buildKeyboardVisualsFromPrefs(theme: Theme, landscape: Boolean): KeyboardVisuals =
+    ThemeManager.appearance.copy(theme = theme).toKeyboardVisuals(landscape)
+
+fun ThemeManager.ThemeAppearance.toKeyboardVisuals(landscape: Boolean): KeyboardVisuals =
+    buildKeyboardVisuals(
         theme = theme,
         landscape = landscape,
-        bordered = prefs.keyBorder.getValue(),
-        borderStroke = prefs.keyBorderStroke.getValue(),
-        rippled = prefs.keyRippleEffect.getValue(),
-        keyRadius = prefs.keyRadius.getValue(),
-        keyHorizontalMargin = prefs.keyHorizontalMargin.getValue(),
-        keyHorizontalMarginLandscape = prefs.keyHorizontalMarginLandscape.getValue(),
-        keyVerticalMargin = prefs.keyVerticalMargin.getValue(),
-        keyVerticalMarginLandscape = prefs.keyVerticalMarginLandscape.getValue(),
+        bordered = keyBorder,
+        borderStroke = keyBorderStroke,
+        rippled = keyRippleEffect,
+        keyRadius = keyRadius,
+        keyHorizontalMargin = keyHorizontalMargin,
+        keyHorizontalMarginLandscape = keyHorizontalMarginLandscape,
+        keyVerticalMargin = keyVerticalMargin,
+        keyVerticalMarginLandscape = keyVerticalMarginLandscape,
     )
-}
 
 fun buildKeyboardVisuals(
     theme: Theme,
@@ -263,19 +261,16 @@ fun buildKeyboardVisuals(
 )
 
 /**
- * 读取当前主题与主题外观偏好，产出 [KeyboardVisuals]。
+ * 读取当前主题与主题外观偏好的统一快照，产出 [KeyboardVisuals]。
  *
- * - **主题是响应式的**：监听 [ThemeManager.addOnChangedListener]，换主题后自动重组；
- * - **偏好不是响应式的**：与 `LongPressDelayProvider` / `repeatableClick` 同一口径
- *   （`ManagedPreference.getValue()` 是普通读取），改边框/圆角/边距偏好需窗口重建才生效
- *   —— 即构造期读一次的行为。
+ * 主题变化与边框、描边、圆角、边距等偏好变化都会触发 recomposition 与重建。
  */
 @Composable
 fun rememberKeyboardVisuals(): KeyboardVisuals {
     val landscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val theme = rememberActiveTheme()
-    return remember(theme, landscape) {
-        buildKeyboardVisualsFromPrefs(theme, landscape)
+    val appearance = rememberThemeAppearance()
+    return remember(appearance, landscape) {
+        appearance.toKeyboardVisuals(landscape)
     }
 }

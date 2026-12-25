@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import org.fcitx.fcitx5.android.data.InputFeedbacks
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
-import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.bar.ComposeToolbar
 import org.fcitx.fcitx5.android.input.bar.IdleSubState
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarStateMachine
@@ -34,10 +33,11 @@ import org.fcitx.fcitx5.android.input.bar.ToolbarLayout
 import org.fcitx.fcitx5.android.input.bar.toolbarVisualsFor
 import org.fcitx.fcitx5.android.input.keyboard.ComposeTextKeyboardContent
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayout
-import org.fcitx.fcitx5.android.input.keyboard.buildKeyboardVisualsFromPrefs
 import org.fcitx.fcitx5.android.input.keyboard.gapRatioFromBlankPercent
 import org.fcitx.fcitx5.android.input.keyboard.isSplitAllowedByRatio
 import org.fcitx.fcitx5.android.input.keyboard.preferenceState
+import org.fcitx.fcitx5.android.input.keyboard.rememberThemeAppearance
+import org.fcitx.fcitx5.android.input.keyboard.toKeyboardVisuals
 import org.fcitx.fcitx5.android.utils.toImageBitmap
 
 /**
@@ -58,21 +58,10 @@ fun ThemePreviewContent(
     val landscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val density = LocalDensity.current
-    val prefs = remember { ThemeManager.prefs }
     val keyboardPrefs = remember { AppPrefs.getInstance().keyboard }
-    val visuals = remember(
-        theme,
-        landscape,
-        prefs.keyBorder.getValue(),
-        prefs.keyBorderStroke.getValue(),
-        prefs.keyRippleEffect.getValue(),
-        prefs.keyRadius.getValue(),
-        prefs.keyHorizontalMargin.getValue(),
-        prefs.keyHorizontalMarginLandscape.getValue(),
-        prefs.keyVerticalMargin.getValue(),
-        prefs.keyVerticalMarginLandscape.getValue(),
-    ) {
-        buildKeyboardVisualsFromPrefs(theme, landscape)
+    val appearance = rememberThemeAppearance()
+    val visuals = remember(appearance, theme, landscape) {
+        appearance.copy(theme = theme).toKeyboardVisuals(landscape)
     }
     val splitRequested = keyboardPrefs.splitKeyboard.preferenceState()
     val splitThreshold = keyboardPrefs.splitKeyboardThreshold.preferenceState()

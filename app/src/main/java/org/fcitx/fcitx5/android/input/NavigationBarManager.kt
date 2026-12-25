@@ -17,9 +17,6 @@ import org.fcitx.fcitx5.android.utils.DeviceUtil
 
 class NavigationBarManager {
 
-    private val keyBorder by ThemeManager.prefs.keyBorder
-    private val navbarBackground by ThemeManager.prefs.navbarBackground
-
     private var shouldUpdateNavbarForeground = false
     private var shouldUpdateNavbarBackground = false
 
@@ -47,8 +44,8 @@ class NavigationBarManager {
         }
     }
 
-    private fun evaluateWithVirtualKeyboard(window: Window) {
-        when (navbarBackground) {
+    private fun evaluateWithVirtualKeyboard(window: Window, appearance: ThemeManager.ThemeAppearance) {
+        when (appearance.navbarBackground) {
             NavbarBackground.None -> {
                 shouldUpdateNavbarForeground = false
                 shouldUpdateNavbarBackground = false
@@ -76,8 +73,9 @@ class NavigationBarManager {
     }
 
     fun evaluate(window: Window, isVirtualKeyboard: Boolean) {
+        val appearance = ThemeManager.appearance
         if (isVirtualKeyboard) {
-            evaluateWithVirtualKeyboard(window)
+            evaluateWithVirtualKeyboard(window, appearance)
         } else {
             // always color navbar to avoid floating candidates being drawn behind it
             shouldUpdateNavbarForeground = true
@@ -85,18 +83,18 @@ class NavigationBarManager {
             window.useSystemNavbarBackground(true)
             window.enforceNavbarContrast(false)
         }
-        update(window)
+        update(window, appearance)
     }
 
-    private fun update(window: Window) {
-        val theme = ThemeManager.activeTheme
+    private fun update(window: Window, appearance: ThemeManager.ThemeAppearance) {
+        val theme = appearance.theme
         if (shouldUpdateNavbarForeground) {
             WindowCompat.getInsetsController(window, window.decorView)
                 .isAppearanceLightNavigationBars = !theme.isDark
         }
         if (shouldUpdateNavbarBackground) {
             window.setNavbarBackgroundColor(
-                if (!keyBorder && theme is Theme.Builtin) theme.colors.keyboardColor else theme.colors.backgroundColor
+                if (!appearance.keyBorder && theme is Theme.Builtin) theme.colors.keyboardColor else theme.colors.backgroundColor
             )
         }
     }

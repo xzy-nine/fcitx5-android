@@ -86,7 +86,8 @@ fun ImePanel(
             14f, 14f, android.graphics.Shader.TileMode.CLAMP
         ).asComposeRenderEffect()
     }
-    val background = inputView.panelBackgroundDrawable
+    val appearance = org.fcitx.fcitx5.android.input.keyboard.rememberThemeAppearance()
+    val background = remember(appearance) { inputView.panelBackgroundDrawable }
     val backgroundImage = remember(background) {
         if (background is ColorDrawable) null else background.toImageBitmap()
     }

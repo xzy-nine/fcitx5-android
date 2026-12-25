@@ -24,7 +24,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.broadcast.ReturnKeyDrawableComponent
 import org.fcitx.fcitx5.android.input.candidates.SplitCandidatesKeyboard
 import org.fcitx.fcitx5.android.input.candidates.expanded.scrollPageByScreen
@@ -79,8 +78,6 @@ class PickerWindow(
     private val pageModel by lazy {
         PickerPageModel(data, density, key.name, policy)
     }
-
-    private val keyBorder by ThemeManager.prefs.keyBorder
 
     /**
      * 内嵌键盘的回车图标，由 `onAttached()` 从 [returnKeyDrawable] 取初值。
@@ -219,7 +216,7 @@ class PickerWindow(
         ComposePickerSplitUi(
             gridLayout = gridLayout,
             density = density,
-            bordered = followKeyBorder && keyBorder,
+            bordered = followKeyBorder && org.fcitx.fcitx5.android.input.keyboard.rememberThemeAppearance().keyBorder,
             gridState = gridState,
             gridScrollEnabled = gridScrollEnabled,
             returnDrawable = returnDrawable,

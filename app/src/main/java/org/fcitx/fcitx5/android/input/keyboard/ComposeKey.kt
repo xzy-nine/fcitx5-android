@@ -63,7 +63,6 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.InputFeedbacks
 import org.fcitx.fcitx5.android.data.haptics.KeyHaptic
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
-import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs.PunctuationPosition
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Border
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Variant
@@ -308,7 +307,7 @@ private fun AltTextKeyContent(
 ) {
     val landscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val punctuationPosition = remember { ThemeManager.prefs.punctuationPosition.getValue() }
+    val punctuationPosition = rememberThemeAppearance().punctuationPosition
     val topRight = when (punctuationPosition) {
         PunctuationPosition.TopRight -> true
         PunctuationPosition.None -> false

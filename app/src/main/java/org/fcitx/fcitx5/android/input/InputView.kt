@@ -72,10 +72,9 @@ class InputView(
     /** 面板共享状态。 */
     val panelState = ImePanelState()
 
-    private val keyBorder by ThemeManager.prefs.keyBorder
-
-    /** 主题背景 Drawable，供面板绘制背景层。 */
-    internal val panelBackgroundDrawable: Drawable = theme.backgroundDrawable(keyBorder)
+    /** 当前主题与外观偏好对应的背景 Drawable，随主题或外观偏好更新。 */
+    internal val panelBackgroundDrawable: Drawable
+        get() = ThemeManager.appearance.let { it.theme.backgroundDrawable(it.keyBorder) }
 
     internal val themedContext = android.view.ContextThemeWrapper(
         service,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
@@ -25,7 +26,6 @@ import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.broadcast.PunctuationComponent
 import org.fcitx.fcitx5.android.input.dependency.context
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
-import org.fcitx.fcitx5.android.input.dependency.theme
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
 import org.mechdancer.dependency.Dependent
@@ -49,7 +49,6 @@ class PopupComponent :
 
     private val service by manager.inputMethodService()
     private val context by manager.context()
-    private val theme by manager.theme()
     private val punctuation: PunctuationComponent by manager.must()
 
     private val _state = MutableStateFlow(PopupLayerState())
@@ -57,8 +56,13 @@ class PopupComponent :
     /** 100ms 最小显示时长对应的延迟隐藏任务，按触发键 id 索引 */
     private val dismissJobs = HashMap<Int, Job>()
 
-    private val keyBottomMargin by lazy {
-        context.dp(ThemeManager.prefs.keyVerticalMargin.getValue())
+    private fun keyBottomMargin(appearance: ThemeManager.ThemeAppearance): Int {
+        val margin = if (context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            appearance.keyVerticalMarginLandscape
+        } else {
+            appearance.keyVerticalMargin
+        }
+        return context.dp(margin)
     }
     private val popupWidth by lazy {
         context.dp(38)
@@ -75,10 +79,6 @@ class PopupComponent :
     private val menuVerticalOffset by lazy {
         context.dp(-52)
     }
-    /** 圆角半径：偏好值本身以 dp 为单位（原实现是 `context.dp(...)` 转 px） */
-    private val popupRadius by lazy {
-        ThemeManager.prefs.keyRadius.getValue().dp
-    }
     private val hideThreshold = 100L
 
     /**
@@ -89,21 +89,22 @@ class PopupComponent :
      */
     private val rootBounds: Rect = Rect()
 
-    private val visuals by lazy {
-        PopupVisuals(
-            backgroundColor = Color(theme.colors.popupBackgroundColor),
-            textColor = Color(theme.colors.popupTextColor),
-            activeBackgroundColor = Color(theme.colors.genericActiveBackgroundColor),
-            activeForegroundColor = Color(theme.colors.genericActiveForegroundColor),
-            menuInactiveBackgroundColor = Color(theme.colors.accentKeyBackgroundColor),
+    private fun popupVisuals(appearance: ThemeManager.ThemeAppearance): PopupVisuals {
+        val colors = appearance.theme.colors
+        return PopupVisuals(
+            backgroundColor = Color(colors.popupBackgroundColor),
+            textColor = Color(colors.popupTextColor),
+            activeBackgroundColor = Color(colors.genericActiveBackgroundColor),
+            activeForegroundColor = Color(colors.genericActiveForegroundColor),
+            menuInactiveBackgroundColor = Color(colors.accentKeyBackgroundColor),
             menuActiveBackgroundColor = Color(
                 ColorUtils.compositeColors(
-                    theme.colors.keyPressHighlightColor,
-                    theme.colors.accentKeyBackgroundColor
+                    colors.keyPressHighlightColor,
+                    colors.accentKeyBackgroundColor
                 )
             ),
-            menuIconTintColor = Color(theme.colors.accentKeyTextColor),
-            radius = popupRadius,
+            menuIconTintColor = Color(colors.accentKeyTextColor),
+            radius = appearance.keyRadius.dp,
             elevation = 2.dp,
         )
     }
@@ -123,6 +124,8 @@ class PopupComponent :
     @Composable
     fun PopupOverlayContent(modifier: Modifier = Modifier) {
         val state by _state.collectAsState()
+        val appearance = org.fcitx.fcitx5.android.input.keyboard.rememberThemeAppearance()
+        val visuals = remember(appearance) { popupVisuals(appearance) }
         Box(
             modifier = modifier.onGloballyPositioned { coords ->
                 val b = coords.boundsInWindow()
@@ -188,7 +191,7 @@ class PopupComponent :
             bounds = bounds,
             popupWidth = popupWidth,
             popupHeight = popupHeight,
-            keyBottomMargin = keyBottomMargin,
+            keyBottomMargin = keyBottomMargin(ThemeManager.appearance),
         )
         upsertEntry(
             PopupEntryState(
@@ -253,7 +256,7 @@ class PopupComponent :
             keyWidth = keyWidth,
             keyHeight = keyHeight,
             // position popup keyboard higher, because of [^1]
-            popupHeight = popupHeight + keyBottomMargin,
+            popupHeight = popupHeight + keyBottomMargin(ThemeManager.appearance),
             rowCount = rowCount,
             focusColumn = focusColumn,
         )
