@@ -7,10 +7,16 @@ package org.fcitx.fcitx5.android.ui.main.compose.settings
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,12 +56,16 @@ import org.fcitx.fcitx5.android.ui.app.AppSwitchPreference
 import org.fcitx.fcitx5.android.ui.app.AppText
 import org.fcitx.fcitx5.android.ui.app.AppIcon
 import org.fcitx.fcitx5.android.ui.app.AppDropdownPreference
+import androidx.compose.ui.Alignment
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import kotlin.time.Duration.Companion.milliseconds
+
+/** 展开/收起的减速曲线：起步快、收尾慢，进出同一速度曲线。 */
+private val ExpandEasing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
 
 /**
  * Compose renderer for a [ManagedPreferenceCategory]. Consumes the shared preference metadata
@@ -372,39 +382,82 @@ private fun ManagedPrefRow(
             }
         }
 
+        is ManagedPreferenceUi.TwinSeekBarInt -> {
+            val entries = ui.entries.mapNotNull { (key, labelRes, _) ->
+                val pref = prefs[key] as? ManagedPreference.PInt ?: return@mapNotNull null
+                Triple(key, stringResource(labelRes), pref)
+            }
+            if (entries.isEmpty()) return
+            // 默认折叠；只做高度展开/收起，动画曲线减速（起步快、收尾慢）。
+            val expandedState = remember(ui.key) { MutableTransitionState(false) }
+            val summary = entries.joinToString(" / ") { (_, title, pref) ->
+                "$title ${pref.getValue()}${ui.unit}"
+            }
+            // 行宿主是 Box，展开后的多行必须纵向排布，否则会与标题行叠在一起。
+            Column(Modifier.fillMaxWidth()) {
+                val toggle = { expandedState.targetState = !expandedState.targetState }
+                val title = stringResource(ui.title)
+                if (expandedState.targetState) {
+                    // 展开时不显示箭头，仅保留可点击的标题行。
+                    AppBasicComponent(
+                        title = title,
+                        summary = summary,
+                        onClick = toggle,
+                        enabled = ui.isEnabled(),
+                        startAction = { PrefIconRow(ui.icon) },
+                    )
+                } else {
+                    AppArrowPreference(
+                        title = title,
+                        summary = summary,
+                        onClick = toggle,
+                        enabled = ui.isEnabled(),
+                        startAction = { PrefIconRow(ui.icon) },
+                    )
+                }
+                AnimatedVisibility(
+                    visibleState = expandedState,
+                    enter = expandVertically(
+                        animationSpec = tween(durationMillis = 220, easing = ExpandEasing),
+                        expandFrom = Alignment.Top,
+                    ),
+                    exit = shrinkVertically(
+                        animationSpec = tween(durationMillis = 180, easing = ExpandEasing),
+                        shrinkTowards = Alignment.Top,
+                    ),
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        entries.forEach { (key, title, pref) ->
+                            ManagedIntSlider(
+                                title = title,
+                                pref = pref,
+                                min = ui.min,
+                                max = ui.max,
+                                unit = ui.unit,
+                                step = ui.step,
+                                changeKey = key,
+                                fireChange = fireChange,
+                                enabled = ui.isEnabled(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         is ManagedPreferenceUi.SeekBarInt -> {
             val pref = prefs[ui.key] as? ManagedPreference.PInt ?: return
             ManagedIntSlider(
                 title = stringResource(ui.title),
                 pref = pref,
-                ui = ui,
+                min = ui.min,
+                max = ui.max,
+                unit = ui.unit,
+                step = ui.step,
                 changeKey = ui.key,
                 fireChange = fireChange,
                 enabled = ui.isEnabled(),
                 startAction = { PrefIconRow(ui.icon) },
-            )
-        }
-
-        is ManagedPreferenceUi.TwinSeekBarInt -> {
-            val primaryPref = prefs[ui.key] as? ManagedPreference.PInt ?: return
-            val secondaryPref = prefs[ui.secondaryKey] as? ManagedPreference.PInt ?: return
-            // 有界非节点数值：拆成两行 AppSliderPreference（不再折叠）。
-            ManagedIntSlider(
-                title = stringResource(ui.label),
-                pref = primaryPref,
-                ui = ui,
-                changeKey = ui.key,
-                fireChange = fireChange,
-                enabled = ui.isEnabled(),
-                startAction = { PrefIconRow(ui.icon) },
-            )
-            ManagedIntSlider(
-                title = stringResource(ui.secondaryLabel),
-                pref = secondaryPref,
-                ui = ui,
-                changeKey = ui.secondaryKey,
-                fireChange = fireChange,
-                enabled = ui.isEnabled(),
             )
         }
 
@@ -459,28 +512,31 @@ private fun ManagedPrefRow(
 private fun ManagedIntSlider(
     title: String,
     pref: ManagedPreference.PInt,
-    ui: ManagedPreferenceUi.SeekBarInt,
+    min: Int,
+    max: Int,
+    unit: String,
+    step: Int = 1,
     changeKey: String,
     fireChange: (String) -> Unit,
-    enabled: Boolean = ui.isEnabled(),
+    enabled: Boolean = true,
     startAction: (@Composable () -> Unit)? = null,
 ) {
-    val step = ui.step.coerceAtLeast(1)
+    val safeStep = step.coerceAtLeast(1)
     val sliderSteps = sliderStepsOrNull(
-        span = ui.max.toLong() - ui.min.toLong(),
-        step = step.toLong(),
+        span = max.toLong() - min.toLong(),
+        step = safeStep.toLong(),
     )
     if (sliderSteps != null) {
         AppSliderPreference(
             title = title,
             value = pref.getValue().toFloat(),
             onValueChange = { newValue ->
-                val stepped = ui.min + ((newValue.roundToInt() - ui.min) / step).toLong() * step
-                pref.setValue(stepped.coerceIn(ui.min.toLong(), ui.max.toLong()).toInt())
+                val stepped = min + ((newValue.roundToInt() - min) / safeStep).toLong() * safeStep
+                pref.setValue(stepped.coerceIn(min.toLong(), max.toLong()).toInt())
                 fireChange(changeKey)
             },
-            valueText = "${pref.getValue()}${ui.unit}",
-            valueRange = ui.min.toFloat()..ui.max.toFloat(),
+            valueText = "${pref.getValue()}$unit",
+            valueRange = min.toFloat()..max.toFloat(),
             steps = sliderSteps,
             enabled = enabled,
             startAction = startAction,
@@ -489,7 +545,7 @@ private fun ManagedIntSlider(
         var showDialog by remember { mutableStateOf(false) }
         AppArrowPreference(
             title = title,
-            summary = "${pref.getValue()}${ui.unit}",
+            summary = "${pref.getValue()}$unit",
             onClick = { showDialog = true },
             holdDownState = showDialog,
             enabled = enabled,
@@ -501,7 +557,7 @@ private fun ManagedIntSlider(
                 initialText = pref.getValue().toString(),
                 onConfirm = { text ->
                     val parsed = text.toIntOrNull() ?: return@EditValueDialog false
-                    if (parsed < ui.min || parsed > ui.max) return@EditValueDialog false
+                    if (parsed < min || parsed > max) return@EditValueDialog false
                     pref.setValue(parsed)
                     fireChange(changeKey)
                     true

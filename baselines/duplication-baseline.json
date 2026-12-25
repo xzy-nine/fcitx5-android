@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 91,
+  "count": 90,
   "fingerprints": [
     "app/src/main/java/org/fcitx/fcitx5/android/data/UserDataManager.kt|app/src/main/java/org/fcitx/fcitx5/android/sync/webdav/BackupZips.kt|6|62e2de27f8a7ee5b",
     "app/src/main/java/org/fcitx/fcitx5/android/data/voice/online/MiMoAsrProvider.kt|app/src/main/java/org/fcitx/fcitx5/android/data/voice/online/VolcengineAsrProvider.kt|7|f34facd048907759",
@@ -38,7 +38,6 @@
     "app/src/main/java/org/fcitx/fcitx5/android/input/handwriting/HandwritingKeyboardLayout.kt|app/src/main/java/org/fcitx/fcitx5/android/input/handwriting/StylusToolboxCardUi.kt|10|6c9b716943252620",
     "app/src/main/java/org/fcitx/fcitx5/android/input/handwriting/StylusToolboxCardUi.kt|app/src/main/java/org/fcitx/fcitx5/android/input/picker/ComposePickerPage.kt|9|c7b81cec4f4de585",
     "app/src/main/java/org/fcitx/fcitx5/android/input/handwriting/StylusToolboxCardUi.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/settings/SettingsComponents.kt|7|6c9dbcec16370b03",
-    "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/ComposeKey.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/settings/ComposeManagedPrefsScreen.kt|6|43a84cb9582cd8bf",
     "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/ComposeKeyboardLayout.kt|app/src/main/java/org/fcitx/fcitx5/android/input/picker/ComposePickerPage.kt|9|fb5593ccbbb8c077",
     "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/ComposeNumberKeyboard.kt|app/src/main/java/org/fcitx/fcitx5/android/ui/main/compose/screens/StaticScreens.kt|8|fa0deaf19612caf3",
     "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/ComposeRecentSymbols.kt|app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/ComposeSymbolSlider.kt|7|c24414a19507b295",

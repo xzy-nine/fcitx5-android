@@ -111,24 +111,31 @@ abstract class ManagedPreferenceUi<T : Any>(
 
     class TwinSeekBarInt(
         @StringRes
-        title: Int,
+        val title: Int,
         @StringRes
         val label: Int,
         key: String,
-        defaultValue: Int,
+        val defaultValue: Int,
         @StringRes
         val secondaryLabel: Int,
         val secondaryKey: String,
         val secondaryDefaultValue: Int,
-        min: Int,
-        max: Int,
-        unit: String = "",
-        step: Int = 1,
+        val min: Int,
+        val max: Int,
+        val unit: String = "",
+        val step: Int = 1,
         @StringRes
         defaultLabel: Int? = null,
         icon: PrefIcon,
         enableUiOn: (() -> Boolean)? = null
-    ) : SeekBarInt(title, key, defaultValue, min, max, unit, step, defaultLabel, icon, enableUiOn)
+    ) : ManagedPreferenceUi<Int>(key, icon, enableUiOn) {
+        /** 两态（主/次）各一行的取值描述：每项是 `(偏好 key, 显示标签, 当前值)`。 */
+        val entries: List<Triple<String, Int, Int>>
+            get() = listOf(
+                Triple(key, label, defaultValue),
+                Triple(secondaryKey, secondaryLabel, secondaryDefaultValue),
+            )
+    }
 }
 
 /** 偏好项的显示标题；没有标题资源的UI返回空串。 */
